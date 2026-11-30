@@ -5,6 +5,7 @@ from ninja import NinjaAPI
 from ninja.security import django_auth
 
 from core.api import router as core_router
+from savings.api import router as savings_router
 
 api = NinjaAPI(
     title="don-oreum API",
@@ -17,3 +18,4 @@ api = NinjaAPI(
 )
 
 api.add_router("/", core_router)
+api.add_router("/", savings_router)
