@@ -66,5 +66,8 @@ pdm run lint              # 린트·포맷 검사 / pdm run fmt: 자동 수정
 pdm run makemigrations    # 마이그레이션 생성
 pdm run migrate           # 마이그레이션 적용 (로컬 DB만)
 pdm run python manage.py collectstatic --noinput   # 배포 전 정적 파일 수집 (whitenoise)
+docker build -t don-oreum-backend .                # 배포 이미지 (빌드 중 collectstatic, 실행: uvicorn --port $PORT)
 ```
+- `Dockerfile` 은 `pdm.lock` 의 운영 의존성만 설치한다. 의존성을 바꾸면 `pdm.lock` 을 갱신해야 이미지에 반영된다.
+- `.env`·`credentials/` 는 `.dockerignore` 로 이미지에서 제외한다. 설정은 실행 시 환경변수로 주입한다.
 API 문서: DEBUG 일 때 `http://localhost:8000/api/docs`, 스키마는 `/api/openapi.json`.

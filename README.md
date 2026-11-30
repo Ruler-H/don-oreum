@@ -61,6 +61,21 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
+### Docker (백엔드)
+
+```bash
+docker build -t don-oreum-backend backend
+docker run --rm -p 8000:8000 -e PORT=8000 \
+  -e DJANGO_SECRET_KEY=... -e DJANGO_ALLOWED_HOSTS=localhost \
+  -e GCP_PROJECT_ID=... -e DATABASE_URL=... \
+  don-oreum-backend
+```
+
+- 빌드 중 `collectstatic`을 실행하고, 정적 파일은 WhiteNoise가 `/static/`에서 서빙한다.
+- 컨테이너는 `uvicorn config.asgi:application --host 0.0.0.0 --port $PORT`로 실행된다(`PORT` 기본 8000).
+- `.env`와 자격증명 파일은 이미지에 포함되지 않는다. 설정은 실행 시 환경변수로 넣는다.
+- 마이그레이션은 이미지가 자동 실행하지 않는다. 배포 시 `docker run ... python manage.py migrate`로 별도 실행한다.
+
 ### 검사
 
 ```bash
