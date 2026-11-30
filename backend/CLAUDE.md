@@ -1,42 +1,56 @@
 # backend (Django)
 
 ## 스택
-- Django 6.1 + Django REST Framework, django-cors-headers, pdm (Python 3.13, `backend/.venv`)
-- 분석 데이터: Google BigQuery (`google-cloud-bigquery`)
+- Django 6.1 + django-ninja (Pydantic 스키마, OpenAPI), django-cors-headers, pdm (Python 3.13, `backend/.venv`)
+- 서버: uvicorn (ASGI, `config.asgi`), 정적 파일: whitenoise
+- 분석 데이터: Google BigQuery (`google-cloud-bigquery`), AI: Vertex AI (`google-cloud-aiplatform`)
 - 린트/포맷: ruff (편집 시 훅이 자동 실행, 설정은 `pyproject.toml`)
 - 테스트: pytest + pytest-django (`config.test_settings` 사용)
+- DRF는 쓰지 않는다. `rest_framework`를 import 하지 않는다.
 
 ## 구조
 ```
 config/settings.py       설정 (루트 .env 를 python-dotenv 로 읽음)
 config/test_settings.py  pytest 전용 (.env 없이 동작)
+config/api.py            NinjaAPI 인스턴스. 앱별 Router 를 여기서 등록
+config/urls.py           /api/ → api.urls
 core/                    공통 앱: BigQuery 클라이언트, health API
+<app>/api.py             앱의 Router 와 엔드포인트
+<app>/schemas.py         입력·출력 Schema (Pydantic)
+<app>/services.py        비즈니스 로직
 <app>/tests/test_*.py    앱별 테스트
 ```
 
 ## 규칙
 - 설정값은 루트 `.env`에서 `os.environ`으로 읽는다. `settings`에 비밀값을 하드코딩하지 않는다. 새 키를 쓰면 `.env.example`에도 추가한다.
-- 앱 단위로 `models.py / serializers.py / views.py / urls.py / tests/`를 둔다.
-- 비즈니스 로직은 뷰가 아닌 `services.py`(또는 모델 메서드)에 둔다.
-- DRF 기본 권한은 `IsAuthenticated`다. 공개 API는 뷰에 `AllowAny`를 명시한다.
+- 앱 단위로 `models.py / schemas.py / api.py / services.py / tests/`를 둔다. 새 앱은 `INSTALLED_APPS`, `config/api.py`의 `add_router`, `pyproject.toml`의 `known-first-party`에 등록한다.
+- 엔드포인트는 얇게 유지한다. 비즈니스 로직은 `services.py`(또는 모델 메서드)에 둔다.
+- 모든 엔드포인트는 `response=` 스키마를 지정한다. 모델이나 dict를 스키마 없이 그대로 반환하지 않는다. 입력도 Schema로 받는다.
+- 인증: API 기본값은 `django_auth`(세션 로그인 + CSRF)다. 공개 엔드포인트만 `auth=None`을 명시한다.
+- 오류는 `ninja.errors.HttpError(status, message)`로 반환한다.
+- 엔드포인트에 `url_name=`을 붙이고, 테스트에서는 `reverse("api-1.0.0:<url_name>")`으로 URL을 찾는다.
 - 쿼리에서 N+1을 피한다: 목록 API는 `select_related` / `prefetch_related` 확인.
 - 모델 변경 시 반드시 `makemigrations`로 마이그레이션을 만들고 내용을 검토한다. 이미 커밋된 마이그레이션 파일은 수정하지 않는다.
-- API 변경 시 serializer 테스트와 뷰 테스트를 함께 작성한다.
+- API 변경 시 엔드포인트 테스트(성공, 인증 실패, 입력 검증 실패)를 함께 작성한다.
 
-## BigQuery
-- 클라이언트는 `core.bigquery.get_client()`로만 만든다. 테이블 ID는 `core.bigquery.table_id("<테이블>")`로 만든다. 프로젝트·데이터셋 이름을 하드코딩하지 않는다.
-- 설정: `GCP_PROJECT_ID`, `BQ_DATASET`(기본 `don_oreum`), `GOOGLE_APPLICATION_CREDENTIALS`(선택).
+## BigQuery / Vertex AI
+- BigQuery 클라이언트는 `core.bigquery.get_client()`로만 만든다. 테이블 ID는 `core.bigquery.table_id("<테이블>")`로 만든다. 프로젝트·데이터셋 이름을 하드코딩하지 않는다.
+- 설정: `GCP_PROJECT_ID`, `BQ_DATASET`(기본 `don_oreum`), `VERTEX_LOCATION`(기본 `us-central1`), `GOOGLE_APPLICATION_CREDENTIALS`(선택).
 - 인증: 키 경로가 비어 있으면 gcloud ADC(사용자 로그인)를 쓴다. 만료되면 사용자가 `gcloud auth application-default login`을 직접 실행해야 한다.
 - 서비스 계정 키는 `backend/credentials/`에 두고 경로로만 참조한다. 키 파일은 읽거나 출력하지 않는다(훅으로 차단됨).
-- 테스트에서는 실제 BigQuery를 호출하지 않는다. `core.bigquery.bigquery.Client`를 mock 한다.
+- 테스트에서는 실제 BigQuery나 Vertex AI를 호출하지 않는다. 클라이언트를 mock 한다.
 - 쿼리 파라미터는 문자열 포맷팅 대신 `QueryJobConfig(query_parameters=...)`를 쓴다.
+- BigQuery와 Vertex AI 호출은 동기 블로킹이다. `async def` 엔드포인트에서 부를 때는 `asgiref.sync.sync_to_async`로 감싼다.
 
 ## 명령
 ```
-pdm install                                # 의존성 설치
-pdm run python manage.py runserver         # 개발 서버 (.env 에 DJANGO_SECRET_KEY 또는 DJANGO_DEBUG=True 필요)
-pdm run python manage.py makemigrations    # 마이그레이션 생성
-pdm run python manage.py migrate           # 마이그레이션 적용 (로컬 DB만)
+pdm install                                          # 의존성 설치
+pdm run python manage.py runserver                   # 개발 서버 (.env 에 DJANGO_SECRET_KEY 또는 DJANGO_DEBUG=True 필요)
+pdm run uvicorn config.asgi:application --reload     # ASGI 서버 (배포와 같은 방식)
+pdm run python manage.py collectstatic --noinput     # 배포 전 정적 파일 수집 (whitenoise)
+pdm run python manage.py makemigrations              # 마이그레이션 생성
+pdm run python manage.py migrate                     # 마이그레이션 적용 (로컬 DB만)
 pdm run ruff check . && pdm run ruff format .
 pdm run pytest
 ```
+API 문서: DEBUG 일 때 `http://localhost:8000/api/docs`, 스키마는 `/api/openapi.json`.

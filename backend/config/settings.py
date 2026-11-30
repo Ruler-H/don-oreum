@@ -52,7 +52,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # third-party
-    "rest_framework",
     "corsheaders",
     # local
     "core",
@@ -60,6 +59,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # SecurityMiddleware 바로 다음
     "corsheaders.middleware.CorsMiddleware",  # CommonMiddleware 보다 앞에 둔다
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -120,7 +120,12 @@ USE_TZ = True
 # --- 정적 파일 / 메일 -----------------------------------------------------
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic 결과, whitenoise 가 서빙
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 MAILERS = {
     "default": {
@@ -129,13 +134,8 @@ MAILERS = {
 }
 
 
-# --- DRF / CORS ----------------------------------------------------------
-
-REST_FRAMEWORK = {
-    # 기본은 로그인 필요. 공개 API는 뷰에서 AllowAny 를 명시한다.
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
-}
+# --- CORS ----------------------------------------------------------------
+# API(django-ninja) 설정은 config/api.py 에 있다.
 
 # React(Vite) 개발 서버 기본 주소
 CORS_ALLOWED_ORIGINS = env_list(
@@ -145,10 +145,11 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 CORS_ALLOW_CREDENTIALS = True
 
 
-# --- Google Cloud / BigQuery ---------------------------------------------
+# --- Google Cloud (BigQuery / Vertex AI) ---------------------------------
 
 GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
 BQ_DATASET = os.environ.get("BQ_DATASET", "don_oreum")
+VERTEX_LOCATION = os.environ.get("VERTEX_LOCATION", "us-central1")
 
 # 서비스 계정 키 경로는 상대경로면 프로젝트 루트 기준으로 해석한다.
 # 비워두면 gcloud ADC(사용자 로그인)를 사용한다.

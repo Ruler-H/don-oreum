@@ -6,7 +6,7 @@ React 프론트엔드 + Django 백엔드 모노레포.
 
 ```
 frontend/   React (Vite + TypeScript, npm)   → 세부 규칙: frontend/CLAUDE.md
-backend/    Django (+ DRF, pdm)              → 세부 규칙: backend/CLAUDE.md
+backend/    Django (+ django-ninja, pdm)     → 세부 규칙: backend/CLAUDE.md
 data/       로컬 데이터 (git 미추적, 코드에서 경로 하드코딩 금지)
 .claude/    Claude Code 하네스 (settings, hooks, agents, commands)
 ```
@@ -65,7 +65,7 @@ data/       로컬 데이터 (git 미추적, 코드에서 경로 하드코딩 �
 |---|---|
 | 프론트 개발 서버 | `cd frontend && npm run dev` |
 | 프론트 검사 | `cd frontend && npm run lint && npm run typecheck && npm test` |
-| 백엔드 개발 서버 | `cd backend && pdm run python manage.py runserver` |
+| 백엔드 개발 서버 | `cd backend && pdm run python manage.py runserver` (ASGI: `pdm run uvicorn config.asgi:application --reload`) |
 | 백엔드 검사 | `cd backend && pdm run ruff check . && pdm run pytest` |
 
 ## 슬래시 커맨드

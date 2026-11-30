@@ -8,3 +8,9 @@ os.environ.setdefault("GCP_PROJECT_ID", "test-project")
 from .settings import *
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # 테스트 속도용
+
+# 테스트에서는 collectstatic 없이 동작하도록 manifest 저장소를 쓰지 않는다
+STORAGES = {
+    **STORAGES,
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
