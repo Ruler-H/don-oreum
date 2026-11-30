@@ -15,7 +15,7 @@ allowed-tools: Bash(git status*), Bash(git branch*), Bash(git log*), Bash(git di
 
 1. **브랜치 확인**: 현재 브랜치가 `main` 이면 main 에 직접 push 한다. 단, 4단계에서 올라갈 커밋 목록을 보여준 뒤 push 한다. `main` 에서는 6단계(PR)를 건너뛴다. `pr` 인자가 있으면 "main 은 PR 대상이라 PR 을 만들지 않음"이라고 알린다.
 2. **원격 확인**: `origin` 이 없으면 멈추고 원격 주소를 묻는다.
-3. **미커밋 변경**: 커밋 안 된 변경이 있으면 알려주고, 먼저 `/commit` 할지 그대로 push 할지 묻는다.
+3. **미커밋 변경**: 커밋 안 된 변경이 있어도 묻지 않고 커밋된 것만 push 한다. 남은 변경이 있다는 사실은 결과 보고에 적는다.
 4. **올라갈 커밋 확인**: `git fetch origin` 후
    - upstream 이 있으면 `git log --oneline @{u}..HEAD`
    - 없으면 `git log --oneline origin/main..HEAD` (origin/main 이 없으면 `git log --oneline`)

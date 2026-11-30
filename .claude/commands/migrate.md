@@ -1,5 +1,5 @@
 ---
-description: Django 마이그레이션을 생성하고 위험 요소를 검토 (적용은 사용자 확인 후)
+description: Django 마이그레이션을 생성하고 위험 요소를 검토한 뒤 로컬 DB에 적용
 argument-hint: "[앱 이름]"
 ---
 
@@ -12,4 +12,4 @@ argument-hint: "[앱 이름]"
    - 기본값 없는 NOT NULL 컬럼 추가
    - 큰 테이블의 인덱스 생성, 타입 변경 (락)
    - RunPython 의 역방향(reverse) 함수 누락
-4. 요약 후 `migrate` 를 실행할지 사용자에게 묻는다. 직접 실행하지 않는다.
+4. 요약 후 `pdm run migrate` 를 실행한다. 따로 묻지 않는다(실행 전 Claude Code 권한 확인 창이 뜬다). 데이터 손실 위험이 있으면 실행하지 말고 위험 내용을 보고한다.

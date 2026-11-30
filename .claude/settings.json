@@ -39,22 +39,23 @@
       "Bash(git diff*)",
       "Bash(git log*)",
       "Bash(git branch*)",
-      "Bash(git show*)"
-    ],
-    "ask": [
+      "Bash(git show*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(git push*)",
+      "Bash(git checkout*)",
+      "Bash(git switch*)",
       "Bash(npm install*)",
       "Bash(npm i *)",
       "Bash(npm uninstall*)",
       "Bash(pdm add *)",
       "Bash(pdm remove *)",
-      "Bash(pdm install*)",
+      "Bash(pdm install*)"
+    ],
+    "ask": [
       "Bash(pdm run python manage.py migrate*)",
       "Bash(pdm run migrate*)",
-      "Bash(pdm run python manage.py flush*)",
-      "Bash(git commit*)",
-      "Bash(git push*)",
-      "Bash(git checkout*)",
-      "Bash(git switch*)"
+      "Bash(pdm run python manage.py flush*)"
     ],
     "deny": [
       "Read(./**/.env)",
