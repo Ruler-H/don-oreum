@@ -8,8 +8,9 @@ allowed-tools: Bash, Read
 **backend 변경 시** (`backend/` 에서):
 1. `pdm run ruff check .`
 2. `pdm run ruff format --check .`
-3. `pdm run python manage.py makemigrations --check --dry-run` (누락된 마이그레이션 확인)
-4. `pdm run pytest -q`
+3. `pdm run python manage.py check --settings=config.test_settings`
+4. `pdm run python manage.py makemigrations --check --dry-run --settings=config.test_settings` (누락된 마이그레이션 확인)
+5. `pdm run pytest -q`
 
 **frontend 변경 시** (`frontend/` 에서):
 1. `npm run lint`
