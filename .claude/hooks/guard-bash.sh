@@ -12,6 +12,9 @@ if grep -Eq '(cat|less|more|head|tail|grep|rg|sed|awk|bat|source|\.|cp|base64|xx
    && ! grep -Eq '\.env\.(example|sample|template)' <<<"$cmd"; then
   block ".env 파일 내용은 읽을 수 없습니다."
 fi
+if grep -Eq '(cat|less|more|head|tail|grep|rg|sed|awk|bat|cp|base64|xxd|jq|python[0-9.]*)[[:space:]].*(credentials/[^[:space:]]|service-account[^[:space:]]*\.json|-credentials\.json|gcp-key[^[:space:]]*\.json)' <<<"$cmd"; then
+  block "서비스 계정 키 등 자격증명 파일 내용은 읽을 수 없습니다."
+fi
 grep -Eq '(^|[;&|[:space:]])(env|printenv)([[:space:]]*$|[[:space:]]*[;&|])' <<<"$cmd" \
   && block "환경변수 전체 출력(env/printenv)은 허용되지 않습니다."
 

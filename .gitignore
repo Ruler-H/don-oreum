@@ -2,6 +2,13 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+**/credentials/*
+!**/credentials/.gitkeep
+*service-account*.json
+*-credentials.json
+gcp-key*.json
 
 # Claude Code 개인 설정
 .claude/settings.local.json
