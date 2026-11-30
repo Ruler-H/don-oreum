@@ -157,6 +157,8 @@ CORS_ALLOW_CREDENTIALS = True
 GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
 BQ_DATASET = os.environ.get("BQ_DATASET", "don_oreum")
 VERTEX_LOCATION = os.environ.get("VERTEX_LOCATION", "us-central1")
+# 쿼리 1건이 스캔할 수 있는 최대 바이트 (초과 시 실행 전에 실패, 비용 보호). 기본 1GB
+BQ_MAX_BYTES_BILLED = int(os.environ.get("BQ_MAX_BYTES_BILLED", str(1024**3)))
 
 # 서비스 계정 키 경로는 상대경로면 프로젝트 루트 기준으로 해석한다.
 # 비워두면 gcloud ADC(사용자 로그인)를 사용한다.
