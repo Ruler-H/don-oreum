@@ -71,7 +71,7 @@ data/       로컬 데이터 (git 미추적, 코드에서 경로 하드코딩 �
 ## 슬래시 커맨드
 
 - `/commit` — 변경 분석 후 규칙에 맞는 커밋 생성
-- `/push [pr]` — 작업 브랜치 push, `pr` 인자를 주면 PR까지 생성
+- `/push [pr]` — 현재 브랜치(main 포함) push, 작업 브랜치에서 `pr` 인자를 주면 PR까지 생성
 - `/check` — 변경 영역의 lint·타입·테스트 일괄 실행
 - `/api-sync` — Django API 변경을 프론트 타입/클라이언트에 반영
 - `/migrate` — Django 마이그레이션 생성 및 검토

@@ -23,8 +23,6 @@ grep -Eq 'rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*f?[[:space:]]+(/|~|\$HOME|\.\.?/?)([
   && block "루트/홈/프로젝트 전체 rm -rf 는 허용되지 않습니다."
 grep -Eq 'git[[:space:]]+push.*(--force|-f([[:space:]]|$)|--force-with-lease)' <<<"$cmd" \
   && block "force push 는 허용되지 않습니다."
-grep -Eq 'git[[:space:]]+push.*[[:space:]](origin[[:space:]]+)?main([[:space:]]|$)' <<<"$cmd" \
-  && block "main 브랜치로 직접 push 할 수 없습니다. 작업 브랜치에서 PR을 여세요."
 grep -Eq 'git[[:space:]]+(reset[[:space:]]+--hard|clean[[:space:]]+-[a-z]*f)' <<<"$cmd" \
   && block "작업 내용을 지우는 git 명령은 허용되지 않습니다."
 grep -Eq 'git[[:space:]]+commit.*--no-verify' <<<"$cmd" \
