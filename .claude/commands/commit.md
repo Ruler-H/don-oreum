@@ -13,7 +13,7 @@ allowed-tools: Bash(git status*), Bash(git diff*), Bash(git log*), Bash(git add*
 ## 할 일
 루트 CLAUDE.md 의 "커밋 메시지" 규칙을 따른다. 추가 정보: $ARGUMENTS
 
-1. 현재 브랜치가 `main` 이면 커밋하지 말고 작업 브랜치(`feat/…`, `fix/…`)를 만들지 물어본다.
+1. 현재 브랜치(`main` 포함)에 그대로 커밋한다. 브랜치를 새로 만들지 않는다.
 2. 스테이징된 변경이 없으면 `git status` 를 보여주고 어떤 파일을 올릴지 물어본다. `git add -A` / `git add .` 는 쓰지 않고 파일을 지정해 올린다.
 3. `git diff --staged` 를 읽고 변경 성격에 맞는 type·scope 를 고른다. 성격이 다른 변경이 섞여 있으면 커밋을 나누자고 제안한다.
 4. 메시지를 작성해 보여준 뒤 커밋한다. 여러 줄 메시지는 heredoc 으로 전달한다:
