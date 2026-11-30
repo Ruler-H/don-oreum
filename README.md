@@ -76,6 +76,30 @@ docker run --rm -p 8000:8000 -e PORT=8000 \
 - `.env`와 자격증명 파일은 이미지에 포함되지 않는다. 설정은 실행 시 환경변수로 넣는다.
 - 마이그레이션은 이미지가 자동 실행하지 않는다. 배포 시 `docker run ... python manage.py migrate`로 별도 실행한다.
 
+### Cloud Run 배포 (백엔드)
+
+| 항목 | 값 |
+|---|---|
+| 서비스 | `don-oreum-backend` (프로젝트 `iceu-546`, 리전 `asia-northeast3`) |
+| URL | https://don-oreum-backend-1027844336031.asia-northeast3.run.app |
+| 이미지 | `asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:<git 커밋>` |
+| 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery jobUser, dataViewer) |
+| 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` |
+| 공개 | 인증 없이 호출 가능, 최대 인스턴스 3 |
+
+재배포 (커밋한 뒤 `backend/`에서):
+
+```bash
+TAG=$(git rev-parse --short HEAD)
+IMG=asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:$TAG
+gcloud builds submit . --region=asia-northeast3 --tag=$IMG
+gcloud run deploy don-oreum-backend --region=asia-northeast3 --image=$IMG
+```
+
+- 환경변수·비밀값·서비스 계정 설정은 이전 리비전 값을 그대로 이어받는다. 바꿀 때만 `--update-env-vars` 등을 붙인다.
+- `.gcloudignore`가 `.venv`·`.env`·자격증명을 업로드에서 제외한다.
+- 현재 Django DB는 컨테이너 안 SQLite라 재시작하면 사라진다. 사용자·세션 데이터가 필요해지면 Cloud SQL을 붙인다.
+
 ### 검사
 
 ```bash
