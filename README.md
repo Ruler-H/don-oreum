@@ -83,7 +83,7 @@ docker run --rm -p 8000:8000 -e PORT=8000 \
 | 서비스 | `don-oreum-backend` (프로젝트 `iceu-546`, 리전 `asia-northeast3`) |
 | URL | https://don-oreum-backend-1027844336031.asia-northeast3.run.app |
 | 이미지 | `asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:<git 커밋>` |
-| 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery jobUser, dataViewer) |
+| 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery `jobUser`: 프로젝트, 읽기: `don_oreum` 데이터셋만) |
 | 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` |
 | 공개 | 인증 없이 호출 가능, 최대 인스턴스 3 |
 
