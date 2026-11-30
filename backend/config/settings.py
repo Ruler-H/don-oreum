@@ -7,6 +7,7 @@ Django settings for don-oreum backend.
 import os
 from pathlib import Path
 
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -89,13 +90,19 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 
-# --- 데이터베이스 (앱 자체 데이터용, 분석 데이터는 BigQuery) --------------
+# --- 데이터베이스 ---------------------------------------------------------
+# 앱 데이터(사용자·세션·admin·앱 모델)는 Django ORM 이 관리한다.
+#   로컬: DATABASE_URL 미설정 → SQLite
+#   배포: DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/NAME (Cloud SQL 등)
+# 수집·분석 데이터(금융 상품 등)는 BigQuery 에 있고 core.bigquery 로 조회한다.
 
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+    # 빈 값(DATABASE_URL=)도 미설정으로 취급해 SQLite 로 떨어지게 한다
+    "default": dj_database_url.parse(
+        os.environ.get("DATABASE_URL", "").strip() or f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,  # 커넥션 재사용 (SQLite 에서는 무시됨)
+        conn_health_checks=True,
+    )
 }
 
 
