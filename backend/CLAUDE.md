@@ -37,12 +37,12 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 - 앱 단위로 `models.py / schemas.py / api.py / services.py / tests/`를 둔다. 새 앱은 `INSTALLED_APPS`, `config/api.py`의 `add_router`, `pyproject.toml`의 `known-first-party`에 등록한다.
 - 엔드포인트는 얇게 유지한다. 비즈니스 로직은 `services.py`(또는 모델 메서드)에 둔다.
 - 모든 엔드포인트는 `response=` 스키마를 지정한다. 모델이나 dict를 스키마 없이 그대로 반환하지 않는다. 입력도 Schema로 받는다.
-- 인증: API 기본값은 `django_auth`(세션 로그인 + CSRF)다. 공개 엔드포인트만 `auth=None`을 명시한다.
+- 인증: API 기본값은 공개(`auth=None`)다. 로그인이 필요한 엔드포인트(사용자 데이터 조회·변경 등)에만 `auth=django_auth`(세션 로그인 + CSRF)를 지정한다. 라우터 전체가 로그인 필요면 `Router(auth=django_auth)`로 건다.
 - 오류는 `ninja.errors.HttpError(status, message)`로 반환한다.
 - 엔드포인트에 `url_name=`을 붙이고, 테스트에서는 `reverse("api-1.0.0:<url_name>")`으로 URL을 찾는다.
 - 쿼리에서 N+1을 피한다: 목록 API는 `select_related` / `prefetch_related` 확인.
 - 모델 변경 시 반드시 `makemigrations`로 마이그레이션을 만들고 내용을 검토한다. 이미 커밋된 마이그레이션 파일은 수정하지 않는다.
-- API 변경 시 엔드포인트 테스트(성공, 인증 실패, 입력 검증 실패)를 함께 작성한다.
+- API 변경 시 엔드포인트 테스트(성공, 입력 검증 실패, 로그인 필요 엔드포인트면 인증 실패 401)를 함께 작성한다.
 
 ## BigQuery / Vertex AI
 - 조회는 `core.bigquery.query(sql, params)`로 한다. 결과는 `list[dict]`다. 클라이언트를 직접 써야 할 때만 `core.bigquery.get_client()`를 쓴다. 테이블 ID는 `core.bigquery.table_id("<테이블>")`로 만든다. 프로젝트·데이터셋 이름을 하드코딩하지 않는다.

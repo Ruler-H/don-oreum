@@ -15,6 +15,6 @@ argument-hint: "[앱 이름 또는 엔드포인트]"
    - Schema 필드명(`snake_case`)은 프론트에서도 그대로 쓴다 (자동 변환 레이어가 생기기 전까지).
    - `Optional[T]` / `T | None` → `T | null`. 기본값이 있어 required 가 아니면 선택 속성 `?`
    - `datetime` / `date` → `string` (ISO 8601), `Decimal` → `string`
-   - 인증이 필요한 엔드포인트(`auth=None` 이 아닌 것)는 `credentials: "include"` 와 CSRF 토큰 헤더(`X-CSRFToken`)를 붙인다.
+   - 인증이 필요한 엔드포인트(`auth=django_auth` 를 지정한 것)는 `credentials: "include"` 와 CSRF 토큰 헤더(`X-CSRFToken`)를 붙인다.
 4. 변경 후 `npm run typecheck` 로 영향받는 컴포넌트를 찾아 함께 수정한다.
 5. 바뀐 엔드포인트와 필드를 표로 보고한다.
