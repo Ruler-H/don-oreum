@@ -1,0 +1,69 @@
+# don-oreum
+
+금융감독원 공시 데이터를 바탕으로 적금 상품의 금리를 기간별로 비교해 보여주는 서비스.
+
+## 기술 스택
+
+| 영역 | 스택 |
+|---|---|
+| 프론트엔드 | React, TypeScript, Vite, Vitest + React Testing Library, ESLint + Prettier (npm) |
+| 백엔드 | Python 3.13, Django 6, django-ninja, uvicorn (ASGI), whitenoise (pdm) |
+| 데이터베이스 | SQLite (로컬) / PostgreSQL (배포), Django ORM |
+| 분석 데이터 | Google BigQuery (금융 상품·금리 옵션) |
+| AI | Google Vertex AI |
+| 품질 | ruff, pytest + pytest-django |
+
+```
+frontend/   React 앱
+backend/    Django API (/api/, 문서: /api/docs)
+data/       로컬 데이터 (git 미추적)
+```
+
+## 실행 방법
+
+### 사전 준비
+
+- Python 3.13, [pdm](https://pdm-project.org), Node.js + npm
+- BigQuery 접근 권한이 있는 GCP 프로젝트와 [gcloud CLI](https://cloud.google.com/sdk/docs/install)
+
+### 1. 초기 설정
+
+```bash
+git config core.hooksPath .githooks   # 커밋 메시지 형식 검사 훅
+cp .env.example .env                  # 값 채우기 (아래 참고)
+gcloud auth application-default login # 서비스 계정 키를 쓰지 않을 때
+```
+
+`.env` 주요 항목:
+
+| 키 | 설명 |
+|---|---|
+| `DJANGO_SECRET_KEY` | 로컬에서는 비워두고 `DJANGO_DEBUG=True`로 실행 가능 |
+| `DATABASE_URL` | 비우면 `backend/db.sqlite3` 사용 |
+| `GCP_PROJECT_ID`, `BQ_DATASET` | BigQuery 프로젝트·데이터셋 (기본 `don_oreum`) |
+| `GOOGLE_APPLICATION_CREDENTIALS` | 서비스 계정 키 경로. 비우면 gcloud ADC 사용 |
+| `VITE_API_BASE_URL` | 프론트가 호출할 API 주소 (기본 `http://localhost:8000`) |
+
+### 2. 백엔드
+
+```bash
+cd backend
+pdm install
+pdm run migrate
+pdm run dev        # http://localhost:8000 (API 문서: /api/docs)
+```
+
+### 3. 프론트엔드
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+```
+
+### 검사
+
+```bash
+cd backend && pdm run check                                    # 린트 + Django 체크 + 테스트
+cd frontend && npm run lint && npm run typecheck && npm test   # 린트 + 타입 + 테스트
+```
