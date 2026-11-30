@@ -80,8 +80,8 @@ docker run --rm -p 8000:8000 -e PORT=8000 \
 
 | 항목 | 값 |
 |---|---|
-| 서비스 | `don-oreum-backend` (프로젝트 `iceu-546`, 리전 `asia-northeast3`) |
-| URL | https://don-oreum-backend-1027844336031.asia-northeast3.run.app |
+| 서비스 | `don-oreum` (프로젝트 `iceu-546`, 리전 `asia-northeast3`) |
+| URL | https://don-oreum-1027844336031.asia-northeast3.run.app |
 | 이미지 | `asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:<git 커밋>` |
 | 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery `jobUser`: 프로젝트, 읽기: `don_oreum` 데이터셋만) |
 | 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` |
@@ -95,7 +95,7 @@ docker run --rm -p 8000:8000 -e PORT=8000 \
 TAG=$(git rev-parse --short HEAD)
 IMG=asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:$TAG
 gcloud builds submit . --region=asia-northeast3 --tag=$IMG
-gcloud run deploy don-oreum-backend --region=asia-northeast3 --image=$IMG
+gcloud run deploy don-oreum --region=asia-northeast3 --image=$IMG
 ```
 
 - 환경변수·비밀값·서비스 계정 설정은 이전 리비전 값을 그대로 이어받는다. 바꿀 때만 `--update-env-vars` 등을 붙인다.

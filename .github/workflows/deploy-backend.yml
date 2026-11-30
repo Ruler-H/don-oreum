@@ -17,7 +17,7 @@ concurrency:
 env:
   PROJECT_ID: iceu-546
   REGION: asia-northeast3
-  SERVICE: don-oreum-backend
+  SERVICE: don-oreum
   IMAGE: asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend
   # 키 파일 없이 GitHub OIDC 로 인증 (main 브랜치의 Ruler-H/don-oreum 만 허용)
   WIF_PROVIDER: projects/1027844336031/locations/global/workloadIdentityPools/github/providers/don-oreum
