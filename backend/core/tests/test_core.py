@@ -17,9 +17,9 @@ def test_health_은_로그인_없이_ok_를_반환한다(client):
     assert response.json() == {"status": "ok"}
 
 
-def test_api_기본_인증은_세션_로그인이다():
-    # 새 엔드포인트가 auth 를 지정하지 않으면 로그인 필요가 기본값이어야 한다
-    assert api.auth is not None
+def test_api_기본값은_공개이다():
+    # 로그인이 필요한 엔드포인트만 auth=django_auth 를 지정한다
+    assert api.auth is None
 
 
 @pytest.mark.django_db

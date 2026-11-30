@@ -2,7 +2,6 @@
 
 from django.conf import settings
 from ninja import NinjaAPI
-from ninja.security import django_auth
 
 from core.api import router as core_router
 from savings.api import router as savings_router
@@ -10,9 +9,9 @@ from savings.api import router as savings_router
 api = NinjaAPI(
     title="don-oreum API",
     version="1.0.0",
-    # 기본은 로그인(세션) 필요. 공개 엔드포인트는 auth=None 을 명시한다.
-    # django_auth 는 세션 인증과 함께 CSRF 검사도 수행한다.
-    auth=django_auth,
+    # 기본은 공개. 로그인이 필요한 엔드포인트에만 auth=django_auth 를 지정한다.
+    # (from ninja.security import django_auth: 세션 인증 + CSRF 검사)
+    auth=None,
     # Swagger 문서(/api/docs)는 DEBUG 에서만 노출
     docs_url="/docs" if settings.DEBUG else None,
 )

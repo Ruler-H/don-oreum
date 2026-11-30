@@ -1,7 +1,6 @@
 from unittest.mock import patch
 
 import pytest
-from django.contrib.auth import get_user_model
 from django.urls import reverse
 from google.api_core.exceptions import ServiceUnavailable
 
@@ -23,18 +22,11 @@ ROW = {
 }
 
 
-@pytest.fixture
-def logged_in(client):
-    user = get_user_model().objects.create_user(username="tester", password="pw")
-    client.force_login(user)
-    return client
-
-
 @pytest.mark.django_db
-def test_기간별_적금을_서비스_결과_순서대로_반환한다(logged_in):
+def test_로그인_없이_기간별_적금을_서비스_결과_순서대로_반환한다(client):
     lower = {**ROW, "product_code": "WR0002", "max_rate": 4.0}
     with patch("savings.services.query", return_value=[ROW, lower]) as query:
-        response = logged_in.get(URL, {"months": 12})
+        response = client.get(URL, {"months": 12})
 
     assert response.status_code == 200
     assert response.json() == [ROW, lower]
@@ -46,9 +38,9 @@ def test_기간별_적금을_서비스_결과_순서대로_반환한다(logged_i
 
 
 @pytest.mark.django_db
-def test_months_를_생략하면_12개월로_조회한다(logged_in):
+def test_months_를_생략하면_12개월로_조회한다(client):
     with patch("savings.services.query", return_value=[]) as query:
-        response = logged_in.get(URL)
+        response = client.get(URL)
 
     assert response.status_code == 200
     assert response.json() == []
@@ -56,27 +48,18 @@ def test_months_를_생략하면_12개월로_조회한다(logged_in):
 
 
 @pytest.mark.django_db
-def test_로그인하지_않으면_401(client):
-    with patch("savings.services.query") as query:
-        response = client.get(URL, {"months": 12})
-
-    assert response.status_code == 401
-    query.assert_not_called()
-
-
-@pytest.mark.django_db
 @pytest.mark.parametrize("months", ["0", "121", "abc"])
-def test_잘못된_months_는_422(logged_in, months):
+def test_잘못된_months_는_422(client, months):
     with patch("savings.services.query") as query:
-        response = logged_in.get(URL, {"months": months})
+        response = client.get(URL, {"months": months})
 
     assert response.status_code == 422
     query.assert_not_called()
 
 
 @pytest.mark.django_db
-def test_BigQuery_오류는_502(logged_in):
+def test_BigQuery_오류는_502(client):
     with patch("savings.services.query", side_effect=ServiceUnavailable("down")):
-        response = logged_in.get(URL, {"months": 12})
+        response = client.get(URL, {"months": 12})
 
     assert response.status_code == 502
