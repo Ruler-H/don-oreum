@@ -65,8 +65,8 @@ data/       로컬 데이터 (git 미추적, 코드에서 경로 하드코딩 �
 |---|---|
 | 프론트 개발 서버 | `cd frontend && npm run dev` |
 | 프론트 검사 | `cd frontend && npm run lint && npm run typecheck && npm test` |
-| 백엔드 개발 서버 | `cd backend && pdm run python manage.py runserver` (ASGI: `pdm run uvicorn config.asgi:application --reload`) |
-| 백엔드 검사 | `cd backend && pdm run ruff check . && pdm run pytest` |
+| 백엔드 개발 서버 | `cd backend && pdm run dev` (ASGI: `pdm run asgi`) |
+| 백엔드 검사 | `cd backend && pdm run check` |
 
 ## 슬래시 커맨드
 

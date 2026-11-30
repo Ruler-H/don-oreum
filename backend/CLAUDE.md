@@ -8,6 +8,17 @@
 - 테스트: pytest + pytest-django (`config.test_settings` 사용)
 - DRF는 쓰지 않는다. `rest_framework`를 import 하지 않는다.
 
+## 데이터 저장 위치
+| 데이터 | 저장소 | 접근 |
+|---|---|---|
+| 사용자, 세션, admin, 앱이 쓰고 고치는 데이터(즐겨찾기, 설정 등) | Django DB (로컬 SQLite / 배포 PostgreSQL, `DATABASE_URL`) | Django ORM 모델 |
+| 수집·분석 데이터(금융 상품, 금리 옵션 등), 대량 집계 | BigQuery (`GCP_PROJECT_ID`.`BQ_DATASET`) | `core.bigquery.query()` |
+
+- BigQuery 를 Django DB(`DATABASES`)로 쓰지 않는다. BigQuery 데이터용 Django 모델도 만들지 않는다.
+- 요청마다 바뀌는 쓰기 작업은 ORM 에서 한다. BigQuery 는 조회 위주로 쓰고, 적재는 수집 스크립트나 배치 작업이 맡는다.
+- 두 저장소를 섞어서 쓸 때(예: 사용자 즐겨찾기 ID → BigQuery 상품 정보 조회)는 `services.py` 에서 합친다. BigQuery 테이블과 ORM 테이블은 JOIN 할 수 없다.
+- PostgreSQL 전용 기능(JSONField 인덱스, ArrayField 등)을 쓰면 로컬 SQLite 와 동작이 달라질 수 있다. 쓸 때는 미리 알린다.
+
 ## 구조
 ```
 config/settings.py       설정 (루트 .env 를 python-dotenv 로 읽음)
@@ -34,23 +45,26 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 - API 변경 시 엔드포인트 테스트(성공, 인증 실패, 입력 검증 실패)를 함께 작성한다.
 
 ## BigQuery / Vertex AI
-- BigQuery 클라이언트는 `core.bigquery.get_client()`로만 만든다. 테이블 ID는 `core.bigquery.table_id("<테이블>")`로 만든다. 프로젝트·데이터셋 이름을 하드코딩하지 않는다.
-- 설정: `GCP_PROJECT_ID`, `BQ_DATASET`(기본 `don_oreum`), `VERTEX_LOCATION`(기본 `us-central1`), `GOOGLE_APPLICATION_CREDENTIALS`(선택).
+- 조회는 `core.bigquery.query(sql, params)`로 한다. 결과는 `list[dict]`다. 클라이언트를 직접 써야 할 때만 `core.bigquery.get_client()`를 쓴다. 테이블 ID는 `core.bigquery.table_id("<테이블>")`로 만든다. 프로젝트·데이터셋 이름을 하드코딩하지 않는다.
+- 값은 SQL 에 `@name` 으로 쓰고 `params` 로 넘긴다. 리스트는 `IN UNNEST(@name)` 으로 받는다. f-string 에는 `table_id()` 만 넣는다.
+- `SELECT *` 대신 필요한 컬럼만 조회한다. 스캔량이 비용이다. `BQ_MAX_BYTES_BILLED`(기본 1GB)를 넘는 쿼리는 실행 전에 실패한다.
+- 설정: `GCP_PROJECT_ID`, `BQ_DATASET`(기본 `don_oreum`), `BQ_MAX_BYTES_BILLED`, `VERTEX_LOCATION`(기본 `us-central1`), `GOOGLE_APPLICATION_CREDENTIALS`(선택).
 - 인증: 키 경로가 비어 있으면 gcloud ADC(사용자 로그인)를 쓴다. 만료되면 사용자가 `gcloud auth application-default login`을 직접 실행해야 한다.
 - 서비스 계정 키는 `backend/credentials/`에 두고 경로로만 참조한다. 키 파일은 읽거나 출력하지 않는다(훅으로 차단됨).
 - 테스트에서는 실제 BigQuery나 Vertex AI를 호출하지 않는다. 클라이언트를 mock 한다.
-- 쿼리 파라미터는 문자열 포맷팅 대신 `QueryJobConfig(query_parameters=...)`를 쓴다.
 - BigQuery와 Vertex AI 호출은 동기 블로킹이다. `async def` 엔드포인트에서 부를 때는 `asgiref.sync.sync_to_async`로 감싼다.
 
 ## 명령
+`backend/` 에서 실행한다. 스크립트 정의는 `pyproject.toml` 의 `[tool.pdm.scripts]` 에 있고, 목록은 `pdm run --list` 로 본다.
 ```
-pdm install                                          # 의존성 설치
-pdm run python manage.py runserver                   # 개발 서버 (.env 에 DJANGO_SECRET_KEY 또는 DJANGO_DEBUG=True 필요)
-pdm run uvicorn config.asgi:application --reload     # ASGI 서버 (배포와 같은 방식)
-pdm run python manage.py collectstatic --noinput     # 배포 전 정적 파일 수집 (whitenoise)
-pdm run python manage.py makemigrations              # 마이그레이션 생성
-pdm run python manage.py migrate                     # 마이그레이션 적용 (로컬 DB만)
-pdm run ruff check . && pdm run ruff format .
-pdm run pytest
+pdm install               # 의존성 설치
+pdm run dev               # 개발 서버 (.env 에 DJANGO_SECRET_KEY 또는 DJANGO_DEBUG=True 필요)
+pdm run asgi              # uvicorn ASGI 서버 (배포와 같은 방식)
+pdm run check             # 린트 + Django 체크 + 마이그레이션 누락 + 테스트 (완료 보고 전 필수)
+pdm run test              # 테스트만 (인자 전달 가능: pdm run test core/tests -k health)
+pdm run lint              # 린트·포맷 검사 / pdm run fmt: 자동 수정
+pdm run makemigrations    # 마이그레이션 생성
+pdm run migrate           # 마이그레이션 적용 (로컬 DB만)
+pdm run python manage.py collectstatic --noinput   # 배포 전 정적 파일 수집 (whitenoise)
 ```
 API 문서: DEBUG 일 때 `http://localhost:8000/api/docs`, 스키마는 `/api/openapi.json`.
