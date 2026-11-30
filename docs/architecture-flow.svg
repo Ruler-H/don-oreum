@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#DC2626"/>
+    </marker>
+    <style>
+      .title { font-size: 38px; font-weight: 800; fill: #0F172A; }
+      .subtitle { font-size: 19px; fill: #475569; }
+      .box { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 2; }
+      .agent { fill: #EEF2FF; stroke: #4F46E5; stroke-width: 2.5; }
+      .guard { fill: #FEF2F2; stroke: #DC2626; stroke-width: 2.5; }
+      .io { fill: #F8FAFC; stroke: #64748B; stroke-width: 2; }
+      .num { fill: #4F46E5; }
+      .num-guard { fill: #DC2626; }
+      .num-text { font-size: 17px; font-weight: 800; fill: #FFFFFF; }
+      .name { font-size: 22px; font-weight: 800; fill: #0F172A; }
+      .schema { font-size: 15px; font-weight: 700; fill: #4338CA; font-family: 'SF Mono','Menlo','Consolas',monospace; }
+      .schema-guard { font-size: 15px; font-weight: 700; fill: #B91C1C; font-family: 'SF Mono','Menlo','Consolas',monospace; }
+      .field { font-size: 16px; fill: #1E293B; }
+      .tool { font-size: 14px; fill: #64748B; }
+      .note { font-size: 14px; fill: #64748B; font-style: italic; }
+      .edge { stroke: #475569; stroke-width: 2.5; fill: none; }
+      .edge-red { stroke: #DC2626; stroke-width: 2.5; fill: none; stroke-dasharray: 7 5; }
+      .edge-label-red { font-size: 15px; font-weight: 700; fill: #DC2626; }
+      .band { fill: none; stroke: #94A3B8; stroke-width: 1.5; stroke-dasharray: 6 6; }
+      .band-label { font-size: 15px; font-weight: 700; fill: #64748B; }
+      .layer { fill: #F1F5F9; stroke: none; }
+      .layer-title { font-size: 18px; font-weight: 800; fill: #334155; }
+      .layer-name { font-size: 17px; font-weight: 800; fill: #0F172A; }
+      .layer-item { font-size: 14px; fill: #475569; }
+      .todo { font-size: 14px; fill: #B45309; font-weight: 700; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="#FFFFFF"/>
+
+  <!-- 제목 -->
+  <text x="40" y="62" class="title">돈오름 에이전트 아키텍처</text>
+  <text x="40" y="98" class="subtitle">제주 청년 머니 코치 · 5개 에이전트가 Pydantic 계약으로 데이터를 주고받고, 가드레일을 통과한 계획만 사용자에게 나간다</text>
+
+  <!-- 오케스트레이터 영역 -->
+  <rect x="222" y="122" width="1183" height="520" rx="18" class="band"/>
+  <text x="240" y="148" class="band-label">오케스트레이터 · Django services (순서가 정해진 파이프라인)</text>
+
+  <!-- 사용자 요청 -->
+  <rect x="30" y="300" width="170" height="160" rx="14" class="io"/>
+  <text x="115" y="342" text-anchor="middle" class="name">사용자 요청</text>
+  <text x="115" y="370" text-anchor="middle" class="schema" fill="#334155">AdvisorRequest</text>
+  <text x="115" y="402" text-anchor="middle" class="field">user_id</text>
+  <text x="115" y="428" text-anchor="middle" class="field">저축 목표(금액·기간)</text>
+
+  <!-- 1 지출 분석 (위) -->
+  <rect x="250" y="165" width="250" height="210" rx="14" class="agent"/>
+  <circle cx="280" cy="196" r="15" class="num"/><text x="280" y="202" text-anchor="middle" class="num-text">1</text>
+  <text x="305" y="204" class="name">지출 분석</text>
+  <text x="268" y="235" class="schema">SpendingAnalysis</text>
+  <text x="268" y="264" class="field">월 수입 · 월 지출</text>
+  <text x="268" y="290" class="field">저축 여력 · 새는 돈 목록</text>
+  <text x="268" y="326" class="tool">도구 · BigQuery 거래 집계</text>
+  <text x="304" y="348" class="tool">Gemini 새는 돈 분류</text>
+
+  <!-- 2 혜택 탐색 (아래, 병렬) -->
+  <rect x="250" y="405" width="250" height="210" rx="14" class="agent"/>
+  <circle cx="280" cy="436" r="15" class="num"/><text x="280" y="442" text-anchor="middle" class="num-text">2</text>
+  <text x="305" y="444" class="name">혜택 탐색</text>
+  <text x="268" y="475" class="schema">BenefitSearchResult</text>
+  <text x="268" y="504" class="field">청년 혜택 · 자격 판정</text>
+  <text x="268" y="530" class="field">월 환산 금액 · 출처</text>
+  <text x="268" y="566" class="tool">도구 · Vertex AI RAG 검색</text>
+  <text x="304" y="588" class="tool">자격 규칙, Gemini 조건 해석</text>
+
+  <!-- 3 상품 비교 (지출 분석 뒤) -->
+  <rect x="560" y="165" width="250" height="210" rx="14" class="agent"/>
+  <circle cx="590" cy="196" r="15" class="num"/><text x="590" y="202" text-anchor="middle" class="num-text">3</text>
+  <text x="615" y="204" class="name">상품 비교</text>
+  <text x="578" y="235" class="schema">ProductComparison</text>
+  <text x="578" y="264" class="field">적금 후보 ≤5 · 예상 금리</text>
+  <text x="578" y="290" class="field">만기 세후 수령액</text>
+  <text x="578" y="326" class="tool">도구 · 적금 DB, 이자 계산기</text>
+  <text x="614" y="348" class="tool">Gemini 우대조건 판정</text>
+
+  <text x="560" y="596" class="note">혜택 탐색은 RAG 검색이 가장 느려</text>
+  <text x="560" y="618" class="note">요청 직후 지출 분석과 병렬로 시작</text>
+
+  <!-- 4 플래너 -->
+  <rect x="870" y="275" width="250" height="210" rx="14" class="agent"/>
+  <circle cx="900" cy="306" r="15" class="num"/><text x="900" y="312" text-anchor="middle" class="num-text">4</text>
+  <text x="925" y="314" class="name">플래너</text>
+  <text x="888" y="345" class="schema">SavingsPlan</text>
+  <text x="888" y="374" class="field">월 목표 저축액 · 실행 순서</text>
+  <text x="888" y="400" class="field">목표 달성 예측 · 요약</text>
+  <text x="888" y="436" class="tool">도구 · 목표 시뮬레이터</text>
+  <text x="924" y="458" class="tool">Gemini 계획·문장 작성</text>
+
+  <!-- 5 가드레일 -->
+  <rect x="1160" y="275" width="230" height="210" rx="14" class="guard"/>
+  <circle cx="1190" cy="306" r="15" class="num-guard"/><text x="1190" y="312" text-anchor="middle" class="num-text">5</text>
+  <text x="1215" y="314" class="name">가드레일</text>
+  <text x="1178" y="345" class="schema-guard">GuardrailResult</text>
+  <text x="1178" y="374" class="field">통과 · 수정 · 차단</text>
+  <text x="1178" y="400" class="field">위반 이슈 · 고지 문구</text>
+  <text x="1178" y="436" class="tool">도구 · 숫자·출처 대조 규칙</text>
+  <text x="1214" y="458" class="tool">금칙·개인정보, Gemini 검수</text>
+
+  <!-- 응답 -->
+  <rect x="1430" y="300" width="150" height="160" rx="14" class="io"/>
+  <text x="1505" y="342" text-anchor="middle" class="name">사용자 응답</text>
+  <text x="1505" y="370" text-anchor="middle" class="schema" fill="#334155" style="font-size:13px">AdvisorResponse</text>
+  <text x="1505" y="402" text-anchor="middle" class="field">계획 + 근거</text>
+  <text x="1505" y="428" text-anchor="middle" class="field">+ 고지 문구</text>
+
+  <!-- 차단 시 대체 응답 -->
+  <rect x="1430" y="540" width="150" height="76" rx="14" class="box" stroke="#DC2626"/>
+  <text x="1505" y="572" text-anchor="middle" class="field" font-weight="700">안전 응답</text>
+  <text x="1505" y="596" text-anchor="middle" class="tool">상담 안내로 대체</text>
+
+  <!-- 연결선 -->
+  <path d="M200,350 C225,350 220,270 244,270" class="edge" marker-end="url(#arrow)"/>
+  <path d="M200,410 C225,410 220,510 244,510" class="edge" marker-end="url(#arrow)"/>
+  <path d="M500,270 L554,270" class="edge" marker-end="url(#arrow)"/>
+  <path d="M810,270 C840,270 835,350 864,350" class="edge" marker-end="url(#arrow)"/>
+  <path d="M500,510 C700,510 760,410 864,410" class="edge" marker-end="url(#arrow)"/>
+  <path d="M1120,380 L1154,380" class="edge" marker-end="url(#arrow)"/>
+  <path d="M1390,380 L1424,380" class="edge" marker-end="url(#arrow)"/>
+
+  <!-- 수정 요청 루프 -->
+  <path d="M1275,275 L1275,232 L995,232 L995,269" class="edge-red" marker-end="url(#arrow-red)"/>
+  <text x="1135" y="222" text-anchor="middle" class="edge-label-red">revise · 수정 요청 (최대 1회)</text>
+  <!-- 차단 -->
+  <path d="M1330,485 L1330,578 L1424,578" class="edge-red" marker-end="url(#arrow-red)"/>
+  <text x="1338" y="530" class="edge-label-red">block</text>
+
+  <!-- 도구·데이터 계층 -->
+  <rect x="30" y="670" width="1550" height="200" rx="18" class="layer"/>
+  <text x="54" y="706" class="layer-title">도구 · 데이터</text>
+
+  <rect x="54" y="722" width="560" height="128" rx="12" class="box"/>
+  <text x="74" y="752" class="layer-name">BigQuery · don_oreum</text>
+  <text x="74" y="780" class="layer-item">synthetic_users · synthetic_transactions  → 1 지출 분석</text>
+  <text x="74" y="804" class="layer-item">saving_products · saving_options (금감원)  → 3 상품 비교</text>
+  <text x="74" y="828" class="todo">우대조건 구조화 테이블 (Gemini 추출, 예정)  → 3 상품 비교</text>
+
+  <rect x="634" y="722" width="300" height="128" rx="12" class="box"/>
+  <text x="654" y="752" class="layer-name">Vertex AI</text>
+  <text x="654" y="780" class="layer-item">Gemini 구조화 출력 = Pydantic 계약</text>
+  <text x="654" y="804" class="layer-item">숫자 계산은 맡기지 않음</text>
+  <text x="654" y="828" class="todo">RAG: 청년 정책 공고문 (구축 예정)</text>
+
+  <rect x="954" y="722" width="290" height="128" rx="12" class="box"/>
+  <text x="974" y="752" class="layer-name">계산기 (Python)</text>
+  <text x="974" y="780" class="layer-item">적금 세후 이자 (15.4%)</text>
+  <text x="974" y="804" class="layer-item">월별 적립 목표 시뮬레이션</text>
+  <text x="974" y="828" class="layer-item">결정적 · 단위 테스트</text>
+
+  <rect x="1264" y="722" width="296" height="128" rx="12" class="box"/>
+  <text x="1284" y="752" class="layer-name">규칙 엔진</text>
+  <text x="1284" y="780" class="layer-item">숫자 일관성 · 원천 데이터 대조</text>
+  <text x="1284" y="804" class="layer-item">자격 · 연령 제한 위반</text>
+  <text x="1284" y="828" class="layer-item">투자 권유 표현 · 개인정보 노출</text>
+</svg>

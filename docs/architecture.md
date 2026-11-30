@@ -1,0 +1,152 @@
+# 돈오름 에이전트 아키텍처
+
+제주 청년의 거래 내역에서 새는 돈을 찾고, 놓치고 있던 청년 혜택과 맞는 적금을 골라 목표까지의 저축 계획을 짜 준다.
+5개 에이전트가 Pydantic 계약으로 데이터를 주고받고, 가드레일을 통과한 계획만 사용자에게 나간다.
+
+![돈오름 에이전트 아키텍처](architecture-flow.png)
+
+- 흐름도 원본: [`architecture-flow.svg`](architecture-flow.svg) (1600×900, PNG는 슬라이드용 2배 해상도)
+- 계약 코드: [`backend/agents/schemas.py`](../backend/agents/schemas.py), 검증 테스트: `backend/agents/tests/test_schemas.py`
+
+## 흐름
+
+```mermaid
+flowchart LR
+    REQ["사용자 요청<br/>AdvisorRequest"] --> A1["1 지출 분석<br/>SpendingAnalysis"]
+    REQ --> A2["2 혜택 탐색<br/>BenefitSearchResult"]
+    A1 --> A3["3 상품 비교<br/>ProductComparison"]
+    A3 --> A4["4 플래너<br/>SavingsPlan"]
+    A2 --> A4
+    A4 --> A5{"5 가드레일<br/>GuardrailResult"}
+    A5 -- pass --> RES["사용자 응답<br/>AdvisorResponse"]
+    A5 -- "revise (최대 1회)" --> A4
+    A5 -- block --> SAFE["안전 응답"]
+```
+
+1. 오케스트레이터(Django `agents/services.py`, 예정)가 요청을 받아 프로필과 분석 기간을 정한다.
+2. **지출 분석**과 **혜택 탐색**을 동시에 시작한다. 혜택 탐색은 프로필만 있으면 되고, RAG 검색이 가장 느린 단계라 처음부터 병렬로 돌린다.
+3. 지출 분석이 끝나면 저축 여력을 받아 **상품 비교**를 시작한다(혜택 탐색과 겹쳐 실행).
+4. **플래너**가 세 결과를 합쳐 계획을 만든다. 지출이 큰 카테고리와 혜택(`related_categories`)을 여기서 연결한다.
+5. **가드레일** 판정
+   - `pass`: 응답으로 내보낸다.
+   - `revise`: 이슈 목록(`revision_feedback`)을 붙여 플래너를 한 번 더 돌린다. 두 번째도 오류면 `block`.
+   - `block`: 계획 대신 상담 안내 같은 안전 응답을 내보낸다.
+
+오케스트레이터는 LLM 라우터가 아니라 순서가 정해진 파이프라인이다. 단계가 고정돼 있어 테스트·비용·지연을 예측할 수 있고, 데모에서 같은 입력이면 같은 경로를 탄다.
+응답 시간은 `max(지출 분석 + 상품 비교, 혜택 탐색) + 플래너 + 가드레일`이다.
+
+## 설계 원칙
+
+| 원칙 | 내용 |
+|---|---|
+| 숫자는 코드가 계산 | 합계·이자·목표 시뮬레이션은 SQL과 Python 계산기가 한다. Gemini는 분류·조건 해석·문장 작성만 맡는다. |
+| 계약으로 연결 | 에이전트 사이 데이터는 `agents.schemas`의 모델만 쓴다. 계약 밖 필드는 거부(`extra="forbid"`), 객체는 불변(`frozen`). |
+| 계약이 1차 검증 | 저축 여력 = 수입 − 지출, 기본 ≤ 예상 ≤ 최고 금리, 만기액 = 원금 + 세후 이자 같은 관계는 스키마 검증기가 막는다. 가드레일은 그 위의 의미 검증을 한다. |
+| 근거 추적 | 새는 돈은 거래 ID, 혜택은 출처 문서·기준일, 계획의 각 행동은 `ref_id`로 앞 단계 결과를 가리킨다. 가드레일이 이것으로 대조한다. |
+| Gemini 구조화 출력 | LLM 응답 스키마로 같은 Pydantic 모델(`model_json_schema()`)을 넘긴다. 파싱 실패는 재시도 1회 후 오류. |
+
+## 에이전트별 입력 · 출력 · 도구
+
+### 1. 지출 분석
+
+| 항목 | 내용 |
+|---|---|
+| 입력 | `SpendingInput` — `UserProfile`, 분석 기간(기본 최근 3개월) |
+| 출력 | `SpendingAnalysis` — 월 수입, 월 지출, 저축 여력, 카테고리별 지출, 새는 돈 목록(`Leak`) |
+| 도구 | `get_profile(user_id)` → BigQuery `synthetic_users`<br/>`aggregate_transactions(user_id, start, end)` → 월평균 수입·지출, 카테고리 합계 (SQL)<br/>`find_leak_candidates(...)` → 규칙으로 후보 추출: 구독 중복, 배달 횟수, 심야(21~03시) 편의점·쇼핑, 월 8회 이상 소액, 제주 특화 지출(유류비·항공권)<br/>Gemini → 후보 중 새는 돈 판정, 줄일 수 있는 금액 추정, 이유 문장 |
+| LLM 범위 | 금액은 SQL 값을 그대로 쓴다. Gemini는 후보 선택·`reducible_amount` 추정·`reason`만 채운다. |
+
+### 2. 혜택 탐색 (지출 분석과 병렬)
+
+| 항목 | 내용 |
+|---|---|
+| 입력 | `BenefitInput` — `UserProfile`, 추가 관심사(선택, 예: 월세·교통비) |
+| 출력 | `BenefitSearchResult` — 혜택 목록(`Benefit`): 유형, 자격(충족/확인 필요/미충족), 월 환산 금액, 줄여 주는 지출 카테고리, 미충족 조건, 출처 문서 |
+| 도구 | `search_policies(profile, query)` → **Vertex AI RAG** (온통청년 API·제주 청년 정책 공고문 코퍼스, 구축 예정)<br/>`check_eligibility(profile, policy)` → 나이·거주지·고용형태 규칙 판정<br/>Gemini → 검색된 공고문에서 신청 조건·혜택 금액을 `Benefit` 계약으로 추출 |
+| LLM 범위 | 자격 판정의 1차는 규칙. 규칙으로 판정 못 하는 조건(소득 증빙 등)은 `needs_check`로 두고 이유를 적는다. 혜택 금액·조건은 검색된 원문에 있는 것만 쓴다. |
+
+### 3. 상품 비교 (지출 분석 뒤)
+
+| 항목 | 내용 |
+|---|---|
+| 입력 | `ProductInput` — `UserProfile`, `SavingsGoal`, `SpendingAnalysis` |
+| 출력 | `ProductComparison` — 기준 월 납입액, 후보 최대 5개(`ProductCandidate`: 기본·최고·예상 금리, 만기 세후 수령액, 우대조건별 충족 가능 여부), 추천 상품 코드 |
+| 도구 | `list_savings_by_term(months)` → 기존 `savings.services` (BigQuery `saving_products` ⨝ `saving_options`, 금감원 API 적재본)<br/>우대조건 구조화 테이블 (예정) → Gemini가 `spcl_cnd`·`etc_note`에서 미리 뽑아 둔 월 한도·가입 대상·우대 조건 목록<br/>`calc_interest(monthly, months, rate, rate_type)` → 세후 이자 (일반과세 15.4%)<br/>Gemini → 우대 조건을 사용자 거래로 충족할 수 있는지 판정 (예: 급여이체, 카드 실적) |
+| 기준 월 납입액 | `max(0, 저축 여력) + Σ 줄일 수 있는 금액`을 만 원 단위로 내림. 상품 월 한도를 넘으면 한도로 자른다. |
+| 주의 | 현재 12개월 최고 금리 상위(7.0%)가 아동 전용 상품이다. 가입 대상 제한 상품은 후보에서 빼야 한다. |
+
+### 4. 플래너
+
+| 항목 | 내용 |
+|---|---|
+| 입력 | `PlannerInput` — 프로필, 목표, 앞 세 결과, (재작성 시) 가드레일 이슈 목록 |
+| 출력 | `SavingsPlan` — 월 목표 저축액, 실행 순서가 있는 행동 목록(지출 줄이기·혜택 신청·적금 가입), 목표 기간 끝 예상 금액, 달성 여부, 달성까지 개월, 요약 |
+| 도구 | `simulate_goal(monthly, months, rate, rate_type)` → 월별 누적액, 달성 개월 (Python)<br/>Gemini → 행동 우선순위, 지출 카테고리와 혜택 연결, 사용자 말투의 요약 문장 |
+| LLM 범위 | Gemini가 고른 행동과 금액으로 계산기를 돌려 `projected_amount`·`achieves_goal`을 채운다. 목표를 못 이루면 기간 연장이나 목표 조정을 제안한다. |
+
+### 5. 가드레일
+
+| 항목 | 내용 |
+|---|---|
+| 입력 | `GuardrailInput` — 플래너 입력 전체 + `SavingsPlan` |
+| 출력 | `GuardrailResult` — 판정(`pass`/`revise`/`block`), 이슈 목록(규칙 ID, 심각도, 위치, 메시지), 고지 문구 |
+| 도구 | 규칙 엔진(아래 표, 결정적) + 원천 재조회(BigQuery) + Gemini 검수(문장) |
+| 판정 | `error`가 하나라도 있으면 첫 번째는 `revise`, 재작성 후에도 남으면 `block`. `warning`만 있으면 `pass`. |
+
+| 규칙 ID | 심각도 | 확인 내용 |
+|---|---|---|
+| `NUM_TARGET_FEASIBLE` | error | 월 목표 저축액 ≤ 저축 여력 + 줄이기 행동 합 + 자격 충족 혜택 합 |
+| `NUM_PROJECTION` | error | `projected_amount`를 계산기로 다시 계산해 1,000원 이내로 일치 |
+| `REF_EXISTS` | error | 모든 행동의 `ref_id`가 앞 단계 결과에 존재 |
+| `PRODUCT_SOURCE` | error | 후보 금리·한도가 BigQuery 원천 값과 일치 (재조회) |
+| `PRODUCT_ELIGIBLE` | error | 사용자 나이·조건으로 가입할 수 없는 상품(아동 전용 등)을 추천하지 않음 |
+| `BENEFIT_INELIGIBLE` | error | `ineligible` 혜택을 신청 행동으로 넣지 않음 |
+| `BENEFIT_NEEDS_CHECK` | warning | `needs_check` 혜택은 요약에 "확인 필요"를 밝힘 |
+| `TEXT_ADVICE` | error | 투자 권유, "수익 보장"·"확정"·"무조건" 같은 오인 표현 (정규식 + Gemini 검수). 분석·비교·자격 매칭으로만 표현 |
+| `TEXT_NUMBERS` | error | 요약 문장의 금액·금리가 구조화 필드 값과 일치 |
+| `PRIVACY_PII` | error | 응답에 거래 원문(가맹점·시각), 다른 사용자 정보, 식별자가 그대로 나가지 않음 |
+| `DISCLAIMER` | - | 항상 붙임: 공시 기준 금리·가입 시점 변동, 우대금리 조건부 적용, 혜택 자격은 기관 확인 필요 |
+
+## 데이터 계약 요약
+
+전체 정의는 [`backend/agents/schemas.py`](../backend/agents/schemas.py). 금액은 원 단위 정수, 금리는 연 %.
+
+| 계약 | 만드는 곳 → 쓰는 곳 | 주요 필드 |
+|---|---|---|
+| `AdvisorRequest` | API → 오케스트레이터 | `user_id`, `goal`(설명·목표 금액·기간), `analysis_months` |
+| `UserProfile` | 오케스트레이터 → 전체 | 나이, 거주지, 고용형태, 월 실수령, 월세, 차량 |
+| `SpendingAnalysis` | 1 → 3·4·5 | `monthly_income`, `monthly_spending`, `savings_capacity`, `category_breakdown`, `leaks[]` |
+| `Leak` | 1 | `leak_type`, `category`, `monthly_amount`, `reducible_amount`, `reason`, `evidence_tx_ids` |
+| `BenefitSearchResult` / `Benefit` | 2 → 4·5 | `benefit_type`, `eligibility`, `estimated_monthly_value`, `related_categories`, `unmet_conditions`, `source` |
+| `ProductComparison` / `ProductCandidate` | 3 → 4·5 | `base_rate`, `max_rate`, `expected_rate`, `monthly_deposit`, `expected_maturity_amount`, `preferential_conditions[]` |
+| `SavingsPlan` / `PlanAction` | 4 → 5 | `monthly_saving_target`, `actions[]`(순서·유형·월 효과·`ref_id`), `projected_amount`, `achieves_goal`, `summary` |
+| `GuardrailResult` / `GuardrailIssue` | 5 → 오케스트레이터, 4(재작성) | `verdict`, `issues[]`(규칙 ID·심각도·위치), `disclaimers` |
+| `AdvisorResponse` | 오케스트레이터 → API | 위 결과 전체 + 재작성 횟수. `pass`가 아니면 만들 수 없음 |
+
+예: 합성 페르소나 하늘(u001)의 지출 분석 결과
+
+```json
+{
+  "user_id": "u001",
+  "monthly_income": 2300000,
+  "monthly_spending": 1970000,
+  "savings_capacity": 330000,
+  "leaks": [
+    {"leak_type": "delivery", "category": "식비", "monthly_amount": 329000,
+     "reducible_amount": 150000, "reason": "심야 배달이 월 14회로 외식 대비 2배 이상 비쌉니다."},
+    {"leak_type": "subscription", "category": "구독", "monthly_amount": 50690,
+     "reducible_amount": 31900, "reason": "OTT 2개와 음원 구독이 겹칩니다."}
+  ]
+}
+```
+
+## 미정 · 다음 단계
+
+| 항목 | 상태 |
+|---|---|
+| 혜택 RAG 코퍼스 | 없음. 온통청년 API 키 신청 완료. 공고문 수집 → Vertex AI RAG 코퍼스 구축 후 혜택 탐색 구현. |
+| 우대조건 구조화 테이블 | 없음. Gemini로 `spcl_cnd`·`etc_note`에서 월 한도·가입 대상·우대 조건을 미리 뽑아 BigQuery에 적재. |
+| Gemini 모델 | Vertex AI Gemini. 모델 ID는 설정값으로 두고 비용(크레딧 30만 원)·지연을 보고 정한다. |
+| 오케스트레이터·API | `agents/services.py`(파이프라인)와 `POST /api/advisor` 미구현. 병렬 단계는 스레드 풀(BigQuery·Vertex 호출이 동기 블로킹). |
+| 지연 | Cloud Run(서울) ↔ BigQuery(US) 왕복이 요청당 수백 ms씩 쌓인다. 적금 목록은 공시월 단위로 캐시 가능. |
+| 개인 데이터 | 지금은 합성 데이터. 실서비스는 마이데이터 연동 후 같은 `UserProfile`·거래 형식으로 맞춘다. |
