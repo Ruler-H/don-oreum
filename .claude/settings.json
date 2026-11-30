@@ -24,6 +24,8 @@
       "Bash(pdm run python manage.py showmigrations*)",
       "Bash(pdm run python manage.py sqlmigrate *)",
       "Bash(pdm run python manage.py runserver*)",
+      "Bash(pdm run uvicorn config.asgi:application*)",
+      "Bash(pdm run python manage.py collectstatic*)",
       "Bash(pdm list*)",
       "Bash(git status*)",
       "Bash(git diff*)",

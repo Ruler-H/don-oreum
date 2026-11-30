@@ -1,0 +1,9 @@
+{
+  "venvPath": "backend",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "executionEnvironments": [
+    { "root": "backend" }
+  ],
+  "exclude": ["**/node_modules", "**/.venv", "frontend", "data"]
+}

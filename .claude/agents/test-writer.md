@@ -16,7 +16,7 @@ model: sonnet
    - frontend: `cd frontend && npx vitest run <경로>`
 
 ## 규칙
-- **Django**: `tests/test_*.py`, `@pytest.mark.django_db`, API는 `APIClient`, 데이터는 fixture/factory로 생성. 인증·권한 케이스 필수.
+- **Django (ninja)**: `<app>/tests/test_*.py`, `@pytest.mark.django_db`. API는 pytest-django 의 `client` fixture 로 실제 URL(`reverse("api-1.0.0:<url_name>")`)을 호출한다. 로그인은 `client.force_login(user)`. 성공, 미인증(401), 타인 데이터 접근, 입력 검증 실패(422) 케이스 필수. 데이터는 fixture 로 생성한다. BigQuery·Vertex AI 는 반드시 mock 한다.
 - **React**: `*.test.tsx` 를 대상 옆에 둔다. 구현 세부(state, 클래스명)가 아닌 사용자 관점(`getByRole`, `userEvent`)으로 검증. 네트워크는 `src/api/` 모듈을 mock.
 - 의미 없는 스냅샷 테스트는 만들지 않는다.
 
