@@ -87,7 +87,9 @@ docker run --rm -p 8000:8000 -e PORT=8000 \
 | 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` |
 | 공개 | 인증 없이 호출 가능, 최대 인스턴스 3 |
 
-재배포 (커밋한 뒤 `backend/`에서):
+**자동 배포**: `main`에 `backend/**` 변경이 push 되면 GitHub Actions(`.github/workflows/deploy-backend.yml`)가 `pdm run check` → 이미지 빌드·푸시 → Cloud Run 배포 → `/api/health` 확인 순으로 실행한다. 인증은 키 파일 없이 Workload Identity Federation(풀 `github`, 공급자 `don-oreum`, `main` 브랜치만 허용)으로 배포 계정 `don-oreum-deployer`를 사용한다. Actions 탭에서 수동 실행(`workflow_dispatch`)도 가능하다.
+
+수동 재배포 (커밋한 뒤 `backend/`에서):
 
 ```bash
 TAG=$(git rev-parse --short HEAD)
