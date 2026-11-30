@@ -58,7 +58,7 @@ select = ["E", "F", "I", "B", "UP", "DJ"]
 
 [tool.ruff.lint.isort]
 # 새 앱을 만들면 여기에 추가한다
-known-first-party = ["config", "core", "savings"]
+known-first-party = ["agents", "config", "core", "savings"]
 
 [tool.ruff.lint.per-file-ignores]
 # 환경변수를 먼저 채운 뒤 기본 설정을 통째로 가져온다

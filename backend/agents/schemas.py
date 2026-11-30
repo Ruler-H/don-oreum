@@ -1,0 +1,384 @@
+"""에이전트 사이에 주고받는 데이터 계약 (Pydantic).
+
+흐름: (지출 분석 ∥ 혜택 탐색) → 상품 비교(지출 분석 후) → 플래너 → 가드레일 → 응답
+설계 문서: docs/architecture.md
+
+규칙
+- 금액은 모두 원 단위 정수, 금리는 연 % (예: 3.5).
+- 계약 밖 필드는 거부한다(extra="forbid"). LLM 구조화 출력이 계약을 벗어나면 바로 실패시킨다.
+- 객체는 불변(frozen)이다. 다음 단계는 앞 단계 결과를 고치지 않고 새 객체를 만든다.
+- 숫자 사이의 관계(저축 여력 = 수입 - 지출 등)는 검증기로 강제한다.
+  가드레일 이전에 잡을 수 있는 오류는 여기서 잡는다.
+"""
+
+from datetime import date
+from enum import StrEnum
+from typing import Annotated, Self
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+
+Won = Annotated[int, Field(description="원 단위 금액")]
+NonNegWon = Annotated[int, Field(ge=0, description="원 단위 금액 (0 이상)")]
+Rate = Annotated[float, Field(ge=0, le=100, description="연 금리(%)")]
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+# ---------------------------------------------------------------------------
+# 공통 입력
+# ---------------------------------------------------------------------------
+
+
+class UserProfile(Contract):
+    """BigQuery synthetic_users 한 행 (실서비스에서는 마이데이터·회원 정보)."""
+
+    user_id: str
+    nickname: str
+    age: int = Field(ge=15, le=100)
+    region: str = Field(description="거주지 (예: 제주시 노형동)")
+    job: str
+    employment_type: str = Field(description="정규직 / 계약직 등")
+    monthly_net_income: NonNegWon
+    pay_day: int = Field(ge=1, le=31)
+    housing_type: str
+    monthly_rent: NonNegWon
+    has_car: bool
+
+
+class SavingsGoal(Contract):
+    description: str = Field(description="사용자가 말한 목표 (예: 1년 안에 비상금 1,000만 원)")
+    target_amount: int = Field(gt=0)
+    months: int = Field(ge=1, le=120)
+
+
+class AdvisorRequest(Contract):
+    """오케스트레이터 입력 (API 요청)."""
+
+    user_id: str
+    goal: SavingsGoal
+    analysis_months: int = Field(default=3, ge=1, le=12, description="최근 몇 개월 거래를 분석할지")
+
+
+# ---------------------------------------------------------------------------
+# 1. 지출 분석
+# ---------------------------------------------------------------------------
+
+
+class SpendingInput(Contract):
+    profile: UserProfile
+    period_start: date
+    period_end: date
+
+    @model_validator(mode="after")
+    def _period(self) -> Self:
+        if self.period_start > self.period_end:
+            raise ValueError("period_start 가 period_end 보다 늦습니다")
+        return self
+
+
+class LeakType(StrEnum):
+    SUBSCRIPTION = "subscription"  # 겹치는 구독
+    DELIVERY = "delivery"  # 배달 과다
+    LATE_NIGHT = "late_night"  # 심야 편의점·쇼핑
+    IMPULSE = "impulse"  # 충동구매 (온라인 쇼핑 등)
+    SMALL_FREQUENT = "small_frequent"  # 잦은 소액 (카페 등)
+    TRANSPORT = "transport"  # 교통비 (혜택으로 줄일 여지)
+    OTHER = "other"
+
+
+class Leak(Contract):
+    """새는 돈 한 항목."""
+
+    leak_type: LeakType
+    category: str = Field(description="거래 카테고리 (식비, 구독, 쇼핑 …)")
+    subcategory: str | None = None
+    monthly_amount: NonNegWon = Field(description="이 항목의 월 평균 지출")
+    monthly_count: float = Field(ge=0, description="월 평균 건수")
+    reducible_amount: NonNegWon = Field(description="현실적으로 줄일 수 있는 월 금액")
+    reason: str = Field(description="새는 돈으로 본 근거 (사용자에게 보여줄 문장)")
+    evidence_tx_ids: list[str] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def _reducible(self) -> Self:
+        if self.reducible_amount > self.monthly_amount:
+            raise ValueError("reducible_amount 는 monthly_amount 를 넘을 수 없습니다")
+        return self
+
+
+class CategorySpending(Contract):
+    category: str
+    monthly_amount: NonNegWon
+    share: float = Field(ge=0, le=1, description="월 지출 중 비중")
+
+
+class SpendingAnalysis(Contract):
+    """지출 분석 결과: {월 수입, 월 지출, 저축 여력, 새는 돈 목록}."""
+
+    user_id: str
+    period_start: date
+    period_end: date
+    monthly_income: NonNegWon
+    monthly_spending: NonNegWon
+    savings_capacity: Won = Field(description="월 수입 - 월 지출 (음수면 적자)")
+    category_breakdown: list[CategorySpending]
+    leaks: list[Leak]
+
+    @model_validator(mode="after")
+    def _capacity(self) -> Self:
+        if self.savings_capacity != self.monthly_income - self.monthly_spending:
+            raise ValueError("savings_capacity 는 monthly_income - monthly_spending 이어야 합니다")
+        return self
+
+    @property
+    def reducible_total(self) -> int:
+        return sum(leak.reducible_amount for leak in self.leaks)
+
+
+# ---------------------------------------------------------------------------
+# 2. 혜택 탐색
+# ---------------------------------------------------------------------------
+
+
+class BenefitInput(Contract):
+    """지출 분석과 병렬로 돈다. 프로필만으로 자격을 매칭하고, 지출과의 연결은 플래너가 한다."""
+
+    profile: UserProfile
+    query: str | None = Field(
+        default=None, description="추가 관심사 (예: 월세, 교통비). 없으면 프로필로만 검색"
+    )
+
+
+class BenefitType(StrEnum):
+    CASH = "cash"  # 현금성 지원금
+    TRANSPORT = "transport"  # 교통비 지원
+    HOUSING = "housing"  # 월세·주거 지원
+    ASSET_MATCHING = "asset_matching"  # 자산형성 매칭 (정부 기여금 등)
+    TAX = "tax"  # 세제 혜택
+    OTHER = "other"
+
+
+class Eligibility(StrEnum):
+    ELIGIBLE = "eligible"  # 프로필로 조건 충족 확인
+    NEEDS_CHECK = "needs_check"  # 소득 증빙 등 추가 확인 필요
+    INELIGIBLE = "ineligible"
+
+
+class Benefit(Contract):
+    benefit_id: str
+    name: str
+    provider: str = Field(description="주관 기관 (예: 제주특별자치도)")
+    benefit_type: BenefitType
+    eligibility: Eligibility
+    estimated_monthly_value: NonNegWon = Field(description="월 환산 혜택 금액 (추정)")
+    related_categories: list[str] = Field(
+        default_factory=list, description="줄여 주는 지출 카테고리 (예: 교통)"
+    )
+    conditions: list[str] = Field(description="신청 조건 요약")
+    unmet_conditions: list[str] = Field(
+        default_factory=list, description="충족 못 했거나 확인 필요한 조건"
+    )
+    apply_url: HttpUrl | None = None
+    source: str = Field(
+        description="출처 문서와 기준일 (RAG 검색 결과, 가드레일이 원문 대조에 사용)"
+    )
+
+    @model_validator(mode="after")
+    def _eligibility(self) -> Self:
+        if self.eligibility != Eligibility.ELIGIBLE and not self.unmet_conditions:
+            raise ValueError("eligible 이 아니면 unmet_conditions 에 이유를 적어야 합니다")
+        return self
+
+
+class BenefitSearchResult(Contract):
+    user_id: str
+    benefits: list[Benefit]
+
+
+# ---------------------------------------------------------------------------
+# 3. 상품 비교
+# ---------------------------------------------------------------------------
+
+
+class ProductInput(Contract):
+    profile: UserProfile
+    goal: SavingsGoal
+    spending: SpendingAnalysis
+
+
+class PreferentialCondition(Contract):
+    text: str = Field(description="우대 조건 원문 요약")
+    rate_bonus: float | None = Field(default=None, ge=0, le=100, description="우대 금리(%p)")
+    achievable: bool | None = Field(
+        description="사용자 프로필·거래로 충족 가능 여부. None 은 판단 불가"
+    )
+    note: str = ""
+
+
+class ProductCandidate(Contract):
+    fin_co_no: str
+    product_code: str
+    bank_name: str
+    product_name: str
+    save_term_months: int = Field(ge=1)
+    reserve_type: str | None = Field(default=None, description="정액적립식 / 자유적립식")
+    rate_type: str | None = Field(default=None, description="단리 / 복리")
+    base_rate: Rate
+    max_rate: Rate
+    expected_rate: Rate = Field(description="충족 가능한 우대 조건만 반영한 예상 금리")
+    monthly_deposit: NonNegWon
+    max_monthly_limit: NonNegWon | None = None
+    expected_after_tax_interest: NonNegWon = Field(description="만기 세후 이자 (일반과세 15.4%)")
+    expected_maturity_amount: NonNegWon
+    preferential_conditions: list[PreferentialCondition] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _rates(self) -> Self:
+        if not self.base_rate <= self.expected_rate <= self.max_rate:
+            raise ValueError("base_rate ≤ expected_rate ≤ max_rate 를 만족해야 합니다")
+        if self.max_monthly_limit is not None and self.monthly_deposit > self.max_monthly_limit:
+            raise ValueError("monthly_deposit 이 상품 월 한도를 넘습니다")
+        principal = self.monthly_deposit * self.save_term_months
+        if self.expected_maturity_amount != principal + self.expected_after_tax_interest:
+            raise ValueError("expected_maturity_amount 는 원금 + 세후 이자여야 합니다")
+        return self
+
+
+class ProductComparison(Contract):
+    monthly_deposit: NonNegWon = Field(description="비교 기준 월 납입액")
+    term_months: int = Field(ge=1)
+    candidates: list[ProductCandidate] = Field(max_length=5)
+    recommended_product_code: str | None = None
+
+    @model_validator(mode="after")
+    def _recommended(self) -> Self:
+        codes = {c.product_code for c in self.candidates}
+        if self.recommended_product_code is not None and self.recommended_product_code not in codes:
+            raise ValueError("recommended_product_code 가 후보에 없습니다")
+        return self
+
+
+# ---------------------------------------------------------------------------
+# 4. 플래너
+# ---------------------------------------------------------------------------
+
+
+class Severity(StrEnum):
+    ERROR = "error"  # 고치기 전에는 사용자에게 내보낼 수 없음
+    WARNING = "warning"  # 내보내되 기록
+
+
+class GuardrailIssue(Contract):
+    rule_id: str = Field(description="위반한 규칙 ID (예: NUM_CAPACITY)")
+    severity: Severity
+    path: str = Field(description="문제 위치 (예: plan.actions[2].monthly_impact)")
+    message: str
+
+
+class PlannerInput(Contract):
+    profile: UserProfile
+    goal: SavingsGoal
+    spending: SpendingAnalysis
+    benefits: BenefitSearchResult
+    products: ProductComparison
+    revision_feedback: list[GuardrailIssue] = Field(
+        default_factory=list, description="가드레일이 돌려보낸 수정 요청 (재작성 시에만)"
+    )
+
+
+class ActionType(StrEnum):
+    CUT_SPENDING = "cut_spending"  # 새는 돈 줄이기
+    APPLY_BENEFIT = "apply_benefit"  # 혜택 신청
+    OPEN_PRODUCT = "open_product"  # 적금 가입
+
+
+class PlanAction(Contract):
+    order: int = Field(ge=1, description="실행 순서")
+    action_type: ActionType
+    title: str
+    detail: str
+    monthly_impact: NonNegWon = Field(description="월 절감액·혜택액·납입액")
+    ref_id: str | None = Field(
+        default=None, description="근거 ID: leak_type / benefit_id / product_code"
+    )
+
+
+class SavingsPlan(Contract):
+    user_id: str
+    goal: SavingsGoal
+    monthly_saving_target: NonNegWon
+    actions: list[PlanAction] = Field(min_length=1)
+    projected_amount: NonNegWon = Field(description="목표 기간 끝 예상 모은 돈 (세후 이자 포함)")
+    achieves_goal: bool
+    months_to_goal: int | None = Field(
+        default=None, ge=1, description="이 계획으로 목표까지 걸리는 개월"
+    )
+    summary: str = Field(description="사용자에게 보여줄 3~5문장 요약")
+
+    @model_validator(mode="after")
+    def _goal(self) -> Self:
+        if self.achieves_goal != (self.projected_amount >= self.goal.target_amount):
+            raise ValueError(
+                "achieves_goal 이 projected_amount 와 target_amount 비교 결과와 다릅니다"
+            )
+        orders = [a.order for a in self.actions]
+        if sorted(orders) != list(range(1, len(orders) + 1)):
+            raise ValueError("actions.order 는 1부터 빠짐없이 이어져야 합니다")
+        return self
+
+
+# ---------------------------------------------------------------------------
+# 5. 가드레일
+# ---------------------------------------------------------------------------
+
+
+class GuardrailInput(Contract):
+    planner_input: PlannerInput
+    plan: SavingsPlan
+
+
+class Verdict(StrEnum):
+    PASS = "pass"  # 그대로 내보냄
+    REVISE = "revise"  # 플래너로 되돌려 재작성 (최대 1회)
+    BLOCK = "block"  # 내보내지 않고 안전한 대체 응답
+
+
+class GuardrailResult(Contract):
+    verdict: Verdict
+    issues: list[GuardrailIssue] = Field(default_factory=list)
+    disclaimers: list[str] = Field(default_factory=list, description="응답 끝에 붙일 고지 문구")
+
+    @model_validator(mode="after")
+    def _verdict(self) -> Self:
+        has_error = any(i.severity == Severity.ERROR for i in self.issues)
+        if self.verdict == Verdict.PASS and has_error:
+            raise ValueError("error 수준 이슈가 있으면 pass 할 수 없습니다")
+        if self.verdict != Verdict.PASS and not has_error:
+            raise ValueError("revise/block 은 error 수준 이슈가 하나 이상 필요합니다")
+        return self
+
+
+# ---------------------------------------------------------------------------
+# 최종 응답
+# ---------------------------------------------------------------------------
+
+
+class AdvisorResponse(Contract):
+    """가드레일을 통과한 결과만 사용자에게 나간다."""
+
+    request: AdvisorRequest
+    spending: SpendingAnalysis
+    benefits: BenefitSearchResult
+    products: ProductComparison
+    plan: SavingsPlan
+    guardrail: GuardrailResult
+    revisions: int = Field(
+        default=0, ge=0, le=1, description="가드레일 요청으로 플래너를 다시 돌린 횟수"
+    )
+
+    @model_validator(mode="after")
+    def _passed(self) -> Self:
+        if self.guardrail.verdict != Verdict.PASS:
+            raise ValueError("가드레일을 통과하지 못한 계획은 응답으로 만들 수 없습니다")
+        return self

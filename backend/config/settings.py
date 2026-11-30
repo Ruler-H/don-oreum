@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     # local
     "core",
     "savings",
+    "agents",
 ]
 
 MIDDLEWARE = [
