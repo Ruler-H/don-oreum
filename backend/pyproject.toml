@@ -25,6 +25,21 @@ license = {text = "MIT"}
 [tool.pdm]
 distribution = false
 
+[tool.pdm.scripts]
+dev = { cmd = "python manage.py runserver", help = "개발 서버 (http://localhost:8000)" }
+asgi = { cmd = "uvicorn config.asgi:application --reload", help = "ASGI 서버 (배포와 같은 방식)" }
+test = { cmd = "pytest", help = "테스트" }
+lint = { composite = ["ruff check .", "ruff format --check ."], help = "린트·포맷 검사" }
+fmt = { composite = ["ruff check --fix .", "ruff format ."], help = "린트 자동 수정·포맷" }
+makemigrations = { cmd = "python manage.py makemigrations", help = "마이그레이션 생성" }
+migrate = { cmd = "python manage.py migrate", help = "마이그레이션 적용 (로컬 DB)" }
+check = { composite = [
+    "lint",
+    "python manage.py check --settings=config.test_settings",
+    "python manage.py makemigrations --check --dry-run --settings=config.test_settings",
+    "test",
+], help = "린트 + Django 체크 + 마이그레이션 누락 + 테스트" }
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
