@@ -11,8 +11,9 @@
     "housing_type": "행복주택",
     "monthly_rent": 220000,
     "has_car": true,
-    "marital_status": null,
-    "household_size": null
+    "marital_status": "미혼",
+    "household_size": 1,
+    "household_income": null
   },
   "goal": {
     "description": "2년 뒤 전세 보증금 마련",
@@ -115,8 +116,8 @@
         "monthly_amount": 60967,
         "monthly_count": 2.7,
         "reducible_amount": 30000,
-        "reason": "밤늦게 배달 음식을 3회 주문하여 6만 967원이 지출되었습니다.",
-        "tip": "야식 주문을 줄이고 미리 장을 보면 매달 3만 원을 아낄 수 있습니다.",
+        "reason": "밤늦게 배달 음식을 시키며 3회 동안 6만 967원을 지출했습니다.",
+        "tip": "야식 주문을 줄이고 간단한 식재료를 활용하면 매달 3만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0192",
           "u002-0183",
@@ -135,8 +136,8 @@
         "monthly_amount": 79500,
         "monthly_count": 12.7,
         "reducible_amount": 23000,
-        "reason": "편의점에서 13회 동안 7만 9,500원을 소액으로 자주 결제했습니다.",
-        "tip": "필요한 물품은 미리 대형마트에서 구매하면 매달 2만 3,000원을 아낄 수 있습니다.",
+        "reason": "편의점에서 소액으로 13회 동안 7만 9,500원을 사용했습니다.",
+        "tip": "방문 전 살 목록을 미리 적어두면 매달 2만 3,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0180",
           "u002-0177",
@@ -191,7 +192,7 @@
       ]
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 215만 원 중에서 지출 161만 7,200원을 쓰고 저축 여력은 53만 2,800원입니다. 새는 돈을 줄여서 총 8만 7,000원을 아끼면 새로운 저축 여력이 61만 9,800원으로 늘어납니다. 은별님의 알뜰한 서귀포 생활을 응원합니다.",
+    "summary": "최근 3개월 동안 수입 215만 원 중 161만 7,200원을 쓰고 53만 2,800원의 저축 여력이 있습니다. 새는 돈을 줄여서 총 8만 7,000원을 아끼고 더 든든한 내일을 만들어봐요.",
     "ai_explained": true
   },
   "benefits": {
@@ -208,33 +209,12 @@
           "주거"
         ],
         "conditions": [
-          "만 19~34세 무주택 청년",
+          "만 19세 이상 34세 이하 무주택 청년",
           "본인 및 배우자 합산 연소득 7,000만원 이하"
         ],
         "unmet_conditions": [],
         "apply_url": null,
         "source": "온통청년 정책 20260923005400113576 (전국)"
-      },
-      {
-        "benefit_id": "20260421005400212780",
-        "name": "청년내일저축계좌사업",
-        "provider": "제주특별자치도 복지가족국 복지정책과",
-        "benefit_type": "asset_matching",
-        "eligibility": "needs_check",
-        "estimated_monthly_value": 300000,
-        "related_categories": [
-          "금융"
-        ],
-        "conditions": [
-          "만 15세~39세 일하는 청년",
-          "근로(사업)소득 월 10만원 이상",
-          "기준 중위소득 50% 이하 가구"
-        ],
-        "unmet_conditions": [
-          "가구 기준 중위소득 50% 이하 여부 확인 필요"
-        ],
-        "apply_url": "https://www.bokjiro.go.kr/",
-        "source": "온통청년 정책 20260421005400212780 (제주)"
       },
       {
         "benefit_id": "20260421005400212785",
@@ -244,39 +224,18 @@
         "eligibility": "needs_check",
         "estimated_monthly_value": 250000,
         "related_categories": [
-          "금융"
-        ],
-        "conditions": [
-          "만 15~39세 정규직 노동자",
-          "제주도 거주 및 근무",
-          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 1인당 평균 임금 미만"
-        ],
-        "unmet_conditions": [
-          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 평균 임금 미만인지 확인 필요"
-        ],
-        "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
-        "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)"
-      },
-      {
-        "benefit_id": "20260421005400212801",
-        "name": "청년월세 지원",
-        "provider": "제주특별자치도",
-        "benefit_type": "housing",
-        "eligibility": "needs_check",
-        "estimated_monthly_value": 200000,
-        "related_categories": [
           "주거"
         ],
         "conditions": [
-          "제주도에 주소를 두고 부모와 별도 거주하는 만 19~34세 무주택 청년 세대주",
-          "기준 중위소득 60% 이하"
+          "만 15세 이상 39세 이하 정규직 노동자",
+          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 1인당 평균 임금 미만"
         ],
         "unmet_conditions": [
-          "본인이 세대주인지 여부 확인 필요",
-          "가구 기준 중위소득 60% 이하 여부 확인 필요"
+          "소속 기업이 중소기업인지 확인 필요",
+          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 1인당 평균 임금 미만인지 확인 필요"
         ],
-        "apply_url": "https://www.jeju.go.kr/city/welfare/monthlyrent.htm",
-        "source": "온통청년 정책 20260421005400212801 (제주)"
+        "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
+        "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)"
       },
       {
         "benefit_id": "20260422005400212848",
@@ -291,12 +250,11 @@
         "conditions": [
           "제주도 소재 공공임대주택 입주자",
           "모든 세대원 무주택자",
-          "신혼부부 또는 자녀출산 가구",
           "전년도 도시근로자 가구원수별 월평균 소득 130% 이하"
         ],
         "unmet_conditions": [
-          "신혼부부 또는 자녀출산 가구 여부 확인 필요",
-          "가구원수별 월평균 소득 130% 이하 여부 확인 필요"
+          "전년도 도시근로자 가구원수별 월평균 소득 130% 이하 여부 확인 필요",
+          "신혼부부 또는 자녀출산 가구 여부 확인 필요"
         ],
         "apply_url": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2143516&bnefType=all&svcId=650000001121",
         "source": "온통청년 정책 20260422005400212848 (제주, 사업 종료 2026-12-31)"
@@ -316,7 +274,8 @@
           "보증금 6.5천만원, 월세금 70만원 이하"
         ],
         "unmet_conditions": [
-          "임차 주택의 전용면적 및 보증금 조건 확인 필요"
+          "임차 전용면적 60㎡ 이하 주택 여부 확인 필요",
+          "보증금 6.5천만원 이하 여부 확인 필요"
         ],
         "apply_url": "http://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020701.jsp",
         "source": "온통청년 정책 20240109005400100005 (전국)"
@@ -332,38 +291,58 @@
           "주거"
         ],
         "conditions": [
+          "만 15세 이상 39세 이하",
           "제주 소재 중소기업 재직 근로자",
-          "만 15세~39세",
-          "월급여 382만원 미만",
-          "기업이 숙소를 임차하여 제공하거나 급여에 주거지원비를 포함하여 지급"
+          "월급여 382만원 미만"
         ],
         "unmet_conditions": [
-          "재직 중인 호텔이 고용보험 가입 피보험자수 1인 이상 도내 중소기업인지 확인 필요",
-          "기업이 숙소를 제공하거나 주거지원비를 지급하는지 확인 필요"
+          "소속 기업이 직원 숙소임차료(주택보조금)를 지원하는 도내 중소기업인지 확인 필요"
         ],
         "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
         "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)"
       },
       {
-        "benefit_id": "20250618005400111001",
-        "name": "청년 자산형성 지원(청년도약계좌)",
-        "provider": "금융위원회",
+        "benefit_id": "20260421005400212780",
+        "name": "청년내일저축계좌사업",
+        "provider": "제주특별자치도 복지가족국 복지정책과",
         "benefit_type": "asset_matching",
-        "eligibility": "needs_check",
-        "estimated_monthly_value": 0,
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 300000,
         "related_categories": [
-          "금융"
+          "주거",
+          "교육"
         ],
         "conditions": [
-          "개인소득 총급여액 7,500만원 이하",
-          "가구소득 기준 중위소득 250% 이하"
+          "만 15세 이상 39세 이하",
+          "기준 중위소득 50% 이하 가구의 일하는 청년",
+          "근로(사업)소득 월 10만원 이상"
         ],
         "unmet_conditions": [
-          "가구원 수 및 가구 기준 중위소득 250% 이하 여부 확인 필요",
-          "현재 청년희망적금 가입 유지 여부 확인 필요"
+          "가구 기준 중위소득 50% 이하 (현재 약 84%)"
         ],
-        "apply_url": null,
-        "source": "온통청년 정책 20250618005400111001 (전국)"
+        "apply_url": "https://www.bokjiro.go.kr/",
+        "source": "온통청년 정책 20260421005400212780 (제주)"
+      },
+      {
+        "benefit_id": "20260421005400212801",
+        "name": "청년월세 지원",
+        "provider": "제주특별자치도",
+        "benefit_type": "cash",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 200000,
+        "related_categories": [
+          "주거"
+        ],
+        "conditions": [
+          "만 19세 이상 34세 이하 무주택 청년 세대주",
+          "부모와 별도 거주",
+          "기준 중위소득 60% 이하"
+        ],
+        "unmet_conditions": [
+          "가구 기준 중위소득 60% 이하 (현재 약 84%)"
+        ],
+        "apply_url": "https://www.jeju.go.kr/city/welfare/monthlyrent.htm",
+        "source": "온통청년 정책 20260421005400212801 (제주)"
       },
       {
         "benefit_id": "20260422005400212846",
@@ -381,6 +360,24 @@
         ],
         "apply_url": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2130316&bnefType=all&svcId=650000001119",
         "source": "온통청년 정책 20260422005400212846 (제주, 사업 종료 2026-12-31)"
+      },
+      {
+        "benefit_id": "20250618005400111001",
+        "name": "청년 자산형성 지원(청년도약계좌)",
+        "provider": "금융위원회",
+        "benefit_type": "asset_matching",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 0,
+        "related_categories": [],
+        "conditions": [
+          "□ (개인소득요건) 직전 과세기간의 총급여액이 7,500만원 이하이며, 종합소득과세표준에 합산되는 종합소득금액이 6,300만원 이하인 경우 (단, 육아휴직급여(육아휴직수당), 군 장병급여 외에 비과세 소득만 있는 경우는 제외)  ※ 직전 과세기간의 소득이 확정되지 않은 기간에 소득을 확인한 경우 전전년도 소득으로 인정  □ (가구소득요건) 가구원 수에 따른 기준 중위소득 250% 이하에 해당하는 자  ※ 직전 과세기간의 소득이 확정되지 않은 기간에 소득을 확인한 경우 전전년도 소득으로 인정 가구원은 청년 본인과 본인의 주민등록표 등본상 배우자, 부모, 자녀, 형제·자매(미성년자)를 기준으로 판단",
+          "□ (금융소득종합과세) 가입일이 속한 과세기간의 직전 3개년도 중 1회 이상 금융소득종합과세 대상자에 해당하지 않는 자"
+        ],
+        "unmet_conditions": [
+          "2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)"
+        ],
+        "apply_url": null,
+        "source": "온통청년 정책 20250618005400111001 (전국)"
       }
     ],
     "query": "제주 서귀포시 동홍동 거주 29세 정규직 호텔 프런트 (교대 근무) 청년, 월 소득 215만 원, 행복주택 월세 22만 원 / 청년 2년 뒤 전세 보증금 마련 지원 (주거비·보증금·대출 이자) / 제주 청년 자산형성 적금 저축 정부 매칭 지원 (재형저축, 도약계좌, 내일저축계좌)",
@@ -594,7 +591,7 @@
       }
     ],
     "recommended_product_code": "01012000210000000000",
-    "recommendation_reason": "제주에서 교대 근무로 바쁘게 일하시는 청년분께 매월 61만 원씩 24개월 동안 꾸준히 모아 연 4.1%의 금리로 1,516만 8,970원을 마련할 수 있는 이 상품을 추천합니다. 주거래 은행을 옮겨 급여 이체 조건만 충족하면 간편하게 우대 금리를 챙길 수 있어 바쁜 일상 속에서도 효율적인 목돈 마련이 가능합니다.",
+    "recommendation_reason": "제주 청년의 든든한 목돈 마련을 위해 매월 61만 원씩 24개월 동안 저축하여 만기에 1,516만 8,970원을 수령하는 플랜을 추천합니다. 주거래 은행으로 지정하여 급여이체 우대 조건만 가볍게 채워도 최고 연 4.1%의 혜택을 온전히 누릴 수 있어 매우 유리합니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 532800,
@@ -619,7 +616,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "케이뱅크 주거래우대 자유적금 가입하기",
-        "detail": "다가오는 급여일인 12월 10일에 맞춰 매달 61만 원씩 납입하는 적금에 가입합니다. 우대금리 요건을 채워 가입하면 만기 시 1,516만 8,970원 정도가 모일 것으로 예상돼요.",
+        "detail": "다가오는 12월 10일에 맞춰 매달 61만 원씩 납입하는 24개월 만기 적금을 시작해 보세요. 급여이체나 체크카드 사용 등 우대 조건을 챙기면 연 4.1%의 금리가 적용되어 만기 시 1,516만 8,970원이 모일 것으로 예상돼요.",
         "monthly_impact": 610000,
         "ref_id": "01012000210000000000",
         "conditional": false
@@ -627,71 +624,53 @@
       {
         "order": 2,
         "action_type": "apply_benefit",
-        "title": "청년내일저축계좌사업 자격 확인 및 신청",
-        "detail": "해당 사업의 지원 자격을 확인하고 신청 절차를 진행합니다. 자격이 확인되면 매달 30만 원을 추가로 지원받을 수 있는 기회입니다.",
-        "monthly_impact": 300000,
-        "ref_id": "20260421005400212780",
-        "conditional": true
-      },
-      {
-        "order": 3,
-        "action_type": "apply_benefit",
-        "title": "제주청년 희망사다리 재형저축 사업 지원 자격 확인하기",
-        "detail": "제주 청년을 위한 재형저축 혜택의 자격을 확인하고 신청해 보세요. 자격이 되면 매달 25만 원의 지원금이 적립될 수 있습니다.",
+        "title": "제주청년 희망사다리 재형저축 사업 자격 확인하기",
+        "detail": "제주 청년을 위한 제주청년 희망사다리 재형저축 사업의 지원 자격을 확인하고 신청해 보세요. 자격이 확인되면 매달 25만 원을 지원받아 목돈을 더 빠르게 모을 수 있어요.",
         "monthly_impact": 250000,
         "ref_id": "20260421005400212785",
         "conditional": true
       },
       {
-        "order": 4,
+        "order": 3,
         "action_type": "apply_benefit",
-        "title": "청년월세 지원 신청 자격 조회",
-        "detail": "주거비 부담을 덜어주는 월세 지원 자격을 확인하고 신청을 준비합니다. 자격이 충족되면 매달 20만 원을 지원받아 주거비를 아낄 수 있습니다.",
-        "monthly_impact": 200000,
-        "ref_id": "20260421005400212801",
-        "conditional": true
-      },
-      {
-        "order": 5,
-        "action_type": "apply_benefit",
-        "title": "3만원 주택 자격 확인 및 신청 준비",
-        "detail": "해당 주거 지원 혜택의 신청 자격을 꼼꼼히 확인해 보세요. 자격이 되면 매달 19만 원만큼의 주거 비용을 절감하는 효과를 얻을 수 있습니다.",
+        "title": "3만원 주택 신청 자격 알아보기",
+        "detail": "주거 부담을 줄여주는 3만원 주택의 자격을 확인하고 혜택을 신청해 보세요. 자격이 되면 매달 19만 원의 주거비를 아끼는 효과를 얻을 수 있어요.",
         "monthly_impact": 190000,
         "ref_id": "20260422005400212848",
         "conditional": true
       },
       {
-        "order": 6,
+        "order": 4,
         "action_type": "use_local_currency",
-        "title": "제주 지역화폐로 연매출 10억 원 이하 가맹점 결제하기",
-        "detail": "지역화폐 가맹점에서 결제하여 10% 비율로 포인트를 적립받습니다. 이번 달에는 1만 3,256원 상당의 포인트가 적립되어 가맹점에서 현금처럼 사용할 수 있을 것으로 예상돼요.",
+        "title": "지역화폐로 연매출 10억 원 이하 가맹점에서 결제하기",
+        "detail": "평소 자주 가는 연매출 10억 원 이하 가맹점에서 탐나는전을 사용하면 결제 금액의 10%를 포인트로 적립받을 수 있어요. 이번 달에는 최대 1만 3,256원의 포인트를 적립하여 현금처럼 유용하게 활용해 보세요.",
         "monthly_impact": 13256,
         "ref_id": "tamnajeon",
         "conditional": false
       },
       {
-        "order": 7,
+        "order": 5,
         "action_type": "cut_spending",
         "title": "잦은 소액 결제 줄이기",
-        "detail": "평소 자주 마시는 음료 대신 개인 텀블러를 사용하고 방문 횟수를 줄여 봅니다. 이를 통해 매달 3만 4,000원의 불필요한 지출을 아낄 수 있습니다.",
+        "detail": "평소 자주 마시는 음료 대신 개인 텀블러를 사용하며 방문 횟수를 줄여 보세요. 불필요한 지출을 줄이면 매달 3만 4,000원의 여윳돈을 추가로 확보할 수 있어요.",
         "monthly_impact": 34000,
         "ref_id": "small_frequent",
         "conditional": false
       },
       {
-        "order": 8,
+        "order": 6,
         "action_type": "cut_spending",
         "title": "심야 배달 야식 줄이기",
-        "detail": "늦은 밤 배달 주문을 줄이고 필요한 간식은 미리 장을 봐서 해결합니다. 생활 습관을 조금만 바꾸면 매달 3만 원을 저축 여력으로 돌릴 수 있습니다.",
+        "detail": "밤늦은 시간의 습관적인 야식 주문을 줄이고 집에 있는 간단한 식재료를 활용해 보세요. 야식 횟수를 조절하는 것만으로도 매달 3만 원을 가뿐히 아낄 수 있어요.",
         "monthly_impact": 30000,
         "ref_id": "delivery",
         "conditional": false
       },
       {
-        "order": 9,
+        "order": 7,
         "action_type": "cut_spending",
-        "title": "편의점 소액 결제 줄이기",
-        "detail": "필요한 물품은 편의점 대신 대형마트에서 미리 묶음으로 구매하는 습관을 들입니다. 간단한 실천만으로 매달 2만 3,000원을 추가로 아끼게 됩니다.",
+        "title": "마트 방문 전 구매 목록 작성하기",
+        "detail": "장보러 가기 전에 필요한 물건을 미리 메모해 두면 충동구매를 효과적으로 막을 수 있어요. 이 습관을 통해 매달 2만 3,000원의 생활비를 절약해 보세요.",
         "monthly_impact": 23000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -702,7 +681,7 @@
     "months_to_goal": 49,
     "current_monthly_saving": 532800,
     "current_pace_months": 57,
-    "summary": "은별 님의 목표인 2년 뒤 전세 보증금 마련을 위해 매달 61만 원씩 저축하면 만기 시 1,516만 8,970원이 모일 것으로 예상돼요. 목표 금액인 3,000만 원에 도달하기에는 1,483만 1,030원이 부족하여, 목표를 달성하기까지는 총 49개월이 걸려요. 이번 달부터 새는 돈을 줄이고 안내해 드린 혜택들의 자격을 확인하여 저축액을 더 늘려 보세요.",
+    "summary": "은별 님의 목표인 2년 뒤 전세 보증금 마련을 위해 매달 61만 원씩 저축하면 만기 시 1,516만 8,970원이 모일 것으로 예상돼요. 목표 금액인 3,000만 원에 도달하기에는 1,483만 1,030원이 부족하여, 지금부터 목표 달성까지는 총 49개월이 걸려요. 이번 달부터 새는 돈을 줄이고 청년 혜택을 꼼꼼히 확인하여 저축 여력을 더 넓혀 가시길 바랍니다.",
     "ai_explained": true
   },
   "guardrail": {
@@ -723,42 +702,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.26,
+      "seconds": 1.44,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.26,
-      "seconds": 1.84,
+      "started_at": 1.44,
+      "seconds": 1.74,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.26,
-      "seconds": 5.81,
+      "started_at": 1.44,
+      "seconds": 3.85,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.26,
-      "seconds": 7.34,
+      "started_at": 1.44,
+      "seconds": 7.14,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 8.6,
-      "seconds": 4.94,
+      "started_at": 8.58,
+      "seconds": 6.88,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 13.54,
-      "seconds": 0.9,
+      "started_at": 15.47,
+      "seconds": 0.87,
       "fallback": false
     }
   ],
@@ -774,7 +753,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 14.44,
+  "total_seconds": 16.34,
   "degraded": [],
   "source": "live"
 }
