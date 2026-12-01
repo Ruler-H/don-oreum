@@ -66,8 +66,7 @@ export function AgentSummary({
     <p className="agents-summary">
       에이전트 {agents}개가 {toolCount > 0 && `MCP 도구를 ${toolCount}번 부르며 `}함께 일해{' '}
       <strong className="num">{total.toFixed(1)}초</strong> 만에 끝냈어요. 하나씩 차례로 했다면 약{' '}
-      <span className="num">{sequential.toFixed(1)}초</span>
-      걸렸을 거예요.
+      <span className="num">{sequential.toFixed(1)}초</span> 걸렸을 거예요.
     </p>
   );
 }

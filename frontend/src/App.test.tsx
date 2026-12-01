@@ -193,6 +193,22 @@ describe('App', () => {
     expect(group(/확인이 필요해요/)).toHaveTextContent('청년전용 보증부 월세대출대출·보증');
   });
 
+  it('처리 시간 요약은 띄어 쓰고, 단계 설명은 모바일 한 칸에 들어가게 짧게 쓴다', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({ ...PLAN, source: 'live' });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(await screen.findByText(/하나씩 차례로 했다면/)).toHaveTextContent(/초 걸렸을 거예요/);
+    const steps = screen.getByRole('navigation', { name: '오름 단계' });
+    const details = Array.from(steps.querySelectorAll('.steps__detail')).map((d) => d.textContent);
+    expect(details).toEqual([
+      expect.stringMatching(/^새는 돈 \d곳$/),
+      expect.stringMatching(/^혜택 \d+개$/),
+      expect.stringMatching(/^연 [\d.]+%$/),
+      expect.stringMatching(/^할 일 \d+개$/),
+    ]);
+  });
+
   it('해당하지 않는 혜택에는 금액을 보이지 않는다', async () => {
     const [first] = PLAN.benefits.benefits;
     const benefit = (id: string, eligibility: typeof first.eligibility) => ({

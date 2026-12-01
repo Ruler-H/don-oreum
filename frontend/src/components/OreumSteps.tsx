@@ -12,6 +12,7 @@ type Step = {
 
 // 오름을 오르듯: 지출 점검 → 혜택 찾기 → 적금 시작 → 이번 달 계획.
 // 각 칸은 그 칸을 맡은 에이전트가 모두 끝나면 오른다.
+// 설명은 모바일 한 칸(약 80px)에 한 줄로 들어가게 짧게 쓴다 (자세한 내용은 아래 각 구획에).
 const STEPS: Step[] = [
   {
     id: 'spending',
@@ -25,7 +26,7 @@ const STEPS: Step[] = [
     agents: ['benefits'],
     detail: (plan) => {
       const possible = plan.benefits.benefits.filter((b) => b.eligibility !== 'ineligible');
-      return `해당될 수 있는 혜택 ${possible.length}개`;
+      return `혜택 ${possible.length}개`;
     },
   },
   {
@@ -36,14 +37,14 @@ const STEPS: Step[] = [
       const pick = plan.products.candidates.find(
         (c) => c.product_code === plan.products.recommended_product_code,
       );
-      return pick ? `${pick.bank_name} ${formatRate(pick.expected_rate)}` : '맞는 적금 없음';
+      return pick ? formatRate(pick.expected_rate) : '적금 없음';
     },
   },
   {
     id: 'plan',
     label: '이번 달 계획',
     agents: ['planner', 'guardrail'],
-    detail: (plan) => `할 일 ${plan.plan.actions.length}가지`,
+    detail: (plan) => `할 일 ${plan.plan.actions.length}개`,
   },
 ];
 

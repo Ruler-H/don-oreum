@@ -154,6 +154,14 @@
   color: var(--color-text);
 }
 
+/* 설명은 한 줄로: 길면 말줄임 (모바일에서 칸마다 줄 수가 달라 들쭉날쭉해 보이지 않게) */
+.steps__label,
+.steps__detail {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* 상태 */
 .status {
   padding: var(--space-4);
