@@ -32,6 +32,21 @@ flowchart LR
    - `revise`: 이슈 목록(`revision_feedback`)을 붙여 플래너를 한 번 더 돌린다. 두 번째도 오류면 `block`.
    - `block`: 계획 대신 상담 안내 같은 안전 응답을 내보낸다.
 
+### 구현: MCP 도구 + 병렬 실행 (`POST /api/users/{user_id}/plan`)
+
+`agents/orchestrator.py` `run_plan` — 도구는 MCP 서버(`agents/mcp_server.py`)로 노출하고, 오케스트레이터는 MCP 클라이언트(`agents/mcp_client.py`)로 부른다.
+
+| 단계 | 병렬로 도는 일 |
+|---|---|
+| 1 데이터 | MCP `get_user_profile` ∥ `get_savings_goal` ∥ `get_monthly_spending` ∥ `find_leaks` |
+| 2 분석 | 지출 분석 설명(Gemini) ∥ 혜택 탐색(자리만, RAG 준비 후 연결) ∥ 상품 비교(MCP `search_savings` → `get_saving_conditions` → 규칙 판정 → 추천 이유 Gemini) |
+| 3 계획 | 플래너 (`agents/planner.py`) |
+
+- 상품 비교·플래너는 숫자만 쓰므로 지출 분석의 설명 문장을 기다리지 않는다(`spending.numbers_only`로 바로 시작).
+- 응답의 `steps`에 단계별 시작 시각·소요 시간, `tool_calls`에 호출한 MCP 도구가 남는다. 하늘 기준 총 9.6초(지출 분석 2.9초와 상품 비교 5.7초가 겹침), 순서대로 돌리면 약 12.5초.
+- MCP 서버 도구 7개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `search_savings`, `get_saving_conditions`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
+- 같은 서버를 외부 AI 도구에도 연다: 배포 서버 `/mcp` (Streamable HTTP, stateless, Host 검사) 또는 `pdm run mcp` (stdio). `MCP_SERVER_URL`을 주면 오케스트레이터가 원격 MCP 서버를 쓴다.
+
 오케스트레이터는 LLM 라우터가 아니라 순서가 정해진 파이프라인이다. 단계가 고정돼 있어 테스트·비용·지연을 예측할 수 있고, 데모에서 같은 입력이면 같은 경로를 탄다.
 응답 시간은 `max(지출 분석 + 상품 비교, 혜택 탐색) + 플래너 + 가드레일`이다.
 
@@ -86,6 +101,7 @@ flowchart LR
 | 항목 | 내용 |
 |---|---|
 | 입력 | `PlannerInput` — 프로필, 목표, 앞 세 결과, (재작성 시) 가드레일 이슈 목록 |
+| 구현 | `agents/planner.py` `make_plan` — 행동 순서는 코드가 정한다: 월급날 적금 자동이체 → 혜택 신청 → 새는 돈 줄이기(아끼는 금액 큰 순). 목표 시점 예상 금액·목표까지 개월은 계산기, Gemini 는 행동 제목·설명·요약만 (자리표시자) |
 | 출력 | `SavingsPlan` — 월 목표 저축액, 실행 순서가 있는 행동 목록(지출 줄이기·혜택 신청·적금 가입), 목표 기간 끝 예상 금액, 달성 여부, 달성까지 개월, 요약 |
 | 도구 | `simulate_goal(monthly, months, rate, rate_type)` → 월별 누적액, 달성 개월 (Python)<br/>Gemini → 행동 우선순위, 지출 카테고리와 혜택 연결, 사용자 말투의 요약 문장 |
 | LLM 범위 | Gemini가 고른 행동과 금액으로 계산기를 돌려 `projected_amount`·`achieves_goal`을 채운다. 목표를 못 이루면 기간 연장이나 목표 조정을 제안한다. |
@@ -150,7 +166,7 @@ flowchart LR
 
 | 항목 | 상태 |
 |---|---|
-| 혜택 RAG 코퍼스 | 없음. 온통청년 API 키 신청 완료. 공고문 수집 → Vertex AI RAG 코퍼스 구축 후 혜택 탐색 구현. |
+| 혜택 RAG 코퍼스 | 정책 데이터 준비 완료 (12/1): `manage.py ingest_youth_policies` → BigQuery `youth_policies` 307개 (제주 202, 전국 금융·주거 105, 진행 중 219). `--export-dir ../data/policies`로 정책별 마크다운 문서 307개 생성 (git 미추적). 남은 일: 문서를 Cloud Storage 에 올려 Vertex AI RAG 코퍼스로 연결 → 혜택 탐색 에이전트 구현(오케스트레이터 `search_benefits` 자리). |
 | 우대조건 구조화 | 완료 (60개, 조건 163개, 53초). 추출 검증: 모든 조건 충족 시 우대 합 = 공시 (최고−기본) 금리 차가 57/60 일치. 불일치 3개는 원문에 금리 없음(아동 상품)·이벤트·기간별 차등으로 실제 금리 계산에는 영향 없음. 기간별 차등 우대는 최댓값으로 뽑혀 '기타'로 분류되면 계산에서 빠진다. 공시월이 바뀌면 배치를 다시 돌린다. |
 | Gemini 모델 | `VERTEX_MODEL` 기본 `gemini-3.5-flash` (호출당 3~7초, thinking low). 연속 호출 시 429(쿼터)가 나와 SDK 지수 백오프 재시도를 건다. 데모 전 쿼터 확인 필요. |
 | 오케스트레이터·API | 1단계 구현: `GET /api/users/{user_id}/analysis` → `agents/services.py` `analyze_user` (BigQuery 4개 병렬 조회 → 지출 분석 → 상품 비교, 결과 10분 캐시). 혜택 탐색·플래너·가드레일을 붙이면 `POST /api/advisor`로 확장. 지금은 합성 데이터라 로그인 없이 공개. |

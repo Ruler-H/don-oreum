@@ -59,7 +59,8 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 ```
 pdm install               # 의존성 설치
 pdm run dev               # 개발 서버 (.env 에 DJANGO_SECRET_KEY 또는 DJANGO_DEBUG=True 필요)
-pdm run asgi              # uvicorn ASGI 서버 (배포와 같은 방식)
+pdm run asgi              # uvicorn ASGI 서버 (배포와 같은 방식, /mcp 포함)
+pdm run mcp               # 에이전트 도구 MCP 서버 (stdio)
 pdm run check             # 린트 + Django 체크 + 마이그레이션 누락 + 테스트 (완료 보고 전 필수)
 pdm run test              # 테스트만 (인자 전달 가능: pdm run test core/tests -k health)
 pdm run lint              # 린트·포맷 검사 / pdm run fmt: 자동 수정
