@@ -1,4 +1,4 @@
-"""상품 비교 에이전트 테스트. Gemini(generate_json)와 적금 검색 도구는 mock 한다."""
+"""상품 비교 에이전트 테스트. Gemini·적금 검색·우대 조건 테이블은 mock 한다."""
 
 from datetime import date
 from unittest.mock import patch
@@ -8,11 +8,13 @@ import pytest
 from agents import products
 from agents.calculator import after_tax, savings_interest
 from agents.llm import LLMError
-from agents.products import OfferJudgement, ProductJudgement
+from agents.products import ProductPitch
 from agents.schemas import (
+    ConditionType,
+    ExtractedCondition,
     Leak,
     LeakType,
-    PreferentialCondition,
+    SavingConditions,
     SavingsGoal,
     SavingsOffer,
     SpendingAnalysis,
@@ -22,7 +24,7 @@ from agents.tests.test_spending import PROFILE
 GOAL = SavingsGoal(description="1년 비상금 1,000만 원", target_amount=10_000_000, months=12)
 
 
-def analysis(capacity, reducibles=(167_000, 83_000, 21_000, 14_900)):
+def analysis(capacity, reducibles=(167_000, 83_000, 21_000, 14_900), card=200_000):
     leaks = [
         Leak(
             leak_type=LeakType.OTHER,
@@ -43,10 +45,12 @@ def analysis(capacity, reducibles=(167_000, 83_000, 21_000, 14_900)):
         savings_capacity=capacity,
         category_breakdown=[],
         leaks=leaks,
+        monthly_card_spending=card,
+        auto_debit_count=2,
     )
 
 
-def offer(code, base=3.0, max_rate=5.0, deposit=500_000, rate_type="단리"):
+def offer(code, base=3.0, max_rate=5.0, deposit=500_000, limit=1_000_000):
     return SavingsOffer(
         fin_co_no="0010001",
         product_code=code,
@@ -54,32 +58,44 @@ def offer(code, base=3.0, max_rate=5.0, deposit=500_000, rate_type="단리"):
         product_name=f"{code} 적금",
         save_term_months=12,
         reserve_type="자유적립식",
-        rate_type=rate_type,
+        rate_type="단리",
         base_rate=base,
         max_rate=max_rate,
         monthly_deposit=deposit,
-        max_monthly_limit=1_000_000,
-        join_member="실명의 개인",
-        special_condition="1. 급여이체 0.5%p 2. 카드 실적 1.5%p",
+        max_monthly_limit=limit,
         after_tax_interest_at_base=0,
         after_tax_interest_at_max=0,
     )
 
 
-def cond(bonus, achievable):
-    return PreferentialCondition(text="조건", rate_bonus=bonus, achievable=achievable)
+def cond(kind, bonus, **kwargs):
+    return ExtractedCondition(condition_type=kind, description="조건", rate_bonus=bonus, **kwargs)
 
 
-PITCH = "{bank} {product}에 {deposit}씩 {term} 넣으면 {maturity}를 받아요."
+# A: 급여이체(충족) 1.0 + 카드 50만(미달, 사용 20만) 1.0 → 실제 4.0% (최고 5.0%)
+SAVING_A = SavingConditions(
+    fin_co_no="0010001",
+    product_code="A",
+    conditions=[
+        cond(ConditionType.SALARY_TRANSFER, 1.0, required_amount=500_000),
+        cond(ConditionType.CARD_USAGE, 1.0, required_amount=500_000),
+    ],
+)
+# B: 한도가 월 30만이라 월 50만 납입은 불가
+SAVING_B = SavingConditions(fin_co_no="0010001", product_code="B", monthly_max=300_000)
+
+PITCH = ProductPitch(
+    pitch="{bank} {product}에 {deposit}씩 {term} 넣으면 {expected_rate}로 {maturity}를 받아요."
+)
 
 
-def judgement(*conditions_per_offer, pitch=PITCH):
-    return ProductJudgement(
-        offers=[
-            OfferJudgement(offer_no=i + 1, conditions=list(c), pitch=pitch)
-            for i, c in enumerate(conditions_per_offer)
-        ]
-    )
+def run_rank(offers, structured, *responses):
+    with (
+        patch.object(products.tools, "get_saving_conditions", return_value=structured) as get,
+        patch.object(products, "generate_json", side_effect=list(responses)) as llm,
+    ):
+        result = products.rank(PROFILE, analysis(330_000), offers, 500_000, 12)
+    return result, llm, get
 
 
 # ---------------------------------------------------------------------------
@@ -112,74 +128,90 @@ def test_목표_기간을_넘지_않는_가장_긴_적금_기간(goal_months, te
 
 
 # ---------------------------------------------------------------------------
-# 예상 금리 · 만기 수령액 · 추천
+# 실제 받을 금리 · 만기 수령액 · 추천
 # ---------------------------------------------------------------------------
 
 
-def test_예상_금리는_충족_가능한_우대만_더하고_최고_금리를_넘지_않는다():
-    o = offer("A", base=3.0, max_rate=4.0)
+def test_최고_금리가_아니라_사용자가_채울_수_있는_우대만_반영한다():
+    result, _, get = run_rank([offer("A")], {("0010001", "A"): SAVING_A}, PITCH)
 
-    assert products.expected_rate(o, [cond(0.5, True), cond(1.5, None), cond(1.0, False)]) == 3.5
-    assert products.expected_rate(o, [cond(0.8, True), cond(0.7, True)]) == 4.0
-
-
-def run_rank(offers, *responses):
-    with patch.object(products, "generate_json", side_effect=list(responses)) as llm:
-        result = products.rank(PROFILE, analysis(330_000), offers, 500_000, 12)
-    return result, llm
-
-
-def test_만기_수령액은_계산기로_구하고_가장_큰_상품을_추천한다():
-    offers = [offer("A", base=3.0, max_rate=5.0), offer("B", base=3.5, max_rate=4.0)]
-
-    result, _ = run_rank(offers, judgement([cond(2.0, True)], [cond(0.5, None)]))
-
-    a, b = result.candidates
-    assert a.expected_rate == 5.0
-    assert a.expected_after_tax_interest == after_tax(savings_interest(500_000, 12, 5.0, "단리"))
+    get.assert_called_once_with(["A"])
+    [a] = result.candidates
+    assert a.max_rate == 5.0
+    assert a.expected_rate == 4.0  # 급여이체만 충족, 카드 실적 미달
+    assert [p.achievable for p in a.preferential_conditions] == [True, False]
+    assert a.preferential_conditions[1].note == "월 카드 사용 20만 원이 기준 50만 원보다 적음"
+    assert a.expected_after_tax_interest == after_tax(savings_interest(500_000, 12, 4.0, "단리"))
     assert a.expected_maturity_amount == 6_000_000 + a.expected_after_tax_interest
-    assert b.expected_rate == 3.5
-    assert result.recommended_product_code == "A"
+
+
+def test_구조화된_월_한도를_넘는_상품은_뺀다():
+    structured = {("0010001", "A"): SAVING_A, ("0010001", "B"): SAVING_B}
+
+    result, _, _ = run_rank([offer("B", limit=None), offer("A")], structured, PITCH)
+
+    assert [c.product_code for c in result.candidates] == ["A"]
+
+
+def test_만기_수령액이_가장_큰_상품을_추천하고_이유는_계산값으로_채운다():
+    offers = [offer("C", base=3.8, max_rate=3.8), offer("A")]
+
+    result, llm, _ = run_rank(offers, {("0010001", "A"): SAVING_A}, PITCH)
+
+    a = next(c for c in result.candidates if c.product_code == "A")
+    assert result.recommended_product_code == "A"  # 4.0% > 3.8%
     assert result.ai_explained is True
     assert result.recommendation_reason == (
-        "A은행 A 적금에 50만 원씩 12개월 넣으면 "
+        "A은행 A 적금에 50만 원씩 12개월 넣으면 연 4%로 "
         f"{products.won(a.expected_maturity_amount)}을 받아요."
     )
+    prompt = llm.call_args.args[0]
+    assert "못 채우는 우대 조건" in prompt
+    assert "월 카드 사용 20만 원" in prompt
 
 
-def test_Gemini_가_실패하면_기본_금리로_계산하고_템플릿_이유를_쓴다():
-    offers = [offer("A", base=3.0, max_rate=5.0)]
+def test_우대_조건_정보가_없으면_기본_금리로_계산하고_Gemini_를_부르지_않는다():
+    result, llm, _ = run_rank([offer("A")], {})
 
-    result, llm = run_rank(offers, LLMError("down"), LLMError("down"))
-
-    assert llm.call_count == 2
+    llm.assert_not_called()
+    assert result.candidates[0].expected_rate == 3.0
     assert result.ai_explained is False
-    [a] = result.candidates
-    assert a.expected_rate == 3.0
-    assert a.preferential_conditions == []
     assert "기본 금리로 계산" in result.recommendation_reason
 
 
+def test_Gemini_가_실패하면_템플릿_이유를_쓴다():
+    result, llm, _ = run_rank(
+        [offer("A")], {("0010001", "A"): SAVING_A}, LLMError("down"), LLMError("down")
+    )
+
+    assert llm.call_count == 2
+    assert result.ai_explained is False
+    assert "우대 조건 1개를 반영한 연 4%" in result.recommendation_reason
+
+
 @pytest.mark.parametrize(
-    "bad",
+    "pitch",
     [
-        judgement([cond(1.0, True)]),  # 상품 2개인데 판정 1개
-        judgement([cond(1.0, True)], [], pitch="{deposit}씩 넣어요"),  # 만기 수령액 누락
-        judgement([cond(1.0, True)], [], pitch="매달 50만 원씩 넣으면 {deposit} {term} {maturity}"),
+        "{deposit}씩 {term} 넣어요",  # 금리·만기 수령액 누락
+        "매달 50만 원씩 {deposit} {term} {expected_rate} {maturity}",  # 숫자 직접 사용
     ],
 )
-def test_규칙을_어긴_판정은_다시_요청하고_그래도_틀리면_쓰지_않는다(bad):
-    result, llm = run_rank([offer("A"), offer("B")], bad, bad)
+def test_규칙을_어긴_이유는_다시_요청하고_그래도_틀리면_템플릿(pitch):
+    bad = ProductPitch(pitch=pitch)
+
+    result, llm, _ = run_rank([offer("A")], {("0010001", "A"): SAVING_A}, bad, bad)
 
     assert llm.call_count == 2
     assert "규칙을 어겼다" in llm.call_args_list[1].args[0]
-    assert all(c.expected_rate == c.base_rate for c in result.candidates)
+    assert result.ai_explained is False
 
 
-def test_판정은_temperature_0_으로_요청한다():
-    _, llm = run_rank([offer("A")], judgement([]))
+def test_조건에_맞는_적금이_없으면_빈_후보와_이유를_돌려준다():
+    result, _, _ = run_rank([], {})
 
-    assert llm.call_args.kwargs["temperature"] == 0
+    assert result.candidates == []
+    assert result.recommended_product_code is None
+    assert "50만 원" in result.recommendation_reason
 
 
 # ---------------------------------------------------------------------------
@@ -192,11 +224,11 @@ def test_compare_products_는_기간_월_납입액_나이로_적금을_찾는다
         patch.object(
             products.tools, "search_savings", return_value=[offer("A", deposit=600_000)]
         ) as search,
-        patch.object(products, "generate_json", return_value=judgement([])),
+        patch.object(products.tools, "get_saving_conditions", return_value={}),
     ):
         result = products.compare_products(PROFILE, GOAL, analysis(330_000))
 
-    search.assert_called_once_with(12, 600_000, age=26, limit=products.MAX_CANDIDATES)
+    search.assert_called_once_with(12, 600_000, age=26, limit=products.SEARCH_LIMIT)
     assert result.monthly_deposit == 600_000
     assert result.recommended_product_code == "A"
 
@@ -210,10 +242,10 @@ def test_저축_여력이_없으면_상품을_찾지_않는다():
     assert result.recommendation_reason
 
 
-def test_조건에_맞는_적금이_없으면_빈_후보와_이유를_돌려준다():
-    with patch.object(products.tools, "search_savings", return_value=[]):
-        result = products.compare_products(PROFILE, GOAL, analysis(330_000))
+def test_연_이_겹치지_않게_정리한다():
+    pitch = ProductPitch(pitch="{deposit}씩 {term} 넣으면 연 {expected_rate}로 {maturity}")
 
-    assert result.candidates == []
-    assert result.recommended_product_code is None
-    assert "60만 원" in result.recommendation_reason
+    result, _, _ = run_rank([offer("A")], {("0010001", "A"): SAVING_A}, pitch)
+
+    assert "연 연" not in result.recommendation_reason
+    assert "연 4%로" in result.recommendation_reason

@@ -116,6 +116,8 @@ def explain(profile: UserProfile, summary: SpendingSummary, leaks: list[Leak]) -
         monthly_spending=summary.monthly_spending,
         savings_capacity=summary.savings_capacity,
         category_breakdown=summary.categories,
+        monthly_card_spending=summary.monthly_card_spending,
+        auto_debit_count=summary.auto_debit_count,
         leaks=explained,
         summary=text,
         ai_explained=narrative is not None,

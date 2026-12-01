@@ -5,16 +5,20 @@
 - 쿼리 결과를 계약으로 바꾸는 로직은 순수 함수로 분리해 BigQuery 없이 테스트한다.
 """
 
+import logging
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from typing import Any
+
+from google.api_core.exceptions import NotFound
 
 from agents.calculator import after_tax, savings_interest
 from agents.schemas import (
     CategorySpending,
     Leak,
     LeakType,
+    SavingConditions,
     SavingsGoal,
     SavingsOffer,
     SpendingSummary,
@@ -23,7 +27,11 @@ from agents.schemas import (
 from core.bigquery import query, table_id
 from savings.services import list_savings_by_term
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_MONTHS = 3
+CONDITIONS_TABLE = "saving_conditions"
+CARD_METHODS = frozenset({"신용카드", "체크카드"})
 
 # 새는 돈 규칙 기준값
 LATE_NIGHT_HOURS = frozenset({21, 22, 23, 0, 1, 2})  # 밤 9시 ~ 새벽 3시
@@ -100,11 +108,13 @@ def get_monthly_spending(user_id: str, months: int = DEFAULT_MONTHS) -> Spending
     rows = query(
         f"""
         WITH {_PERIOD_CTE.format(transactions=transactions)}
-        SELECT p.start_date, p.end_date, t.direction, t.category, SUM(t.amount) AS total
+        SELECT p.start_date, p.end_date, t.direction, t.category, t.payment_method,
+               SUM(t.amount) AS total,
+               COUNT(DISTINCT IF(t.is_recurring, t.merchant, NULL)) AS recurring_merchants
         FROM `{transactions}` AS t
         JOIN period AS p ON t.tx_date BETWEEN p.start_date AND p.end_date
         WHERE t.user_id = @user_id
-        GROUP BY p.start_date, p.end_date, t.direction, t.category
+        GROUP BY p.start_date, p.end_date, t.direction, t.category, t.payment_method
         """,
         {"user_id": user_id, "months": months},
     )
@@ -114,8 +124,17 @@ def get_monthly_spending(user_id: str, months: int = DEFAULT_MONTHS) -> Spending
 
 
 def summarize_spending(user_id: str, rows: list[Mapping[str, Any]], months: int) -> SpendingSummary:
-    """(direction, category, total) 집계 행을 월평균 요약으로 바꾼다."""
+    """(direction, category, payment_method, total, recurring_merchants) 집계 행을 월평균 요약으로.
+
+    - 카드 실적: 신용·체크카드 출금 합계의 월평균
+    - 자동이체 건수: 자동이체로 나가는 정기 지출 가맹점 수 (공과금·통신비·보험 등)
+    """
     income_total = sum(r["total"] for r in rows if r["direction"] == "입금")
+    outflows = [r for r in rows if r["direction"] == "출금"]
+    card_total = -sum(r["total"] for r in outflows if r.get("payment_method") in CARD_METHODS)
+    auto_debits = sum(
+        r.get("recurring_merchants") or 0 for r in outflows if r.get("payment_method") == "자동이체"
+    )
     by_category: dict[str, int] = defaultdict(int)
     for r in rows:
         if r["direction"] == "출금":
@@ -141,6 +160,8 @@ def summarize_spending(user_id: str, rows: list[Mapping[str, Any]], months: int)
         monthly_spending=spending,
         savings_capacity=income - spending,
         categories=categories,
+        monthly_card_spending=round(card_total / months),
+        auto_debit_count=auto_debits,
     )
 
 
@@ -328,6 +349,30 @@ def filter_savings(
         if len(offers) >= limit:
             break
     return offers
+
+
+def get_saving_conditions(product_codes: list[str]) -> dict[tuple[str, str], SavingConditions]:
+    """구조화된 적금 우대 조건을 (fin_co_no, product_code) 키로 조회한다.
+
+    saving_conditions 테이블은 manage.py extract_saving_conditions 로 만든다.
+    테이블이 아직 없으면 빈 dict (상품 비교는 기본 금리로 계산한다).
+    """
+    if not product_codes:
+        return {}
+    try:
+        rows = query(
+            f"""
+            SELECT fin_co_no, product_code, monthly_min, monthly_max, terms_months,
+                   max_total_bonus, conditions
+            FROM `{table_id(CONDITIONS_TABLE)}`
+            WHERE product_code IN UNNEST(@codes)
+            """,
+            {"codes": sorted(set(product_codes))},
+        )
+    except NotFound:
+        logger.warning("%s 테이블이 없습니다. 우대 조건 없이 계산합니다.", CONDITIONS_TABLE)
+        return {}
+    return {(r["fin_co_no"], r["product_code"]): SavingConditions(**r) for r in rows}
 
 
 def parse_age_range(text: str | None) -> tuple[int, int] | None:

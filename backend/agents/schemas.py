@@ -127,6 +127,12 @@ class SpendingSummary(Contract):
     monthly_spending: NonNegWon
     savings_capacity: Won
     categories: list[CategorySpending] = Field(description="월평균 지출이 큰 순")
+    monthly_card_spending: NonNegWon = Field(
+        default=0, description="신용·체크카드 월평균 사용액 (카드 실적 우대 판정용)"
+    )
+    auto_debit_count: int = Field(
+        default=0, ge=0, description="자동이체로 나가는 정기 지출 건수 (공과금·통신비 등)"
+    )
 
     @model_validator(mode="after")
     def _totals(self) -> Self:
@@ -147,6 +153,12 @@ class SpendingAnalysis(Contract):
     monthly_spending: NonNegWon
     savings_capacity: Won = Field(description="월 수입 - 월 지출 (음수면 적자)")
     category_breakdown: list[CategorySpending]
+    monthly_card_spending: NonNegWon = Field(
+        default=0, description="신용·체크카드 월평균 사용액 (카드 실적 우대 판정용)"
+    )
+    auto_debit_count: int = Field(
+        default=0, ge=0, description="자동이체로 나가는 정기 지출 건수 (공과금·통신비 등)"
+    )
     leaks: list[Leak] = Field(description="줄일 수 있는 금액이 큰 순. 앞의 3개가 TOP 3")
     summary: str = Field(default="", description="지출 분석 요약 (사용자에게 보여줄 문장)")
     ai_explained: bool = Field(
@@ -270,7 +282,63 @@ class SavingsOffer(Contract):
     )
 
 
+class ConditionType(StrEnum):
+    """우대 조건 유형. 유형마다 사용자 데이터로 충족 여부를 판정한다 (agents.conditions)."""
+
+    SALARY_TRANSFER = "salary_transfer"  # 급여 이체
+    CARD_USAGE = "card_usage"  # 카드 사용 실적
+    UTILITY_AUTO_DEBIT = "utility_auto_debit"  # 공과금·통신비 등 자동이체
+    SAVINGS_AUTO_TRANSFER = "savings_auto_transfer"  # 적금 납입 자동이체
+    MARKETING_CONSENT = "marketing_consent"  # 마케팅 동의
+    NON_FACE_TO_FACE = "non_face_to_face"  # 비대면·앱 가입
+    DEPOSIT_KEEPING = "deposit_keeping"  # 매월 납입·만기 유지·목표 달성
+    AGE = "age"  # 연령 (청년 등)
+    FIRST_CUSTOMER = "first_customer"  # 신규·첫 거래 고객
+    BANK_PRODUCT = "bank_product"  # 다른 상품 보유 (청약·입출금 통장 등)
+    EVENT = "event"  # 이벤트·기간 한정
+    OTHER = "other"
+
+
+class ExtractedCondition(Contract):
+    """우대 조건 원문에서 뽑은 조건 하나 (Gemini 추출, saving_conditions 테이블의 한 원소)."""
+
+    condition_type: ConditionType
+    description: str = Field(description="조건 요약 (원문 기준)")
+    rate_bonus: float | None = Field(default=None, ge=0, le=20, description="우대 금리(%p)")
+    required_amount: int | None = Field(
+        default=None, ge=0, description="필요 금액 기준(원): 월 급여 이체액, 월 카드 실적 등"
+    )
+    required_count: int | None = Field(
+        default=None, ge=0, description="필요 건수 기준: 자동이체 건수 등"
+    )
+    min_age: int | None = Field(default=None, ge=0, le=100)
+    max_age: int | None = Field(default=None, ge=0, le=100)
+    exclusive_group: str | None = Field(
+        default=None, description="중복 적용 불가 조건끼리 같은 이름 (그룹 안에서 하나만 인정)"
+    )
+    alternative_path: str | None = Field(
+        default=None,
+        description="신규고객/기존고객처럼 둘 중 하나만 택하는 경로 이름. 경로 안 조건은 더하고, "
+        "경로끼리는 합이 큰 쪽 하나만 인정. 모든 경로 공통 조건은 null",
+    )
+
+
+class SavingConditions(Contract):
+    """적금 상품 하나의 구조화된 가입·우대 조건 (BigQuery saving_conditions 한 행)."""
+
+    fin_co_no: str
+    product_code: str
+    monthly_min: int | None = Field(default=None, ge=0, description="월 최소 납입액(원)")
+    monthly_max: int | None = Field(default=None, ge=0, description="월 납입 한도(원)")
+    terms_months: list[int] = Field(default_factory=list, description="가입 가능 기간(개월)")
+    max_total_bonus: float | None = Field(
+        default=None, ge=0, le=20, description="우대 금리 합계 상한(%p). 원문에 없으면 null"
+    )
+    conditions: list[ExtractedCondition] = Field(default_factory=list)
+
+
 class PreferentialCondition(Contract):
+    condition_type: ConditionType | None = None
     text: str = Field(description="우대 조건 원문 요약")
     rate_bonus: float | None = Field(default=None, ge=0, le=100, description="우대 금리(%p)")
     achievable: bool | None = Field(

@@ -324,3 +324,90 @@ def test_get_savings_goal_은_저축_목표를_계약으로_반환한다():
     assert query.call_args.args[1] == {"user_id": "u001"}
     with patch.object(tools, "query", return_value=[]), pytest.raises(LookupError):
         tools.get_savings_goal("nobody")
+
+
+def test_카드_사용액과_자동이체_건수를_계산한다():
+    rows = [
+        {
+            **PERIOD,
+            "direction": "입금",
+            "category": "소득",
+            "payment_method": "계좌이체",
+            "total": 6_900_000,
+            "recurring_merchants": 1,
+        },
+        {
+            **PERIOD,
+            "direction": "출금",
+            "category": "식비",
+            "payment_method": "신용카드",
+            "total": -600_000,
+            "recurring_merchants": 0,
+        },
+        {
+            **PERIOD,
+            "direction": "출금",
+            "category": "식비",
+            "payment_method": "체크카드",
+            "total": -300_000,
+            "recurring_merchants": 0,
+        },
+        {
+            **PERIOD,
+            "direction": "출금",
+            "category": "통신",
+            "payment_method": "자동이체",
+            "total": -225_000,
+            "recurring_merchants": 1,
+        },
+        {
+            **PERIOD,
+            "direction": "출금",
+            "category": "차량",
+            "payment_method": "자동이체",
+            "total": -267_000,
+            "recurring_merchants": 1,
+        },
+    ]
+
+    summary = tools.summarize_spending("u001", rows, months=3)
+
+    assert summary.monthly_card_spending == 300_000
+    assert summary.auto_debit_count == 2
+    assert {c.category for c in summary.categories} == {"식비", "통신", "차량"}
+
+
+def test_get_saving_conditions_는_상품_키로_구조화_조건을_돌려준다():
+    row = {
+        "fin_co_no": "0010001",
+        "product_code": "A",
+        "monthly_min": 10_000,
+        "monthly_max": 500_000,
+        "terms_months": [12, 24],
+        "max_total_bonus": None,
+        "conditions": [
+            {
+                "condition_type": "salary_transfer",
+                "description": "급여이체",
+                "rate_bonus": 1.0,
+                "required_amount": 500_000,
+                "required_count": None,
+                "min_age": None,
+                "max_age": None,
+                "exclusive_group": None,
+            }
+        ],
+    }
+    with patch.object(tools, "query", return_value=[row]) as query:
+        result = tools.get_saving_conditions(["A", "A"])
+
+    assert result[("0010001", "A")].conditions[0].rate_bonus == 1.0
+    assert query.call_args.args[1] == {"codes": ["A"]}
+
+
+def test_우대_조건_테이블이_없으면_빈_결과():
+    from google.api_core.exceptions import NotFound
+
+    with patch.object(tools, "query", side_effect=NotFound("no table")):
+        assert tools.get_saving_conditions(["A"]) == {}
+    assert tools.get_saving_conditions([]) == {}
