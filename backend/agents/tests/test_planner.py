@@ -16,6 +16,7 @@ from agents.schemas import (
     BenefitType,
     Eligibility,
     PlannerInput,
+    PreferentialCondition,
     ProductCandidate,
     ProductComparison,
     SavingsGoal,
@@ -339,3 +340,27 @@ def test_목표까지_개월을_추가_기간처럼_쓰면_다시_쓰게_한다(
     assert llm.call_count == 2
     assert "{months_to_goal} 은 목표까지 걸리는 전체 기간" in llm.call_args.args[0]
     assert "총 17개월" in plan.summary
+
+
+def test_상품_이름이_은행_이름으로_시작하면_은행_이름을_두_번_쓰지_않는다():
+    assert planner.product_label("카카오뱅크", "카카오뱅크 AI 목표적금") == "카카오뱅크 AI 목표적금"
+    label = planner.product_label("케이뱅크", "주거래우대 자유적금")
+    assert label == "케이뱅크 주거래우대 자유적금"
+
+
+def test_계좌를_옮겨야_하는_우대_조건은_플래너에_옮기면_충족이라고_알린다():
+    c = candidate().model_copy(
+        update={
+            "preferential_conditions": [
+                PreferentialCondition(
+                    text="급여이체", rate_bonus=0.6, achievable=True, requires_switch=True
+                ),
+                PreferentialCondition(text="마케팅 동의", rate_bonus=0.1, achievable=True),
+            ]
+        }
+    )
+
+    met = planner._met_conditions(c)
+
+    assert "급여이체 (급여 계좌·카드를 이 은행으로 옮기면 충족" in met
+    assert met.endswith("마케팅 동의")

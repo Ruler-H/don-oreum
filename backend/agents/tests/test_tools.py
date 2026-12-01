@@ -488,3 +488,34 @@ def test_우대_조건_테이블이_없으면_빈_결과():
     with patch.object(tools, "query", side_effect=NotFound("no table")):
         assert tools.get_saving_conditions(["A"]) == {}
     assert tools.get_saving_conditions([]) == {}
+
+
+@pytest.mark.parametrize(
+    ("note", "expected"),
+    [
+        (  # 카카오뱅크 AI 목표적금 (공시 max_limit 비어 있음)
+            "1. 가입방법 : 스마트폰\n2. 가입금액 : 1천원 이상(원단위)\n"
+            "3. 가입기간 : 3개월 이상 ~ 12개월 이하(월, 일단위 지정 가능)\n"
+            "4. 월 적립한도 : 1천원 이상 월 100만원 이하 원단위",
+            1_000_000,
+        ),
+        ("월 납입한도 30만원 이내", 300_000),
+        ("매월 1만원 이상 50만원 이하 자유적립", 500_000),
+        ("가입금액: 1천원 이상 300만원 이하\n가입기간: 6개월 ~ 36개월", None),  # 월 한도 아님
+        (None, None),
+    ],
+)
+def test_공시_한도가_없으면_기타_안내에서_월_한도를_읽는다(note, expected):
+    assert tools.monthly_limit_from_note(note) == expected
+
+
+def test_기타_안내의_월_한도를_넘으면_뺀다():
+    rows = [
+        {**option("NOTE_SMALL", 6.0, max_limit=None), "etc_note": "월 적립한도 : 월 30만원 이하"},
+        {**option("NOTE_BIG", 5.0, max_limit=None), "etc_note": "월 적립한도 : 월 100만원 이하"},
+    ]
+
+    [offer] = tools.filter_savings(rows, monthly_amount=590_000, age=26, limit=10)
+
+    assert offer.product_code == "NOTE_BIG"
+    assert offer.max_monthly_limit == 1_000_000

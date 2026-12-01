@@ -20,6 +20,7 @@ def list_savings_by_term(months: int) -> list[dict[str, Any]]:
             p.spcl_cnd AS special_condition,
             p.join_member,
             p.max_limit,
+            p.etc_note,
             o.save_trm AS save_term_months,
             o.intr_rate_type_nm AS rate_type,
             o.rsrv_type_nm AS reserve_type,

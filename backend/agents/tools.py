@@ -465,6 +465,33 @@ def clean_bank_name(name: str) -> str:
     return re.sub(r"\s*(주식회사|\(주\))\s*", " ", name).strip()
 
 
+_LIMIT_AMOUNT = re.compile(
+    r"(\d[\d,]*(?:\.\d+)?)\s*(천만|백만|십만|만|천)?\s*원\s*(?:이하|이내|까지|한도)"
+)
+_UNITS = {"천만": 10_000_000, "백만": 1_000_000, "십만": 100_000, "만": 10_000, "천": 1_000}
+_MONTHLY_LINE = re.compile(r"월|매월|매달")
+_LIMIT_WORDS = ("한도", "적립", "납입", "저축", "입금", "가입금액")
+
+
+def monthly_limit_from_note(note: str | None) -> int | None:
+    """etc_note 에서 월 납입 한도(원)를 읽는다. 없으면 None.
+
+    예: '4. 월 적립한도 : 1천원 이상 월 100만원 이하 원단위' → 1,000,000.
+    '월'이 들어간 줄에서 납입·적립·한도 문구의 '… 원 이하' 금액 중 가장 작은 값.
+    """
+    if not note:
+        return None
+    found: list[int] = []
+    for line in note.splitlines():
+        if not _MONTHLY_LINE.search(line) or not any(w in line for w in _LIMIT_WORDS):
+            continue
+        for number, unit in _LIMIT_AMOUNT.findall(line):
+            value = float(number.replace(",", "")) * _UNITS.get(unit, 1)
+            if value >= 10_000:  # '1천원 이상' 같은 최소 금액은 빼고 한도만
+                found.append(int(value))
+    return min(found) if found else None
+
+
 def filter_savings(
     rows: list[Mapping[str, Any]], monthly_amount: int, age: int | None, limit: int
 ) -> list[SavingsOffer]:
@@ -472,7 +499,9 @@ def filter_savings(
     for r in rows:
         if r["base_rate"] is None or r["max_rate"] is None:
             continue
-        if r["max_limit"] and monthly_amount > r["max_limit"]:
+        # 월 한도: 공시 max_limit 이 비어 있으면 기타 안내(etc_note)의 '월 … 이하' 문구에서 읽는다
+        monthly_limit = r["max_limit"] or monthly_limit_from_note(r.get("etc_note"))
+        if monthly_limit and monthly_amount > monthly_limit:
             continue
         if age is not None and not _age_allowed(r.get("join_member"), age):
             continue
@@ -489,7 +518,7 @@ def filter_savings(
                 base_rate=r["base_rate"],
                 max_rate=r["max_rate"],
                 monthly_deposit=monthly_amount,
-                max_monthly_limit=r["max_limit"],
+                max_monthly_limit=monthly_limit or None,
                 join_member=r.get("join_member"),
                 special_condition=r.get("special_condition"),
                 join_way=r.get("join_way"),

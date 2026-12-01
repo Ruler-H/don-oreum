@@ -421,6 +421,10 @@ class PreferentialCondition(Contract):
     achievable: bool | None = Field(
         description="사용자 프로필·거래로 충족 가능 여부. None 은 판단 불가"
     )
+    requires_switch: bool = Field(
+        default=False,
+        description="급여 계좌·카드·자동이체를 이 은행으로 옮겨야 충족 (화면: '옮기면 충족')",
+    )
     note: str = ""
 
 

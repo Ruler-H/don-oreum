@@ -157,3 +157,24 @@ def test_충족_가능한_조건이_없는_경로가_있으면_경로_우대는_
     )
 
     assert conditions.achievable_bonus(s, conditions.evaluate(s, PROFILE, spending())) == 0.1
+
+
+@pytest.mark.parametrize(
+    ("condition", "switch"),
+    [
+        (c(T.SALARY_TRANSFER), True),  # 급여 계좌를 옮겨야 함
+        (c(T.CARD_USAGE, required_amount=300_000), True),
+        (c(T.UTILITY_AUTO_DEBIT, required_count=2), True),
+        (c(T.MARKETING_CONSENT), False),  # 가입할 때 바로
+        (c(T.DEPOSIT_KEEPING), False),
+    ],
+)
+def test_계좌_카드를_옮겨야_하는_조건은_따로_표시한다(condition, switch):
+    judged = conditions.evaluate(
+        SavingConditions(fin_co_no="1", product_code="P", conditions=[condition]),
+        PROFILE,
+        spending(),
+    )
+
+    assert judged[0].achievable is True
+    assert judged[0].requires_switch is switch

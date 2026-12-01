@@ -40,6 +40,7 @@ UNKNOWN = {
 class Judgement:
     achievable: bool | None
     note: str
+    requires_switch: bool = False  # 급여 계좌·카드·자동이체를 이 은행으로 옮겨야 충족
 
 
 def judge(
@@ -58,7 +59,9 @@ def judge(
             return Judgement(
                 False, f"월 급여 {won(income)}이 기준 {won(condition.required_amount)}보다 적음"
             )
-        return Judgement(True, f"월 급여 {won(income)} 이체 계좌를 이 은행으로 옮기면 충족")
+        return Judgement(
+            True, f"월 급여 {won(income)} 이체 계좌를 이 은행으로 옮기면 충족", requires_switch=True
+        )
 
     if not spending.transactions_known and kind in (
         ConditionType.CARD_USAGE,
@@ -74,14 +77,20 @@ def judge(
             return Judgement(
                 False, f"월 카드 사용 {won(card)}이 기준 {won(condition.required_amount)}보다 적음"
             )
-        return Judgement(True, f"지금 카드 사용(월 {won(card)})을 이 은행 카드로 옮기면 충족")
+        return Judgement(
+            True,
+            f"지금 카드 사용(월 {won(card)})을 이 은행 카드로 옮기면 충족",
+            requires_switch=True,
+        )
 
     if kind == ConditionType.UTILITY_AUTO_DEBIT:
         needed = condition.required_count or 1
         have = spending.auto_debit_count
         if have < needed:
             return Judgement(False, f"자동이체 {have}건으로 기준 {needed}건보다 적음")
-        return Judgement(True, f"지금 자동이체 {have}건을 이 은행으로 옮기면 충족")
+        return Judgement(
+            True, f"지금 자동이체 {have}건을 이 은행으로 옮기면 충족", requires_switch=True
+        )
 
     if kind == ConditionType.AGE:
         low = condition.min_age if condition.min_age is not None else 0
@@ -108,6 +117,7 @@ def evaluate(
                 text=condition.description,
                 rate_bonus=condition.rate_bonus,
                 achievable=judgement.achievable,
+                requires_switch=judgement.requires_switch,
                 note=judgement.note,
             )
         )

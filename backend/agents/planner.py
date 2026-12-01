@@ -275,7 +275,7 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
                 recommended.product_code,
                 v,
                 {"deposit"},
-                f"{v['payday']} 월급날에 {v['bank']} {v['product']} 자동이체 걸기",
+                f"{v['payday']} 월급날에 {product_label(v['bank'], v['product'])} 자동이체 걸기",
                 f"월급이 들어오면 {v['deposit']}이 먼저 적금으로 빠지게 하세요. "
                 f"{v['term']} 뒤 {v['maturity']}을 받아요 ({v['rate']}).",
                 {"종류": "적금 가입", "우대 조건": _met_conditions(recommended)},
@@ -382,8 +382,23 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
 
 
 def _met_conditions(c: ProductCandidate) -> str:
-    met = [p.text for p in c.preferential_conditions if p.achievable is True]
+    """충족할 수 있는 우대 조건. 계좌·카드를 옮겨야 하는 조건은 '옮기면 충족'이라고 밝힌다."""
+    met = [
+        f"{p.text} (급여 계좌·카드를 이 은행으로 옮기면 충족, 지금 충족한 것이 아님)"
+        if p.requires_switch
+        else p.text
+        for p in c.preferential_conditions
+        if p.achievable is True
+    ]
     return ", ".join(met) if met else "없음"
+
+
+def product_label(bank: str, product: str) -> str:
+    """은행 이름을 두 번 쓰지 않는다.
+
+    '카카오뱅크' + '카카오뱅크 AI 목표적금' → '카카오뱅크 AI 목표적금'
+    """
+    return product if product.startswith(bank) else f"{bank} {product}"
 
 
 # ---------------------------------------------------------------------------
