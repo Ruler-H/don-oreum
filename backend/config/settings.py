@@ -162,6 +162,8 @@ BQ_DATASET = os.environ.get("BQ_DATASET", "don_oreum")
 VERTEX_LOCATION = os.environ.get("VERTEX_LOCATION", "global")
 # 에이전트가 쓰는 Gemini 모델 (Vertex AI). 지연·비용을 보고 바꾼다
 VERTEX_MODEL = os.environ.get("VERTEX_MODEL", "gemini-3.5-flash")
+# 혜택 탐색 RAG 용 임베딩 모델 (Vertex AI). 바꾸면 embed_youth_policies 를 다시 돌린다
+EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
 
 # 온통청년 청년정책 Open API 인증키 (혜택 탐색용 정책 수집)
 YOUTH_API_KEY = os.environ.get("YOUTH_API_KEY", "")

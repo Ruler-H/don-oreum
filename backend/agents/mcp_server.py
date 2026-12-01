@@ -23,6 +23,7 @@ from agents.calculator import after_tax, savings_interest
 from agents.schemas import (
     Contract,
     Leak,
+    PolicyDoc,
     SavingConditions,
     SavingsGoal,
     SavingsOffer,
@@ -114,6 +115,19 @@ def get_saving_conditions(product_codes: list[str]) -> ConditionsList:
     """적금 상품들의 구조화된 우대 조건 (유형·우대 금리·기준 금액/건수/나이·중복 불가·대체 경로)."""
     found = tools.get_saving_conditions(product_codes)
     return ConditionsList(products=list(found.values()))
+
+
+class PolicyList(Contract):
+    policies: list[PolicyDoc] = Field(description="쿼리와 가까운 순 (진행 중인 정책만)")
+
+
+@server.tool()
+def search_policies(
+    query: str = Field(min_length=2, description="찾을 정책 설명 (예: 제주 청년 전세 보증금 지원)"),
+    top_k: int = Field(default=8, ge=1, le=30),
+) -> PolicyList:
+    """청년정책 의미 검색 (온통청년 제주·전국 금융·주거 정책, 임베딩 + BigQuery 벡터 검색)."""
+    return PolicyList(policies=tools.search_policies(query, top_k))
 
 
 class InterestResult(Contract):

@@ -133,11 +133,13 @@ def test_E4_자동이체_4건이면_공과금_자동이체_우대를_충족한�
     assert all(p.achievable is True for p in judged)
 
 
-@pytest.mark.skip(reason="혜택 탐색(RAG) 미구현. 정책 데이터는 youth_policies 에 준비됨")
 def test_E5_청년_주거_자산형성_혜택이_나온다(results):
-    names = " ".join(b.name for b in results["u002"].benefits.benefits)
+    found = [b for b in results["u002"].benefits.benefits if b.eligibility != "ineligible"]
+    types = {b.benefit_type for b in found}
 
-    assert re.search(r"보증금|전세|임대|재형저축|자산형성|도약계좌", names)
+    assert "housing" in types, "청년 주거 혜택이 없다"
+    assert "asset_matching" in types, "자산형성 혜택이 없다"
+    assert any(re.search(r"전월세|전세|보증|임대", b.name) for b in found), "전세·보증금 관련 없음"
 
 
 # ---------------------------------------------------------------------------

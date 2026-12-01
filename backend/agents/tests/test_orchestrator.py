@@ -13,9 +13,11 @@ from django.core.cache import cache
 from django.urls import reverse
 
 from agents import orchestrator, tools
+from agents.benefits import BenefitJudgements
 from agents.mcp_client import DonOreumTools, ToolNotFound
 from agents.schemas import SavingsOffer
 from agents.tests.test_api import GOAL
+from agents.tests.test_benefits import doc, judgement
 from agents.tests.test_planner import narrative
 from agents.tests.test_products import PITCH, SAVING_A
 from agents.tests.test_spending import GOOD, LEAKS, PROFILE, SUMMARY
@@ -34,6 +36,12 @@ OFFER = SavingsOffer(
     after_tax_interest_at_base=0,
     after_tax_interest_at_max=0,
 )
+
+
+POLICY = doc("p1", "청년월세 지원")
+# 월 금액 0 이면 플래너가 신청 행동으로 넣지 않는다
+# (행동 4개 유지, 혜택 행동은 test_planner 에서 검증)
+JUDGED = BenefitJudgements(policies=[judgement(1, "needs_check", 0, ["무주택 확인"])])
 
 
 @pytest.fixture(autouse=True)
@@ -56,12 +64,14 @@ def mocked():
                 "find_leaks": LEAKS,
                 "search_savings": [OFFER],
                 "get_saving_conditions": {("0010001", "A"): SAVING_A},
+                "search_policies": [POLICY],
             }.items()
         }
         m["spending_llm"] = stack.enter_context(
             patch("agents.spending.generate_json", return_value=GOOD)
         )
         stack.enter_context(patch("agents.products.generate_json", return_value=PITCH))
+        stack.enter_context(patch("agents.benefits.generate_json", return_value=JUDGED))
         m["planner_llm"] = stack.enter_context(
             patch("agents.planner.generate_json", return_value=narrative(4))
         )
@@ -103,7 +113,7 @@ def test_없는_사용자는_ToolNotFound(mocked):
         asyncio.run(main())
 
 
-def test_MCP_서버는_도구_7개를_노출한다():
+def test_MCP_서버는_도구_8개를_노출한다():
     from agents.mcp_server import server
 
     names = {t.name for t in asyncio.run(server.list_tools())}
@@ -116,6 +126,7 @@ def test_MCP_서버는_도구_7개를_노출한다():
         "search_savings",
         "get_saving_conditions",
         "calculate_savings",
+        "search_policies",
     }
 
 
@@ -135,9 +146,12 @@ def test_데이터_수집_후_지출_분석과_상품_비교를_병렬로_돌리
         "get_monthly_spending",
         "find_leaks",
     ]
-    assert result.tool_calls[4:] == ["search_savings", "get_saving_conditions"]
+    assert sorted(result.tool_calls[4:]) == sorted(
+        ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
+    )
     mocked["search_savings"].assert_called_once_with(12, 600_000, age=26, limit=20)
-    assert result.benefits.benefits == []  # 혜택 탐색 자리
+    assert [b.name for b in result.benefits.benefits] == ["청년월세 지원"]
+    assert mocked["search_policies"].call_count == 3  # 프로필·목표·자산형성 쿼리
     assert result.products.recommended_product_code == "A"
     assert result.plan.actions[0].ref_id == "A"
     assert result.plan.ai_explained is True

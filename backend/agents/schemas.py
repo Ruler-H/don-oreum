@@ -190,6 +190,28 @@ class SpendingAnalysis(Contract):
 # ---------------------------------------------------------------------------
 
 
+class PolicyDoc(Contract):
+    """벡터 검색으로 찾은 청년정책 한 건 (BigQuery youth_policies)."""
+
+    policy_id: str
+    name: str
+    scope: str = Field(description="jeju | national")
+    category: str | None = None
+    subcategory: str | None = None
+    supervising_org: str | None = None
+    min_age: int | None = None
+    max_age: int | None = None
+    income_condition: str | None = None
+    description: str | None = None
+    support: str | None = None
+    extra_qualification: str | None = None
+    excluded_target: str | None = None
+    apply_period: str | None = None
+    apply_url: str | None = None
+    biz_end: date | None = None
+    distance: float = Field(description="쿼리와의 코사인 거리 (작을수록 가깝다)")
+
+
 class BenefitInput(Contract):
     """지출 분석과 병렬로 돈다. 프로필만으로 자격을 매칭하고, 지출과의 연결은 플래너가 한다."""
 
@@ -242,7 +264,9 @@ class Benefit(Contract):
 
 class BenefitSearchResult(Contract):
     user_id: str
-    benefits: list[Benefit]
+    benefits: list[Benefit] = Field(description="받을 수 있음 → 확인 필요 → 해당 없음 순")
+    query: str = Field(default="", description="정책 검색에 쓴 쿼리")
+    ai_explained: bool = Field(default=False, description="자격 판정을 Gemini 가 했는지")
 
 
 # ---------------------------------------------------------------------------

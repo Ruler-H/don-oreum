@@ -4,7 +4,7 @@
         get_user_profile ∥ get_savings_goal ∥ get_monthly_spending ∥ find_leaks
     2단계 분석 (병렬)
         지출 분석 설명(Gemini)
-        ∥ 혜택 탐색 (자리만 비워 둠: RAG 코퍼스 준비 후 연결)
+        ∥ 혜택 탐색: search_policies 3개(프로필·목표·자산형성) 병렬 → 나이 규칙 → 자격 판정(Gemini)
         ∥ 상품 비교: search_savings → get_saving_conditions (MCP) → 규칙 판정 → 추천 이유(Gemini)
     3단계 플래너 (Gemini 문장, 숫자는 코드)
 
@@ -19,9 +19,11 @@ from collections.abc import Awaitable
 from django.core.cache import cache
 from pydantic import Field
 
+from agents import benefits as benefit_agent
 from agents import planner, products, spending
 from agents.mcp_client import DonOreumTools
 from agents.schemas import (
+    BenefitInput,
     BenefitSearchResult,
     Contract,
     PlannerInput,
@@ -107,7 +109,7 @@ async def run_plan(
         # 2단계: 지출 설명 ∥ 혜택 탐색 ∥ 상품 비교
         analysis, benefits, comparison = await asyncio.gather(
             timer("지출 분석", asyncio.to_thread(spending.explain, profile, summary, leaks)),
-            timer("혜택 탐색 (준비 중)", search_benefits(profile)),
+            timer("혜택 탐색", search_benefits(t, profile, goal)),
             timer("상품 비교", _compare(t, profile, goal, numbers)),
         )
         tool_calls = list(t.calls)
@@ -142,15 +144,23 @@ async def run_plan(
     if (
         analysis.ai_explained
         and plan.ai_explained
+        and benefits.ai_explained
         and (comparison.ai_explained or not comparison.candidates)
     ):
         cache.set(key, result.model_dump_json(), CACHE_SECONDS)
     return result
 
 
-async def search_benefits(profile: UserProfile) -> BenefitSearchResult:
-    """혜택 탐색 자리. 청년 정책 RAG 코퍼스가 준비되면 이 단계를 채운다."""
-    return BenefitSearchResult(user_id=profile.user_id, benefits=[])
+async def search_benefits(
+    t: DonOreumTools, profile: UserProfile, goal: SavingsGoal
+) -> BenefitSearchResult:
+    """혜택 탐색: 쿼리 3개로 정책을 동시에 찾고(MCP), 합쳐서 자격을 판정한다."""
+    inp = BenefitInput(profile=profile, query=goal.description)
+    queries = benefit_agent.search_queries(inp)
+    found = await asyncio.gather(*(t.search_policies(q, benefit_agent.TOP_K) for q in queries))
+    return await asyncio.to_thread(
+        benefit_agent.judge, inp, benefit_agent.merge(*found), " / ".join(queries)
+    )
 
 
 async def _compare(

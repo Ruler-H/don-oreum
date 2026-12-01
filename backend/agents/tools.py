@@ -14,10 +14,12 @@ from typing import Any
 from google.api_core.exceptions import NotFound
 
 from agents.calculator import after_tax, savings_interest
+from agents.embeddings import embed
 from agents.schemas import (
     CategorySpending,
     Leak,
     LeakType,
+    PolicyDoc,
     SavingConditions,
     SavingsGoal,
     SavingsOffer,
@@ -373,6 +375,43 @@ def get_saving_conditions(product_codes: list[str]) -> dict[tuple[str, str], Sav
         logger.warning("%s 테이블이 없습니다. 우대 조건 없이 계산합니다.", CONDITIONS_TABLE)
         return {}
     return {(r["fin_co_no"], r["product_code"]): SavingConditions(**r) for r in rows}
+
+
+POLICY_TABLE = "youth_policies"
+POLICY_EMBEDDING_TABLE = "youth_policy_embeddings"
+
+
+def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
+    """청년정책을 의미 검색한다 (Vertex AI 임베딩 + BigQuery VECTOR_SEARCH, 진행 중인 정책만).
+
+    정책 벡터는 manage.py embed_youth_policies 로 만든다.
+    """
+    if not 1 <= top_k <= 50:
+        raise ValueError("top_k 는 1~50 이어야 합니다")
+    [vector] = embed([query_text], query=True)
+    policies = table_id(POLICY_TABLE)
+    embeddings = table_id(POLICY_EMBEDDING_TABLE)
+    rows = query(
+        f"""
+        SELECT p.policy_id, p.name, p.scope, p.category, p.subcategory, p.supervising_org,
+               p.min_age, p.max_age, p.income_condition, p.description, p.support,
+               p.extra_qualification, p.excluded_target, p.apply_period, p.apply_url,
+               p.biz_end, v.distance
+        FROM VECTOR_SEARCH(
+            TABLE `{embeddings}`,
+            'embedding',
+            (SELECT @query_embedding AS embedding),
+            top_k => @search_k,
+            distance_type => 'COSINE'
+        ) AS v
+        JOIN `{policies}` AS p ON p.policy_id = v.base.policy_id
+        WHERE p.is_active  -- VECTOR_SEARCH 첫 인자에는 JOIN 을 못 쓰므로 넉넉히 찾고 거른다
+        ORDER BY v.distance
+        LIMIT @top_k
+        """,
+        {"query_embedding": vector, "search_k": top_k * 3, "top_k": top_k},
+    )
+    return [PolicyDoc(**r) for r in rows]
 
 
 def parse_age_range(text: str | None) -> tuple[int, int] | None:

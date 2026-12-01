@@ -9,10 +9,18 @@ from typing import Any, Self
 
 from mcp import Client
 
-from agents.mcp_server import NOT_FOUND, ConditionsList, InterestResult, LeakList, OfferList
+from agents.mcp_server import (
+    NOT_FOUND,
+    ConditionsList,
+    InterestResult,
+    LeakList,
+    OfferList,
+    PolicyList,
+)
 from agents.mcp_server import server as local_server
 from agents.schemas import (
     Leak,
+    PolicyDoc,
     SavingConditions,
     SavingsGoal,
     SavingsOffer,
@@ -84,6 +92,10 @@ class DonOreumTools:
     ) -> dict[tuple[str, str], SavingConditions]:
         data = await self._call("get_saving_conditions", product_codes=product_codes)
         return {(p.fin_co_no, p.product_code): p for p in ConditionsList(**data).products}
+
+    async def search_policies(self, query: str, top_k: int) -> list[PolicyDoc]:
+        data = await self._call("search_policies", query=query, top_k=top_k)
+        return PolicyList(**data).policies
 
     async def calculate_savings(
         self, monthly: int, months: int, annual_rate: float, rate_type: str | None
