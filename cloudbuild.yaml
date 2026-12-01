@@ -1,0 +1,89 @@
+# main 에 push → Cloud Build 트리거(infra/cloudbuild-setup.sh 로 만든다)
+#   검사(백엔드 ∥ 프론트) ∥ 이미지 빌드 → 푸시 → Cloud Run 배포 → 확인
+#
+# 수동 실행 (배포 없이 검사·빌드만):
+#   gcloud builds submit --region=asia-northeast3 --config=cloudbuild.yaml \
+#     --service-account=projects/iceu-546/serviceAccounts/don-oreum-deployer@iceu-546.iam.gserviceaccount.com \
+#     --substitutions=_TAG=manual,_DEPLOY=false
+substitutions:
+  _REGION: asia-northeast3
+  _SERVICE: don-oreum
+  _IMAGE: asia-northeast3-docker.pkg.dev/${PROJECT_ID}/don-oreum/app
+  # 서비스 주소 하나만 허용한다 (ALLOWED_HOSTS·CSRF). 다른 run.app 주소는 400
+  _HOST: don-oreum-1027844336031.asia-northeast3.run.app
+  _SECRET: django-secret-key
+  _TAG: ${SHORT_SHA}
+  _DEPLOY: "true"
+
+options:
+  dynamicSubstitutions: true
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY # 사용자 지정 서비스 계정으로 실행하려면 필요
+
+timeout: 1200s
+
+steps:
+  # 1) 검사와 이미지 빌드를 동시에 시작한다 (배포는 셋 다 끝나야 진행)
+  - id: check-backend
+    name: python:3.13-slim
+    dir: backend
+    entrypoint: bash
+    args:
+      - -c
+      - pip install -q pdm && pdm install --frozen-lockfile && pdm run check
+    waitFor: ["-"]
+
+  - id: check-frontend
+    name: node:24-slim
+    dir: frontend
+    entrypoint: bash
+    args:
+      - -c
+      - npm ci && npm run lint && npm run typecheck && npm test
+    waitFor: ["-"]
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}:${_TAG}", "."]
+    waitFor: ["-"]
+
+  # 2) 검사를 통과해야 이미지를 올린다
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "${_IMAGE}:${_TAG}"]
+    waitFor: ["check-backend", "check-frontend", "build"]
+
+  # 3) 배포: 비밀값은 Secret Manager, 허용 주소는 하나. 그 밖의 설정(서비스 계정·다른 환경변수)은
+  #    이전 리비전을 이어받는다
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        if [ "${_DEPLOY}" != "true" ]; then echo "배포 건너뜀 (_DEPLOY=${_DEPLOY})"; exit 0; fi
+        gcloud run deploy "${_SERVICE}" \
+          --region="${_REGION}" \
+          --image="${_IMAGE}:${_TAG}" \
+          --update-secrets="DJANGO_SECRET_KEY=${_SECRET}:latest" \
+          --update-env-vars="DJANGO_ALLOWED_HOSTS=${_HOST},DJANGO_CSRF_TRUSTED_ORIGINS=https://${_HOST}" \
+          --quiet
+
+  # 4) 확인: 허용한 주소는 200, 다른 주소(Cloud Run 기본 주소)는 400
+  #    ($$ 는 Cloud Build 치환이 아니라 셸 변수)
+  - id: verify
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        if [ "${_DEPLOY}" != "true" ]; then exit 0; fi
+        set -e
+        curl --fail -sS --retry 5 --retry-delay 3 "https://${_HOST}/api/health"
+        curl --fail -sS "https://${_HOST}/" | grep -q '<div id="root">'
+        other=$$(gcloud run services describe "${_SERVICE}" --region="${_REGION}" --format='value(status.url)')
+        if [ "$$other" != "https://${_HOST}" ]; then
+          code=$$(curl -s -o /dev/null -w '%{http_code}' "$$other/api/health")
+          echo "다른 주소 $$other → $$code"
+          test "$$code" = "400"
+        fi
