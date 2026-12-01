@@ -44,7 +44,11 @@ def render(text: str, values: Mapping[str, str]) -> str:
         first = value.split(" ", 1)[0]
         if first and " " in value:
             rendered = rendered.replace(f"{first} {value}", value)
-    return rendered
+    # 값이 '2회'인데 문장이 '{count}번'이면 '2회번'이 된다
+    return _COUNT_DOUBLED.sub(r"\1회", rendered)
+
+
+_COUNT_DOUBLED = re.compile(r"(\d)회\s?번")
 
 
 _PLACEHOLDER = re.compile(r"\{(\w+)\}(으로|로|을|를|이|가|은|는|과|와)?")

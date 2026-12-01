@@ -71,3 +71,8 @@ def test_값의_첫_단어가_문장에_한_번_더_있으면_지운다():
         "최근 3개월 동안 8만 7,000원을 아꼈어요"
     )
     assert render("{period} 동안", values) == "최근 3개월 동안"
+
+
+def test_횟수_값_뒤에_번을_붙여도_한_번만_센다():
+    assert render("결제 횟수는 {count}번입니다.", {"count": "2회"}) == "결제 횟수는 2회입니다."
+    assert render("{count} 번 주문", {"count": "11회"}) == "11회 주문"
