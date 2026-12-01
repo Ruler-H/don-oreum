@@ -453,6 +453,13 @@ describe('App', () => {
       monthly_saving: 18_280,
       policy_note: '12월 한 달 월 결제 200만 원까지 10% 적립 (한도 2배)',
       source: '제주특별자치도',
+      source_links: [
+        {
+          title: "제주의소리 · 12월 한달간 제주 '탐나는전' 포인트 적립 2배 확대",
+          date: '2026-12-01',
+          url: 'https://www.jejusori.net/news/articleView.html?idxno=508843',
+        },
+      ],
     };
     vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
       ...PLAN,
@@ -464,6 +471,11 @@ describe('App', () => {
     expect(await screen.findByText('매달 1만 8,280원 돌려받아요')).toBeInTheDocument();
     expect(screen.getByText(/외식 13만 7,400원 · 카페 4만 5,400원/)).toBeInTheDocument();
     expect(screen.getByText(/12월 한 달 월 결제 200만 원까지/)).toBeInTheDocument();
+    const sources = screen.getByRole('list', { name: '탐나는전 정책 근거' });
+    expect(within(sources).getByRole('link', { name: /포인트 적립 2배 확대/ })).toHaveAttribute(
+      'href',
+      'https://www.jejusori.net/news/articleView.html?idxno=508843',
+    );
   });
 
   it('적금 월 납입액의 근거, 계획의 목표 금액·총 개월, 자격 확인 전 혜택은 조건부로 보여 준다', async () => {

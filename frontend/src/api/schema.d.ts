@@ -452,6 +452,11 @@ export interface components {
        */
       source: string;
       /**
+       * Source Links
+       * @description 정책 발표·보도 링크
+       */
+      source_links?: components['schemas']['SourceLink'][];
+      /**
        * Included Merchants
        * @description 계산에 넣은 가맹점
        */
@@ -605,6 +610,21 @@ export interface components {
       target_amount: number;
       /** Months */
       months: number;
+    };
+    /** SourceLink */
+    SourceLink: {
+      /** Title */
+      title: string;
+      /**
+       * Date
+       * @description 발표·보도 날짜 (YYYY-MM-DD)
+       */
+      date: string;
+      /**
+       * Url
+       * Format: uri
+       */
+      url: string;
     };
     /**
      * SpendingAnalysis

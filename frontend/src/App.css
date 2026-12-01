@@ -713,3 +713,11 @@
 .savings__switch-note {
   margin-top: var(--space-2);
 }
+
+/* 탐나는전 정책 근거 기사 */
+.local__sources {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}

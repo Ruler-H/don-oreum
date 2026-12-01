@@ -139,6 +139,18 @@ function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
         </p>
       )}
       <p className="muted local__note">근거: {saving.source}</p>
+      {(saving.source_links?.length ?? 0) > 0 && (
+        <ul className="local__sources" aria-label="탐나는전 정책 근거">
+          {saving.source_links!.map((link) => (
+            <li key={link.url}>
+              <a href={link.url} target="_blank" rel="noreferrer">
+                {link.title}
+              </a>{' '}
+              <span className="muted num">{link.date}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
