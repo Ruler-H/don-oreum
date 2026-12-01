@@ -1,0 +1,222 @@
+"""플래너 에이전트 테스트. Gemini 는 mock 한다."""
+
+from datetime import date
+from unittest.mock import patch
+
+import pytest
+
+from agents import planner
+from agents.calculator import after_tax, savings_interest
+from agents.llm import LLMError
+from agents.planner import ActionText, PlanNarrative
+from agents.schemas import (
+    ActionType,
+    Benefit,
+    BenefitSearchResult,
+    BenefitType,
+    Eligibility,
+    PlannerInput,
+    ProductCandidate,
+    ProductComparison,
+    SavingsGoal,
+)
+from agents.tests.test_spending import LEAKS, PROFILE, SUMMARY
+
+GOAL = SavingsGoal(description="1년 비상금 1,000만 원", target_amount=10_000_000, months=12)
+
+
+def candidate(deposit=590_000, rate=5.0):
+    interest = after_tax(savings_interest(deposit, 12, rate, "단리"))
+    return ProductCandidate(
+        fin_co_no="0010001",
+        product_code="KAKAO",
+        bank_name="카카오뱅크",
+        product_name="AI 목표적금",
+        save_term_months=12,
+        rate_type="단리",
+        base_rate=3.0,
+        max_rate=5.0,
+        expected_rate=rate,
+        monthly_deposit=deposit,
+        expected_after_tax_interest=interest,
+        expected_maturity_amount=deposit * 12 + interest,
+    )
+
+
+def planner_input(deposit=590_000, goal=GOAL, benefits=()):
+    spending_analysis = __import__("agents.spending", fromlist=["x"]).numbers_only(SUMMARY, LEAKS)
+    products = ProductComparison(
+        monthly_deposit=deposit,
+        term_months=12,
+        candidates=[candidate(deposit)] if deposit else [],
+        recommended_product_code="KAKAO" if deposit else None,
+    )
+    return PlannerInput(
+        profile=PROFILE,
+        goal=goal,
+        spending=spending_analysis,
+        benefits=BenefitSearchResult(user_id="u001", benefits=list(benefits)),
+        products=products,
+    )
+
+
+def narrative(n_actions, summary="매달 {target} 모으면 {projected}"):
+    return PlanNarrative(
+        actions=[
+            ActionText(order=1, title="적금 가입", detail="{payday}부터 {deposit}씩"),
+            *[
+                ActionText(order=i, title="줄이기", detail="매달 {saving} 아껴요")
+                for i in range(2, n_actions + 1)
+            ],
+        ],
+        summary=summary,
+    )
+
+
+def run(inp, *responses):
+    with patch.object(planner, "generate_json", side_effect=list(responses)) as llm:
+        return planner.make_plan(inp), llm
+
+
+def test_먼저_저축하고_새는_돈은_아끼는_금액_큰_순으로_줄인다():
+    plan, _ = run(planner_input(), narrative(4))
+
+    assert [a.action_type for a in plan.actions] == [
+        ActionType.OPEN_PRODUCT,
+        ActionType.CUT_SPENDING,
+        ActionType.CUT_SPENDING,
+        ActionType.CUT_SPENDING,
+    ]
+    assert [a.monthly_impact for a in plan.actions] == [590_000, 167_000, 83_000, 21_000]
+    assert [a.ref_id for a in plan.actions][:2] == ["KAKAO", "delivery"]
+
+
+def test_예상_금액과_목표까지_개월은_계산기로_구한다():
+    plan, _ = run(planner_input(), narrative(4))
+
+    assert plan.monthly_saving_target == 590_000
+    assert plan.projected_amount == candidate().expected_maturity_amount
+    assert plan.achieves_goal is False
+    # 59만 원씩 5% 단리로 1,000만 원이 넘는 첫 달
+    assert plan.months_to_goal == 17
+    assert (
+        planner._saved(590_000, 16, 5.0, "단리")
+        < 10_000_000
+        <= planner._saved(590_000, 17, 5.0, "단리")
+    )
+
+
+def test_문장의_숫자는_코드가_채운다():
+    plan, _ = run(planner_input(), narrative(4))
+
+    assert plan.ai_explained is True
+    assert plan.actions[0].detail.endswith("59만 원씩")
+    assert plan.actions[1].detail == "매달 16만 7,000원 아껴요"
+    assert plan.summary == "매달 59만 원 모으면 724만 2,221원"
+
+
+def test_규칙을_어기면_다시_쓰게_하고_그래도_틀리면_템플릿():
+    bad = narrative(4, summary="매달 59만 원 모아요 {target} {projected}")
+
+    plan, llm = run(planner_input(), bad, bad)
+
+    assert llm.call_count == 2
+    assert "규칙을 어겼다" in llm.call_args_list[1].args[0]
+    assert plan.ai_explained is False
+    assert plan.actions[0].title.endswith("자동이체 걸기")
+    assert "목표까지 275만 7,779원이 부족해서, 이대로면 17개월이 걸려요." in plan.summary
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        narrative(3),  # 행동 4개인데 3개만
+        PlanNarrative(  # 줄이기 행동에 {saving} 없음
+            actions=[
+                ActionText(order=1, title="t", detail="{deposit}"),
+                *[ActionText(order=i, title="t", detail="줄여요") for i in (2, 3, 4)],
+            ],
+            summary="{target} {projected}",
+        ),
+    ],
+)
+def test_행동_순서나_필수_금액이_빠지면_템플릿(bad):
+    plan, _ = run(planner_input(), bad, bad)
+
+    assert plan.ai_explained is False
+
+
+def test_Gemini_가_실패해도_계획은_나온다():
+    plan, _ = run(planner_input(), LLMError("down"), LLMError("down"))
+
+    assert plan.ai_explained is False
+    assert len(plan.actions) == 4
+
+
+def test_목표를_이루면_달성으로_표시한다():
+    goal = SavingsGoal(description="첫 적금", target_amount=3_600_000, months=12)
+
+    plan, _ = run(planner_input(deposit=300_000, goal=goal), LLMError("x"), LLMError("x"))
+
+    assert plan.achieves_goal is True
+    assert plan.months_to_goal == 12
+    assert "목표 360만 원을 이룰 수 있어요." in plan.summary
+
+
+def test_혜택은_적금_다음_순서로_넣고_미충족_혜택은_뺀다():
+    def benefit(bid, eligibility):
+        return Benefit(
+            benefit_id=bid,
+            name=f"{bid} 지원",
+            provider="제주특별자치도",
+            benefit_type=BenefitType.HOUSING,
+            eligibility=eligibility,
+            estimated_monthly_value=100_000,
+            conditions=["제주 거주"],
+            unmet_conditions=[] if eligibility == Eligibility.ELIGIBLE else ["소득 확인"],
+            source="테스트",
+        )
+
+    inp = planner_input(
+        benefits=[benefit("rent", Eligibility.ELIGIBLE), benefit("no", Eligibility.INELIGIBLE)]
+    )
+
+    plan, _ = run(inp, LLMError("x"), LLMError("x"))
+
+    assert [a.action_type for a in plan.actions][:2] == [
+        ActionType.OPEN_PRODUCT,
+        ActionType.APPLY_BENEFIT,
+    ]
+    assert "no" not in [a.ref_id for a in plan.actions]
+
+
+def test_추천_상품이_없으면_적금_행동_없이_지출만_줄인다():
+    plan, _ = run(planner_input(deposit=0), LLMError("x"), LLMError("x"))
+
+    assert all(a.action_type == ActionType.CUT_SPENDING for a in plan.actions)
+    assert plan.projected_amount == 0
+    assert plan.months_to_goal is None
+
+
+def test_가드레일_지적은_프롬프트에_넣는다():
+    from agents.schemas import GuardrailIssue, Severity
+
+    issue = GuardrailIssue(rule_id="NUM_X", severity=Severity.ERROR, path="plan", message="고쳐")
+    inp = planner_input().model_copy(update={"revision_feedback": [issue]})
+
+    _, llm = run(inp, narrative(4))
+
+    assert "NUM_X: 고쳐" in llm.call_args.args[0]
+
+
+@pytest.mark.parametrize(
+    ("pay_day", "today", "expected"),
+    [
+        (25, date(2026, 12, 1), date(2026, 12, 25)),
+        (10, date(2026, 12, 11), date(2027, 1, 10)),
+        (31, date(2026, 11, 5), date(2026, 11, 30)),  # 11월은 30일까지
+        (1, date(2026, 12, 1), date(2026, 12, 1)),
+    ],
+)
+def test_다음_급여일(pay_day, today, expected):
+    assert planner.next_payday(pay_day, today) == expected

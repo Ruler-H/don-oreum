@@ -1,8 +1,12 @@
 from google.api_core.exceptions import GoogleAPIError
 from ninja import Field, Query, Router, Schema
 from ninja.errors import HttpError
+from ninja.errors import ValidationError as NinjaValidationError
+from pydantic import ValidationError
 
-from agents import services
+from agents import orchestrator, services
+from agents.mcp_client import ToolCallError, ToolNotFound
+from agents.orchestrator import UserPlan
 from agents.services import UserAnalysis
 
 router = Router(tags=["agents"])
@@ -37,3 +41,48 @@ def user_analysis(request, user_id: str, filters: Query[AnalysisQuery]):
         raise HttpError(404, "사용자를 찾을 수 없습니다.") from exc
     except GoogleAPIError as exc:
         raise HttpError(502, "분석 데이터를 불러오지 못했습니다.") from exc
+
+
+class PlanRequest(AnalysisQuery):
+    """실행 계획 요청 본문 (생략하면 기본값과 사용자 저축 목표)."""
+
+
+# 합성 페르소나 데모라 로그인 없이 공개 (user_analysis 와 같은 이유)
+@router.post(
+    "/users/{user_id}/plan",
+    response=UserPlan,
+    auth=None,
+    url_name="user-plan",
+    # 본문은 선택이다 (비우면 기본값). ninja 는 빈 본문을 파싱 오류로 보므로 직접 읽는다
+    openapi_extra={
+        "requestBody": {
+            "required": False,
+            "content": {"application/json": {"schema": PlanRequest.model_json_schema()}},
+        }
+    },
+)
+async def user_plan(request, user_id: str):
+    """이번 달 실행 계획 (MCP 도구로 데이터 수집 → 지출 분석·상품 비교 병렬 → 플래너)."""
+    payload = _plan_request(request)
+    try:
+        return await orchestrator.run_plan(
+            user_id,
+            months=payload.months,
+            goal_amount=payload.goal_amount,
+            goal_months=payload.goal_months,
+        )
+    except ToolNotFound as exc:
+        raise HttpError(404, "사용자를 찾을 수 없습니다.") from exc
+    except (ToolCallError, GoogleAPIError) as exc:
+        raise HttpError(502, "실행 계획을 만들지 못했습니다.") from exc
+
+
+def _plan_request(request) -> PlanRequest:
+    """JSON 본문이 있으면 검증하고, 없으면 기본값. 검증 실패는 422."""
+    is_json = request.content_type == "application/json"
+    raw = request.body if is_json and request.body.strip() else b"{}"
+    try:
+        return PlanRequest.model_validate_json(raw)
+    except ValidationError as exc:
+        errors = exc.errors(include_url=False, include_context=False, include_input=False)
+        raise NinjaValidationError(errors) from exc

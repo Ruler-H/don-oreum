@@ -1,0 +1,324 @@
+"""4. 플래너 에이전트: 지출 분석·상품 비교(·혜택 탐색) 결과로 "이번 달 실행 계획"을 만든다.
+
+- 코드가 정한다: 월 목표 저축액, 행동 목록과 순서, 행동별 월 효과,
+  목표 시점 예상 금액, 목표까지 개월.
+  순서는 '먼저 저축'이다. 월급날 적금 자동이체 → 혜택 신청 → 새는 돈 줄이기(아끼는 금액 큰 순).
+- Gemini 가 쓴다: 행동 제목·설명과 계획 요약 (숫자는 자리표시자).
+"""
+
+import json
+import logging
+from dataclasses import dataclass, field
+from datetime import date
+
+from pydantic import Field
+
+from agents.calculator import after_tax, savings_interest
+from agents.llm import LLMError, generate_json
+from agents.narration import NarrationError, check_template, percent, render, times, won
+from agents.schemas import (
+    ActionType,
+    Contract,
+    Eligibility,
+    PlanAction,
+    PlannerInput,
+    ProductCandidate,
+    SavingsPlan,
+)
+from agents.spending import LEAK_LABELS
+
+logger = logging.getLogger(__name__)
+
+MAX_ATTEMPTS = 2
+MAX_MONTHS = 120
+SUMMARY_REQUIRED = {"target", "projected"}
+
+SYSTEM = """너는 제주 청년의 '이번 달 실행 계획'을 쓰는 머니 코치다.
+- 행동 목록과 숫자는 이미 정해졌다. 각 행동의 제목(title, 짧게)과 설명(detail, 1~2문장),
+  계획 요약(summary, 2~3문장)만 쓴다.
+- 숫자(0~9)를 절대 쓰지 말고, 행동마다 주어진 자리표시자만 쓴다.
+- 이번 달에 바로 할 수 있게 구체적으로 쓴다 (언제, 무엇을, 어떻게).
+- 목표를 못 이루면 숨기지 말고 부족한 금액과 걸리는 기간을 알려 준다.
+- 투자 권유나 수익 보장 표현은 쓰지 않는다."""
+
+
+class ActionText(Contract):
+    order: int = Field(ge=1)
+    title: str = Field(description="행동 제목 (짧게, 자리표시자 사용 가능)")
+    detail: str = Field(description="구체적인 실행 방법 1~2문장 (자리표시자 사용)")
+
+
+class PlanNarrative(Contract):
+    actions: list[ActionText] = Field(description="행동 순서마다 하나씩")
+    summary: str = Field(description="계획 요약 2~3문장. {target}·{projected} 필수")
+
+
+@dataclass
+class _Draft:
+    """코드가 정한 행동 하나 (문장은 Gemini 나 템플릿이 채운다)."""
+
+    action_type: ActionType
+    monthly_impact: int
+    ref_id: str | None
+    values: dict[str, str]
+    required: set[str]
+    fallback_title: str
+    fallback_detail: str
+    facts: dict[str, str] = field(default_factory=dict)
+
+
+def make_plan(inp: PlannerInput) -> SavingsPlan:
+    """이번 달 실행 계획을 만든다."""
+    goal = inp.goal
+    recommended = _recommended(inp)
+    target = inp.products.monthly_deposit
+    rate = recommended.expected_rate if recommended else 0.0
+    rate_type = recommended.rate_type if recommended else None
+
+    projected = _saved(target, goal.months, rate, rate_type)
+    months_to_goal = _months_to(goal.target_amount, target, rate, rate_type)
+    drafts = _drafts(inp, recommended)
+
+    summary_values = {
+        "goal": goal.description,
+        "goal_amount": won(goal.target_amount),
+        "goal_months": f"{goal.months}개월",
+        "target": won(target),
+        "projected": won(projected),
+        "shortfall": won(max(0, goal.target_amount - projected)),
+        "months_to_goal": f"{months_to_goal}개월" if months_to_goal else f"{MAX_MONTHS}개월 넘게",
+        "cut_total": won(
+            sum(d.monthly_impact for d in drafts if d.action_type == ActionType.CUT_SPENDING)
+        ),
+    }
+
+    narrative = _narrate(inp, drafts, summary_values)
+    if narrative is None:
+        texts = [(d.fallback_title, d.fallback_detail) for d in drafts]
+        summary = _fallback_summary(summary_values, projected >= goal.target_amount)
+    else:
+        by_order = {a.order: a for a in narrative.actions}
+        texts = [
+            (render(by_order[i + 1].title, d.values), render(by_order[i + 1].detail, d.values))
+            for i, d in enumerate(drafts)
+        ]
+        summary = render(narrative.summary, summary_values)
+
+    return SavingsPlan(
+        user_id=inp.profile.user_id,
+        goal=goal,
+        monthly_saving_target=target,
+        actions=[
+            PlanAction(
+                order=i + 1,
+                action_type=d.action_type,
+                title=title,
+                detail=detail,
+                monthly_impact=d.monthly_impact,
+                ref_id=d.ref_id,
+            )
+            for i, (d, (title, detail)) in enumerate(zip(drafts, texts, strict=True))
+        ],
+        projected_amount=projected,
+        achieves_goal=projected >= goal.target_amount,
+        months_to_goal=months_to_goal,
+        summary=summary,
+        ai_explained=narrative is not None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 계산
+# ---------------------------------------------------------------------------
+
+
+def _recommended(inp: PlannerInput) -> ProductCandidate | None:
+    code = inp.products.recommended_product_code
+    return next((c for c in inp.products.candidates if c.product_code == code), None)
+
+
+def _saved(monthly: int, months: int, rate: float, rate_type: str | None) -> int:
+    """매달 monthly 원을 months 개월 넣었을 때 모이는 돈 (세후 이자 포함)."""
+    return monthly * months + after_tax(savings_interest(monthly, months, rate, rate_type))
+
+
+def _months_to(target: int, monthly: int, rate: float, rate_type: str | None) -> int | None:
+    """목표 금액까지 걸리는 개월. MAX_MONTHS 안에 못 닿으면 None."""
+    if monthly <= 0:
+        return None
+    for n in range(1, MAX_MONTHS + 1):
+        if _saved(monthly, n, rate, rate_type) >= target:
+            return n
+    return None
+
+
+def next_payday(pay_day: int, today: date | None = None) -> date:
+    """오늘 이후 가장 가까운 급여일 (그 달에 없는 날이면 말일)."""
+    today = today or date.today()
+    year, month = today.year, today.month
+    for _ in range(2):
+        last = (date(year + month // 12, month % 12 + 1, 1) - date.resolution).day
+        candidate = date(year, month, min(pay_day, last))
+        if candidate >= today:
+            return candidate
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return candidate
+
+
+def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Draft]:
+    drafts: list[_Draft] = []
+    payday = next_payday(inp.profile.pay_day)
+
+    if recommended:
+        v = {
+            "bank": recommended.bank_name,
+            "product": recommended.product_name,
+            "deposit": won(recommended.monthly_deposit),
+            "rate": percent(recommended.expected_rate),
+            "term": f"{recommended.save_term_months}개월",
+            "maturity": won(recommended.expected_maturity_amount),
+            "payday": f"{payday.month}월 {payday.day}일",
+        }
+        drafts.append(
+            _Draft(
+                ActionType.OPEN_PRODUCT,
+                recommended.monthly_deposit,
+                recommended.product_code,
+                v,
+                {"deposit"},
+                f"{v['payday']} 월급날에 {v['bank']} {v['product']} 자동이체 걸기",
+                f"월급이 들어오면 {v['deposit']}이 먼저 적금으로 빠지게 하세요. "
+                f"{v['term']} 뒤 {v['maturity']}을 받아요 ({v['rate']}).",
+                {"종류": "적금 가입", "우대 조건": _met_conditions(recommended)},
+            )
+        )
+
+    for benefit in inp.benefits.benefits:
+        if benefit.eligibility == Eligibility.INELIGIBLE or benefit.estimated_monthly_value <= 0:
+            continue
+        v = {"benefit": benefit.name, "value": won(benefit.estimated_monthly_value)}
+        drafts.append(
+            _Draft(
+                ActionType.APPLY_BENEFIT,
+                benefit.estimated_monthly_value,
+                benefit.benefit_id,
+                v,
+                {"value"},
+                f"{benefit.name} 신청하기",
+                f"자격을 확인하고 신청하면 매달 {v['value']} 아낄 수 있어요.",
+                {"종류": "혜택 신청", "자격": benefit.eligibility.value},
+            )
+        )
+
+    for leak in inp.spending.top_leaks:
+        if leak.reducible_amount <= 0:
+            continue
+        label = LEAK_LABELS[leak.leak_type]
+        v = {
+            "amount": won(leak.monthly_amount),
+            "count": times(leak.monthly_count),
+            "saving": won(leak.reducible_amount),
+            "yearly_saving": won(leak.reducible_amount * 12),
+        }
+        drafts.append(
+            _Draft(
+                ActionType.CUT_SPENDING,
+                leak.reducible_amount,
+                leak.leak_type.value,
+                v,
+                {"saving"},
+                f"{label} 줄이기",
+                f"{leak.tip or '이번 달부터 횟수를 정해 두고 지켜 보세요.'} "
+                f"매달 {v['saving']}을 아낄 수 있어요.",
+                {"종류": "지출 줄이기", "항목": label, "줄이는 방법(참고)": leak.tip},
+            )
+        )
+
+    if not drafts:  # 계획은 행동이 하나 이상 있어야 한다
+        drafts.append(
+            _Draft(
+                ActionType.CUT_SPENDING,
+                0,
+                None,
+                {},
+                set(),
+                "한 달 지출 기록하기",
+                "이번 달은 지출을 기록하며 줄일 곳을 찾아보세요.",
+                {"종류": "지출 점검"},
+            )
+        )
+    return drafts
+
+
+def _met_conditions(c: ProductCandidate) -> str:
+    met = [p.text for p in c.preferential_conditions if p.achievable is True]
+    return ", ".join(met) if met else "없음"
+
+
+# ---------------------------------------------------------------------------
+# 문장
+# ---------------------------------------------------------------------------
+
+
+def _narrate(
+    inp: PlannerInput, drafts: list[_Draft], summary_values: dict[str, str]
+) -> PlanNarrative | None:
+    facts = {
+        "사용자": {
+            "별명": inp.profile.nickname,
+            "직업": inp.profile.job,
+            "거주지": inp.profile.region,
+        },
+        "목표": inp.goal.description,
+        "행동 (순서 고정)": [
+            {
+                "order": i + 1,
+                **d.facts,
+                "자리표시자 (이 행동의 title·detail 에서만)": {
+                    f"{{{k}}}": v for k, v in d.values.items()
+                },
+                "detail 필수 자리표시자": sorted(f"{{{k}}}" for k in d.required),
+            }
+            for i, d in enumerate(drafts)
+        ],
+        "summary 자리표시자": {f"{{{k}}}": v for k, v in summary_values.items()},
+    }
+    prompt = (
+        "아래 실행 계획의 문장을 써라.\n"
+        "자리표시자 옆 값은 참고용이고 문장에는 자리표시자를 써라.\n\n"
+        + json.dumps(facts, ensure_ascii=False, indent=2)
+    )
+    if inp.revision_feedback:
+        issues = "\n".join(f"- {i.rule_id}: {i.message}" for i in inp.revision_feedback)
+        prompt += f"\n\n가드레일이 이전 계획에서 지적한 문제다. 고쳐서 써라.\n{issues}"
+
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            narrative = generate_json(prompt, PlanNarrative, system=SYSTEM)
+            _validate(narrative, drafts, summary_values)
+            return narrative
+        except (LLMError, NarrationError) as exc:
+            logger.warning("실행 계획 문장 생성 실패 (%d/%d): %s", attempt, MAX_ATTEMPTS, exc)
+            if isinstance(exc, NarrationError):
+                prompt += f"\n\n이전 답변이 규칙을 어겼다: {exc}\n규칙을 지켜 다시 써라."
+    return None
+
+
+def _validate(
+    narrative: PlanNarrative, drafts: list[_Draft], summary_values: dict[str, str]
+) -> None:
+    by_order = {a.order: a for a in narrative.actions}
+    if sorted(by_order) != list(range(1, len(drafts) + 1)):
+        raise NarrationError(f"actions.order 는 1~{len(drafts)} 가 하나씩 있어야 합니다")
+    for i, d in enumerate(drafts):
+        text = by_order[i + 1]
+        check_template(text.title, set(d.values))
+        check_template(text.detail, set(d.values), required=d.required)
+    check_template(narrative.summary, set(summary_values), required=SUMMARY_REQUIRED)
+
+
+def _fallback_summary(v: dict[str, str], achieves: bool) -> str:
+    head = f"매달 {v['target']}씩 모으면 {v['goal_months']} 뒤 {v['projected']}이 모여요."
+    if achieves:
+        return head + f" 목표 {v['goal_amount']}을 이룰 수 있어요."
+    return head + f" 목표까지 {v['shortfall']}이 부족해서, 이대로면 {v['months_to_goal']}이 걸려요."

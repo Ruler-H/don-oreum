@@ -1,0 +1,167 @@
+"""오케스트레이터: MCP 도구 + 병렬 실행으로 "이번 달 실행 계획"을 만든다.
+
+    1단계 데이터 (MCP 도구 4개 병렬)
+        get_user_profile ∥ get_savings_goal ∥ get_monthly_spending ∥ find_leaks
+    2단계 분석 (병렬)
+        지출 분석 설명(Gemini)
+        ∥ 혜택 탐색 (자리만 비워 둠: RAG 코퍼스 준비 후 연결)
+        ∥ 상품 비교: search_savings → get_saving_conditions (MCP) → 규칙 판정 → 추천 이유(Gemini)
+    3단계 플래너 (Gemini 문장, 숫자는 코드)
+
+상품 비교·플래너는 숫자만 필요하므로, 지출 분석의 설명 문장을 기다리지 않고
+숫자(spending.numbers_only)로 바로 시작한다. 가드레일은 아직 없다.
+"""
+
+import asyncio
+import time
+from collections.abc import Awaitable
+
+from django.core.cache import cache
+from pydantic import Field
+
+from agents import planner, products, spending
+from agents.mcp_client import DonOreumTools
+from agents.schemas import (
+    BenefitSearchResult,
+    Contract,
+    PlannerInput,
+    ProductComparison,
+    SavingsGoal,
+    SavingsPlan,
+    SpendingAnalysis,
+    UserProfile,
+)
+from agents.services import CACHE_SECONDS, override_goal
+from agents.tools import DEFAULT_MONTHS
+
+
+class StepTiming(Contract):
+    step: str
+    started_at: float = Field(description="요청 시작 후 몇 초에 시작했는지")
+    seconds: float = Field(description="걸린 시간(초)")
+
+
+class UserPlan(Contract):
+    """POST /api/users/{user_id}/plan 응답."""
+
+    profile: UserProfile
+    goal: SavingsGoal
+    spending: SpendingAnalysis
+    benefits: BenefitSearchResult
+    products: ProductComparison
+    plan: SavingsPlan
+    steps: list[StepTiming] = Field(description="단계별 실행 시각 (병렬 구간이 겹쳐 보인다)")
+    tool_calls: list[str] = Field(description="호출한 MCP 도구 (호출 순)")
+    total_seconds: float
+
+
+class _Timer:
+    def __init__(self):
+        self.start = time.perf_counter()
+        self.steps: list[StepTiming] = []
+
+    async def __call__[T](self, step: str, work: Awaitable[T]) -> T:
+        began = time.perf_counter()
+        try:
+            return await work
+        finally:
+            self.steps.append(
+                StepTiming(
+                    step=step,
+                    started_at=round(began - self.start, 2),
+                    seconds=round(time.perf_counter() - began, 2),
+                )
+            )
+
+    @property
+    def elapsed(self) -> float:
+        return round(time.perf_counter() - self.start, 2)
+
+
+async def run_plan(
+    user_id: str,
+    *,
+    months: int = DEFAULT_MONTHS,
+    goal_amount: int | None = None,
+    goal_months: int | None = None,
+) -> UserPlan:
+    key = f"agents:plan:{user_id}:{months}:{goal_amount}:{goal_months}"
+    if cached := cache.get(key):
+        return UserPlan.model_validate_json(cached)
+
+    timer = _Timer()
+    async with DonOreumTools() as t:
+        # 1단계: 데이터 — 서로 독립인 MCP 도구 4개를 동시에
+        profile, saved_goal, summary, leaks = await timer(
+            "데이터 조회 (MCP 4개 병렬)",
+            asyncio.gather(
+                t.get_user_profile(user_id),
+                t.get_savings_goal(user_id),
+                t.get_monthly_spending(user_id, months),
+                t.find_leaks(user_id, months),
+            ),
+        )
+        goal = override_goal(saved_goal, goal_amount, goal_months)
+        numbers = spending.numbers_only(summary, leaks)
+
+        # 2단계: 지출 설명 ∥ 혜택 탐색 ∥ 상품 비교
+        analysis, benefits, comparison = await asyncio.gather(
+            timer("지출 분석", asyncio.to_thread(spending.explain, profile, summary, leaks)),
+            timer("혜택 탐색 (준비 중)", search_benefits(profile)),
+            timer("상품 비교", _compare(t, profile, goal, numbers)),
+        )
+        tool_calls = list(t.calls)
+
+    # 3단계: 플래너
+    plan = await timer(
+        "플래너",
+        asyncio.to_thread(
+            planner.make_plan,
+            PlannerInput(
+                profile=profile,
+                goal=goal,
+                spending=analysis,
+                benefits=benefits,
+                products=comparison,
+            ),
+        ),
+    )
+
+    result = UserPlan(
+        profile=profile,
+        goal=goal,
+        spending=analysis,
+        benefits=benefits,
+        products=comparison,
+        plan=plan,
+        steps=sorted(timer.steps, key=lambda s: s.started_at),
+        tool_calls=tool_calls,
+        total_seconds=timer.elapsed,
+    )
+    # Gemini 가 실패해 템플릿 문장이 섞인 결과는 캐시하지 않는다
+    if (
+        analysis.ai_explained
+        and plan.ai_explained
+        and (comparison.ai_explained or not comparison.candidates)
+    ):
+        cache.set(key, result.model_dump_json(), CACHE_SECONDS)
+    return result
+
+
+async def search_benefits(profile: UserProfile) -> BenefitSearchResult:
+    """혜택 탐색 자리. 청년 정책 RAG 코퍼스가 준비되면 이 단계를 채운다."""
+    return BenefitSearchResult(user_id=profile.user_id, benefits=[])
+
+
+async def _compare(
+    t: DonOreumTools, profile: UserProfile, goal: SavingsGoal, numbers: SpendingAnalysis
+) -> ProductComparison:
+    deposit = products.monthly_deposit(numbers, goal)
+    term = products.saving_term(goal.months)
+    if deposit <= 0:
+        return await asyncio.to_thread(products.compare_products, profile, goal, numbers)
+    offers = await t.search_savings(term, deposit, profile.age, products.SEARCH_LIMIT)
+    structured = await t.get_saving_conditions([o.product_code for o in offers])
+    return await asyncio.to_thread(
+        products.rank, profile, numbers, offers, deposit, term, structured
+    )

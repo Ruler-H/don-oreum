@@ -100,9 +100,14 @@ def rank(
     offers: list[SavingsOffer],
     deposit: int,
     term: int,
+    structured: dict[tuple[str, str], SavingConditions] | None = None,
 ) -> ProductComparison:
-    """우대 조건 판정 → 실제 받을 금리·만기 수령액 계산 → 만기 수령액이 가장 큰 상품 추천."""
-    structured = tools.get_saving_conditions([o.product_code for o in offers])
+    """우대 조건 판정 → 실제 받을 금리·만기 수령액 계산 → 만기 수령액이 가장 큰 상품 추천.
+
+    structured(구조화된 우대 조건)를 주지 않으면 도구로 직접 조회한다.
+    """
+    if structured is None:
+        structured = tools.get_saving_conditions([o.product_code for o in offers])
     eligible = [
         (offer, structured.get((offer.fin_co_no, offer.product_code)))
         for offer in offers

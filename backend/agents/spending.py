@@ -88,20 +88,40 @@ def explain(profile: UserProfile, summary: SpendingSummary, leaks: list[Leak]) -
 
     narrative = _narrate(profile, summary, top, summary_values, leak_values)
     if narrative is None:
-        text = _fallback_summary(summary_values)
-        notes = {
-            i + 1: (leak.reason, DEFAULT_TIPS.get(leak.leak_type, "")) for i, leak in enumerate(top)
-        }
-    else:
-        text = " ".join(render(t, summary_values) for t in (narrative.headline, narrative.closing))
-        notes = {
-            n.rank: (
-                render(n.explanation, leak_values[n.rank - 1]),
-                render(n.tip, leak_values[n.rank - 1]),
-            )
-            for n in narrative.leak_notes
-        }
+        return numbers_only(summary, leaks)
+    text = " ".join(render(t, summary_values) for t in (narrative.headline, narrative.closing))
+    notes = {
+        n.rank: (
+            render(n.explanation, leak_values[n.rank - 1]),
+            render(n.tip, leak_values[n.rank - 1]),
+        )
+        for n in narrative.leak_notes
+    }
+    return _analysis(summary, leaks, notes, text, ai_explained=True)
 
+
+def numbers_only(summary: SpendingSummary, leaks: list[Leak]) -> SpendingAnalysis:
+    """Gemini 없이 숫자와 템플릿 문장만으로 분석 결과를 만든다.
+
+    상품 비교·플래너는 숫자만 쓰므로, 오케스트레이터는 이것을 먼저 만들어
+    다음 단계를 바로 시작하고 설명 문장(explain)은 병렬로 붙인다.
+    """
+    top = leaks[:TOP_LEAKS]
+    notes = {
+        i + 1: (leak.reason, DEFAULT_TIPS.get(leak.leak_type, "")) for i, leak in enumerate(top)
+    }
+    text = _fallback_summary(_summary_values(summary, top))
+    return _analysis(summary, leaks, notes, text, ai_explained=False)
+
+
+def _analysis(
+    summary: SpendingSummary,
+    leaks: list[Leak],
+    notes: dict[int, tuple[str, str]],
+    text: str,
+    *,
+    ai_explained: bool,
+) -> SpendingAnalysis:
     explained = [
         leak.model_copy(update={"reason": notes[i + 1][0], "tip": notes[i + 1][1]})
         if i + 1 in notes
@@ -120,7 +140,7 @@ def explain(profile: UserProfile, summary: SpendingSummary, leaks: list[Leak]) -
         auto_debit_count=summary.auto_debit_count,
         leaks=explained,
         summary=text,
-        ai_explained=narrative is not None,
+        ai_explained=ai_explained,
     )
 
 

@@ -114,10 +114,10 @@ def test_BigQuery_오류는_502(client, mocked):
 
 
 def test_목표_일부만_바꾸면_나머지는_저장된_목표를_쓴다():
-    goal = services._override_goal(GOAL, None, 24)
+    goal = services.override_goal(GOAL, None, 24)
 
     assert (goal.target_amount, goal.months) == (10_000_000, 24)
-    assert services._override_goal(GOAL, None, None) is GOAL
+    assert services.override_goal(GOAL, None, None) is GOAL
 
 
 @pytest.mark.django_db

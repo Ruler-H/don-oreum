@@ -30,6 +30,7 @@ distribution = false
 [tool.pdm.scripts]
 dev = { cmd = "python manage.py runserver", help = "개발 서버 (http://localhost:8000)" }
 asgi = { cmd = "uvicorn config.asgi:application --reload", help = "ASGI 서버 (배포와 같은 방식)" }
+mcp = { cmd = "python -m agents.mcp_server", env = { DJANGO_SETTINGS_MODULE = "config.settings" }, help = "MCP 서버 (stdio)" }
 test = { cmd = "pytest", help = "테스트" }
 lint = { composite = ["ruff check .", "ruff format --check ."], help = "린트·포맷 검사" }
 fmt = { composite = ["ruff check --fix .", "ruff format ."], help = "린트 자동 수정·포맷" }

@@ -450,6 +450,9 @@ class SavingsPlan(Contract):
         default=None, ge=1, description="이 계획으로 목표까지 걸리는 개월"
     )
     summary: str = Field(description="사용자에게 보여줄 3~5문장 요약")
+    ai_explained: bool = Field(
+        default=False, description="행동 문장·요약을 Gemini 가 썼는지 (False 면 템플릿 문장)"
+    )
 
     @model_validator(mode="after")
     def _goal(self) -> Self:

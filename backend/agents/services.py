@@ -46,7 +46,7 @@ def analyze_user(
         profile, saved_goal = profile_f.result(), goal_f.result()
         summary, leaks = summary_f.result(), leaks_f.result()
 
-    goal = _override_goal(saved_goal, goal_amount, goal_months)
+    goal = override_goal(saved_goal, goal_amount, goal_months)
     analysis = spending.explain(profile, summary, leaks)
     comparison = products.compare_products(profile, goal, analysis)
 
@@ -57,7 +57,7 @@ def analyze_user(
     return result
 
 
-def _override_goal(goal: SavingsGoal, target_amount: int | None, months: int | None) -> SavingsGoal:
+def override_goal(goal: SavingsGoal, target_amount: int | None, months: int | None) -> SavingsGoal:
     if target_amount is None and months is None:
         return goal
     target = target_amount or goal.target_amount
