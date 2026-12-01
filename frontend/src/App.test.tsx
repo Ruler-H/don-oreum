@@ -1,6 +1,6 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { App } from './App';
 import { ApiError } from './api/client';
 import * as planApi from './api/plan';
@@ -575,8 +575,12 @@ describe('App', () => {
   });
 
   it('페르소나를 고르면 진행 영역으로, 결과가 오면 요약으로 스크롤하고 카드는 칩으로 접는다', async () => {
+    // jsdom 에는 scrollIntoView 가 없어 직접 넣고, 끝나면 지운다
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
+    onTestFinished(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
     let respond: (plan: UserPlan) => void = () => {};
     vi.spyOn(planApi, 'streamPlan').mockImplementation(
       () => new Promise((resolve) => (respond = resolve)),
@@ -586,7 +590,8 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
-    expect(scroll).toHaveBeenCalledTimes(1);
+    // 스크롤은 화면이 바뀐 뒤 effect 에서 부르므로, DOM 보다 조금 늦을 수 있어 기다린다
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
     expect(
       screen.queryByRole('heading', { name: '누구의 한 달을 볼까요' }),
     ).not.toBeInTheDocument();
@@ -595,9 +600,9 @@ describe('App', () => {
       'aria-pressed',
       'true',
     );
-    respond(PLAN);
+    act(() => respond(PLAN));
     await screen.findByRole('heading', { name: /은별님/ });
-    expect(scroll).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(2));
   });
 
   it('결과 맨 위에 지금 속도와 계획대로 했을 때 목표까지 개월을 한 줄로 보여 준다', async () => {
