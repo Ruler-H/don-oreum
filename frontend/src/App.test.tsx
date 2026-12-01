@@ -77,6 +77,43 @@ describe('App', () => {
     expect(within(benefits).getByText('청년 전월세 대출보증')).toBeInTheDocument();
   });
 
+  it('새는 돈은 화면용 이름으로, 구독·항공권은 TOP 3 밖이어도 따로 보여 준다', async () => {
+    const [base] = PLAN.spending.leaks;
+    const leak = (title: string, type: typeof base.leak_type, reducible: number): typeof base => ({
+      ...base,
+      leak_type: type,
+      title,
+      subcategory: null,
+      monthly_amount: reducible * 2,
+      reducible_amount: reducible,
+    });
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      spending: {
+        ...PLAN.spending,
+        leaks: [
+          leak('심야 배달', 'delivery', 167_000),
+          leak('심야 온라인 쇼핑', 'late_night', 83_000),
+          leak('잦은 편의점 소액 결제', 'small_frequent', 21_000),
+          leak('구독 4개', 'subscription', 14_900),
+          leak('육지 왕복 항공권', 'transport', 14_000),
+          leak('잦은 카페 소액 결제', 'small_frequent', 13_000),
+        ],
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /하늘/ }));
+
+    const patterns = await screen.findByRole('list', { name: '눈여겨볼 지출' });
+    expect(
+      within(patterns)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([expect.stringContaining('구독 4개'), expect.stringContaining('육지 왕복 항공권')]);
+    expect(screen.getByText('심야 온라인 쇼핑')).toBeInTheDocument();
+    expect(screen.queryByText('잦은 카페 소액 결제')).not.toBeInTheDocument();
+  });
+
   it('대출·보증은 받을 수 있어요와 나눠 심사가 있다고 알린다', async () => {
     const [first] = PLAN.benefits.benefits;
     const item = (

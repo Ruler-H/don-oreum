@@ -1,10 +1,14 @@
-import type { CategorySpending, LocalCurrencySaving, SpendingAnalysis } from '../api/types';
+import type { CategorySpending, Leak, LocalCurrencySaving, SpendingAnalysis } from '../api/types';
 import { formatCount, formatShare, formatWon } from '../lib/format';
 
 type Props = { spending: SpendingAnalysis };
 
+// 금액이 작아 TOP 3 밖이어도 따로 보여 주는 패턴 (구독 정리, 제주-육지 항공권)
+const PATTERN_TYPES: Leak['leak_type'][] = ['subscription', 'transport'];
+
 export function SpendingSection({ spending }: Props) {
   const top = spending.leaks.slice(0, 3);
+  const patterns = spending.leaks.slice(3).filter((l) => PATTERN_TYPES.includes(l.leak_type));
   return (
     <section id="spending" className="section" aria-labelledby="spending-title">
       <h2 id="spending-title" className="section-title">
@@ -30,29 +34,47 @@ export function SpendingSection({ spending }: Props) {
       <h3 className="subsection-title">새는 돈 TOP {top.length}</h3>
       <ol className="leaks">
         {top.map((leak) => (
-          <li
-            key={`${leak.leak_type}-${leak.subcategory ?? leak.category}`}
-            className="leaks__item"
-          >
-            <p className="leaks__head">
-              <span>
-                {leak.subcategory ?? leak.category}{' '}
-                <span className="muted num">월 {formatCount(leak.monthly_count)}</span>
-              </span>
-              <span className="num">{formatWon(leak.monthly_amount)}</span>
-            </p>
-            <p>{leak.reason}</p>
-            {leak.tip && <p className="leaks__tip">{leak.tip}</p>}
-            <p className="leaks__saving num">줄이면 매달 {formatWon(leak.reducible_amount)}</p>
-          </li>
+          <LeakItem key={leakKey(leak)} leak={leak} />
         ))}
       </ol>
+
+      {patterns.length > 0 && (
+        <>
+          <h3 className="subsection-title">금액은 작아도 눈여겨볼 지출</h3>
+          <ul className="leaks" aria-label="눈여겨볼 지출">
+            {patterns.map((leak) => (
+              <LeakItem key={leakKey(leak)} leak={leak} />
+            ))}
+          </ul>
+        </>
+      )}
 
       {spending.local_currency && <LocalCurrency saving={spending.local_currency} />}
 
       <h3 className="subsection-title">카테고리별 월평균</h3>
       <CategoryBars categories={spending.category_breakdown} />
     </section>
+  );
+}
+
+function leakKey(leak: Leak): string {
+  return `${leak.leak_type}-${leak.title || leak.subcategory || leak.category}`;
+}
+
+function LeakItem({ leak }: { leak: Leak }) {
+  return (
+    <li className="leaks__item">
+      <p className="leaks__head">
+        <span>
+          {leak.title || leak.subcategory || leak.category}{' '}
+          <span className="muted num">월 {formatCount(leak.monthly_count)}</span>
+        </span>
+        <span className="num">{formatWon(leak.monthly_amount)}</span>
+      </p>
+      <p>{leak.reason}</p>
+      {leak.tip && <p className="leaks__tip">{leak.tip}</p>}
+      <p className="leaks__saving num">줄이면 매달 {formatWon(leak.reducible_amount)}</p>
+    </li>
   );
 }
 

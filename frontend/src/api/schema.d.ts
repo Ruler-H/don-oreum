@@ -340,6 +340,12 @@ export interface components {
     Leak: {
       leak_type: components['schemas']['LeakType'];
       /**
+       * Title
+       * @description 화면에 보일 이름 (예: 심야 배달, 심야 온라인 쇼핑, 구독 4개)
+       * @default
+       */
+      title: string;
+      /**
        * Category
        * @description 거래 카테고리 (식비, 구독, 쇼핑 …)
        */
