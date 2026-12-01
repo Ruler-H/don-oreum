@@ -106,6 +106,7 @@ gcloud builds submit --region=asia-northeast3 --config=cloudbuild.yaml --substit
 
 - 배포 단계가 `DJANGO_SECRET_KEY`(Secret Manager)와 `DJANGO_ALLOWED_HOSTS`·`DJANGO_CSRF_TRUSTED_ORIGINS`(URL 하나)를 매번 설정한다. 그 밖의 환경변수·서비스 계정은 이전 리비전 값을 이어받는다.
 - `.gcloudignore`가 `node_modules`·`.venv`·`.env`·자격증명을 업로드에서 제외한다.
+- **시연 당일**: `bash infra/demo-day.sh up` (최소 인스턴스 1 + 데우기) → 끝나면 `bash infra/demo-day.sh down`. 최소 0이면 오래 쉰 뒤 첫 요청이 콜드 스타트로 수 초 더 걸린다.
 - 현재 Django DB는 컨테이너 안 SQLite라 재시작하면 사라진다. 사용자·세션 데이터가 필요해지면 Cloud SQL을 붙인다.
 
 ### 검사
