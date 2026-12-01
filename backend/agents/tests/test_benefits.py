@@ -144,3 +144,18 @@ def test_신청_URL_이_이상하면_비운다(url, expected):
         [b] = benefits.judge(INPUT, [doc("p1", "a", url=url)]).benefits
 
     assert (str(b.apply_url) if b.apply_url else None) == expected
+
+
+def test_가구원_수를_알면_기준_중위소득과_소득_비율을_판정에_넘긴다():
+    from agents.benefits import _income_facts
+    from agents.tests.test_spending import PROFILE
+
+    p = PROFILE.model_copy(update={"household_size": 1, "monthly_net_income": 2_300_000})
+
+    facts = _income_facts(p)
+
+    assert facts["가구 기준 중위소득(2026)"] == "1인 가구 월 256만 4,238원"
+    assert facts["월 소득 ÷ 기준 중위소득"].startswith("약 90%")
+    assert _income_facts(PROFILE.model_copy(update={"household_size": None})) == {
+        "소득 분위": "정보 없음"
+    }

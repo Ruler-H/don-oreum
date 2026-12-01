@@ -15,7 +15,7 @@ import google.auth
 import pytest
 from django.conf import settings
 
-from agents import guardrail, orchestrator, products
+from agents import conditions, guardrail, orchestrator, products, tools
 from agents.calculator import after_tax, savings_interest
 from agents.narration import won
 from agents.orchestrator import UserPlan
@@ -27,6 +27,7 @@ from savings.services import list_savings_by_term
 pytestmark = pytest.mark.live
 PERSONAS = ("u001", "u002", "u003")
 JOIN_MEMBERS: dict[str, dict[str, str | None]] = {}
+UTILITY_JUDGED: list = []  # E4 용: 은별 조건에 맞는 상품 전체의 공과금 자동이체 우대 판정
 
 
 @pytest.fixture(scope="module")
@@ -41,6 +42,18 @@ def results() -> dict[str, UserPlan]:
         for uid, plan in plans.items():
             rows = list_savings_by_term(plan.products.term_months)
             JOIN_MEMBERS[uid] = {r["product_code"]: r.get("join_member") for r in rows}
+        # E4 용: 비교 목록(은행마다 한 상품)에 그 조건이 없을 수 있어 조건에 맞는 상품 전체에서 판정
+        r = plans["u002"]
+        offers = tools.search_savings(
+            r.products.term_months, r.products.monthly_deposit, age=r.profile.age, limit=50
+        )
+        structured = tools.get_saving_conditions([o.product_code for o in offers])
+        UTILITY_JUDGED[:] = [
+            p
+            for saving in structured.values()
+            for p in conditions.evaluate(saving, r.profile, r.spending)
+            if p.condition_type == "utility_auto_debit"
+        ]
         return plans
     finally:
         settings.GCP_PROJECT_ID = original
@@ -124,14 +137,8 @@ def test_E4_자동이체_4건이면_공과금_자동이체_우대를_충족한�
     r = results["u002"]
     assert r.spending.auto_debit_count == 4
 
-    judged = [
-        p
-        for c in r.products.candidates
-        for p in c.preferential_conditions
-        if p.condition_type == "utility_auto_debit"
-    ]
-    assert judged, "공과금 자동이체 조건이 있는 후보가 없다"
-    assert all(p.achievable is True for p in judged)
+    assert UTILITY_JUDGED, "공과금 자동이체 조건이 있는 상품이 없다"
+    assert all(p.achievable is True for p in UTILITY_JUDGED)
 
 
 def test_E5_청년_주거_자산형성_혜택이_나온다(results):

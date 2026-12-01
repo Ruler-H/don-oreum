@@ -383,6 +383,14 @@ def search_savings(
     return filter_savings(list_savings_by_term(months), monthly_amount, age, limit)
 
 
+def clean_bank_name(name: str) -> str:
+    """공시 법인명에서 '주식회사'·'(주)'를 뺀다.
+
+    '주식회사 케이뱅크' → '케이뱅크', '농협은행주식회사' → '농협은행'
+    """
+    return re.sub(r"\s*(주식회사|\(주\))\s*", " ", name).strip()
+
+
 def filter_savings(
     rows: list[Mapping[str, Any]], monthly_amount: int, age: int | None, limit: int
 ) -> list[SavingsOffer]:
@@ -399,7 +407,7 @@ def filter_savings(
             SavingsOffer(
                 fin_co_no=r["fin_co_no"],
                 product_code=r["product_code"],
-                bank_name=r["bank_name"],
+                bank_name=clean_bank_name(r["bank_name"]),
                 product_name=" ".join(r["product_name"].split()),
                 save_term_months=term,
                 reserve_type=r["reserve_type"],
@@ -410,6 +418,7 @@ def filter_savings(
                 max_monthly_limit=r["max_limit"],
                 join_member=r.get("join_member"),
                 special_condition=r.get("special_condition"),
+                join_way=r.get("join_way"),
                 after_tax_interest_at_base=after_tax(
                     savings_interest(monthly_amount, term, r["base_rate"], rate_type)
                 ),

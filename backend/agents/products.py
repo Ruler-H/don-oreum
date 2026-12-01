@@ -34,7 +34,11 @@ logger = logging.getLogger(__name__)
 
 SAVING_TERMS = (1, 3, 6, 12, 24, 36)  # 금감원 적금 옵션의 저축 기간
 MAX_CANDIDATES = 5
-SEARCH_LIMIT = 20  # 구조화된 월 한도로 한 번 더 거르기 전 후보 수
+SEARCH_LIMIT = 50  # 기간별 상품 전부를 본다 (MCP 도구 상한 50, 기간별 상품은 그보다 적다)
+JEJU_BANK = "제주은행"
+REGIONAL_BANKS = {"경남은행", "부산은행", "광주은행", "전북은행", "아이엠뱅크", "대구은행"}
+INTERNET_BANKS = {"케이뱅크", "카카오뱅크", "토스뱅크"}
+ONLINE_WAYS = ("인터넷", "스마트폰")
 DEPOSIT_UNIT = 10_000
 MAX_ATTEMPTS = 2
 PITCH_REQUIRED = {"deposit", "term", "maturity", "expected_rate"}
@@ -127,7 +131,8 @@ def rank(
         (offer, structured.get((offer.fin_co_no, offer.product_code)))
         for offer in offers
         if _fits_limits(deposit, structured.get((offer.fin_co_no, offer.product_code)))
-    ][:MAX_CANDIDATES]
+    ]
+    eligible = _pick(eligible, profile, spending)
     if not eligible:
         return ProductComparison(
             monthly_deposit=deposit,
@@ -197,7 +202,46 @@ def _candidate(
         expected_after_tax_interest=interest,
         expected_maturity_amount=offer.monthly_deposit * offer.save_term_months + interest,
         preferential_conditions=judged,
+        join_way=offer.join_way,
+        online_signup=any(w in offer.join_way for w in ONLINE_WAYS) if offer.join_way else None,
+        bank_kind=_bank_kind(offer.bank_name),
     )
+
+
+def _bank_kind(bank: str) -> str:
+    if bank == JEJU_BANK:
+        return "jeju"
+    if bank in REGIONAL_BANKS:
+        return "regional"
+    if bank in INTERNET_BANKS:
+        return "internet"
+    return "national"
+
+
+def _pick(eligible, profile: UserProfile, spending: SpendingAnalysis):
+    """비교 목록 고르기: 은행마다 만기 수령액이 가장 큰 상품 하나, 큰 순으로 최대 5개.
+
+    - 같은 은행 상품이 여러 개 나오지 않게 한다 (지방은행 상품이 목록을 채우던 문제)
+    - 제주은행 상품이 있으면 5개 안에 들지 못해도 넣고 맨 앞에 둔다 (제주 연계).
+      추천(만기 수령액 최대)은 그대로 계산값으로 정한다.
+    """
+    scored = [(o, s, _candidate(o, s, profile, spending)) for o, s in eligible]
+    best_by_bank: dict[str, tuple] = {}
+    for item in scored:
+        bank = item[2].bank_name
+        if bank not in best_by_bank or _key(item[2]) > _key(best_by_bank[bank][2]):
+            best_by_bank[bank] = item
+    ranked = sorted(best_by_bank.values(), key=lambda it: _key(it[2]), reverse=True)
+    chosen = ranked[:MAX_CANDIDATES]
+    jeju = best_by_bank.get(JEJU_BANK)
+    if jeju and jeju not in chosen:
+        chosen = [*chosen[: MAX_CANDIDATES - 1], jeju]
+    chosen.sort(key=lambda it: (it[2].bank_kind != "jeju", -_key(it[2])[0], -_key(it[2])[1]))
+    return [(o, s) for o, s, _ in chosen]
+
+
+def _key(c: ProductCandidate) -> tuple[int, float]:
+    return (c.expected_maturity_amount, c.base_rate)
 
 
 def _pitch(profile: UserProfile, c: ProductCandidate, *, has_conditions: bool) -> str | None:

@@ -171,7 +171,7 @@ def test_데이터_수집_후_지출_분석과_상품_비교를_병렬로_돌리
     assert sorted(result.tool_calls[5:]) == sorted(
         ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
     )
-    mocked["search_savings"].assert_called_once_with(12, 600_000, age=26, limit=20)
+    mocked["search_savings"].assert_called_once_with(12, 600_000, age=26, limit=50)
     assert [b.name for b in result.benefits.benefits] == ["청년월세 지원"]
     assert mocked["search_policies"].call_count == 3  # 프로필·목표·자산형성 쿼리
     assert result.products.recommended_product_code == "A"

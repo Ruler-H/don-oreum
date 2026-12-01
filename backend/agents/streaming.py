@@ -43,7 +43,11 @@ def sse(event: str, data: Any) -> str:
 Make = Callable[[Callable[[dict], None], Callable[[dict], None]], Awaitable[Any]]
 
 
-def plan_maker(user_id: str, **options: Any) -> Make:
+def plan_maker(user_id: str, *, demo: bool = False, **options: Any) -> Make:
+    if demo:
+        return lambda on_event, on_tool: resilience.replay_demo(
+            user_id, on_event=on_event, on_tool=on_tool
+        )
     return lambda on_event, on_tool: resilience.serve_plan(
         user_id, on_event=on_event, on_tool=on_tool, **options
     )
@@ -54,7 +58,7 @@ async def _produce(emit: Callable[[str | None], None], make: Make) -> None:
     try:
         result = await make(lambda e: emit(sse("step", e)), lambda e: emit(sse("tool", e)))
         emit(sse("result", result.model_dump(mode="json")))
-    except ToolNotFound:
+    except (ToolNotFound, LookupError):
         emit(sse("error", {"status": 404, "message": "사용자를 찾을 수 없습니다."}))
     except (ToolCallError, GoogleAPIError):
         logger.exception("실행 계획 스트림 실패")

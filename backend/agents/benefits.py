@@ -130,6 +130,42 @@ def _age_ok(doc: PolicyDoc, age: int) -> bool:
     return low <= age <= high
 
 
+# 2026년 기준 중위소득 (원/월, 보건복지부 고시 2025-07-31, 정책브리핑
+# https://www.korea.kr/briefing/policyBriefingView.do?newsId=148953762 ). 해가 바뀌면 고친다
+MEDIAN_INCOME_2026 = {
+    1: 2_564_238,
+    2: 4_199_292,
+    3: 5_359_036,
+    4: 6_494_738,
+    5: 7_556_719,
+    6: 8_555_952,
+}
+
+
+def _income_facts(profile: UserProfile) -> dict[str, str]:
+    """가구원 수를 알면 기준 중위소득과 월 소득 비율(코드 계산)을 준다. 모르면 '정보 없음'."""
+    size = profile.household_size
+    if not size or size not in MEDIAN_INCOME_2026:
+        return {"소득 분위": "정보 없음"}
+    median = MEDIAN_INCOME_2026[size]
+    ratio = round(profile.monthly_net_income / median * 100)
+    return {
+        "가구 기준 중위소득(2026)": f"{size}인 가구 월 {won(median)}",
+        "월 소득 ÷ 기준 중위소득": (
+            f"약 {ratio}% (본인 실수령액 기준 추정. 기준과 10%p 안으로 가까우면 확인 필요로 판정)"
+        ),
+    }
+
+
+def _homeless(housing: str) -> str:
+    """주거 형태로 본 무주택 여부 (본가는 부모 소유일 수 있어 단정하지 않는다)."""
+    if any(word in housing for word in ("월세", "전세", "임대", "행복주택")):
+        return "본인 명의 주택 없음 (세입자)"
+    if housing == "자가":
+        return "주택 있음 (자가)"
+    return "정보 없음"
+
+
 def _judge_with_gemini(profile: UserProfile, docs: list[PolicyDoc]) -> dict[str, PolicyJudgement]:
     facts = {
         "사용자": {
@@ -139,10 +175,12 @@ def _judge_with_gemini(profile: UserProfile, docs: list[PolicyDoc]) -> dict[str,
             "고용형태": profile.employment_type,
             "월 실수령액": won(profile.monthly_net_income),
             "주거": profile.housing_type,
-            "월세": won(profile.monthly_rent),
+            "월세": won(profile.monthly_rent) if profile.monthly_rent else "정보 없음",
             "자가용": profile.has_car,
-            "혼인·자녀": "정보 없음",
-            "소득 분위·무주택 여부": "정보 없음",
+            "혼인": profile.marital_status or "정보 없음",
+            "가구원 수": f"{profile.household_size}명" if profile.household_size else "정보 없음",
+            "무주택 여부": _homeless(profile.housing_type),
+            **_income_facts(profile),
         },
         "정책": [
             {

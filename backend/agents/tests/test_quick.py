@@ -44,7 +44,7 @@ def test_월_납입액은_목표를_기간으로_나누되_소득의_절반까�
 
     assert result.monthly_deposit == 500_000  # 600만 원 ÷ 12개월
     assert capped.monthly_deposit == 300_000  # 소득 60만 원의 절반
-    mocked["search_savings"].assert_any_call(12, 300_000, age=27, limit=20)
+    mocked["search_savings"].assert_any_call(12, 300_000, age=27, limit=50)
 
 
 def test_거래_내역이_없으면_카드_실적_우대는_확인_필요(mocked):  # noqa: F811
@@ -115,3 +115,20 @@ def test_SSE_quick_plan(client, mocked):  # noqa: F811
     assert events[-1][0] == "result"
     assert events[-1][1]["monthly_deposit"] == 500_000
     assert {kind for kind, _ in events[:-1]} == {"step", "tool"}
+
+
+def test_주거_혼인_가구원_수가_혜택_판정_입력에_들어간다(mocked):  # noqa: F811
+    from unittest.mock import patch
+
+    from agents import benefits
+    from agents.tests.test_orchestrator import JUDGED
+
+    req = REQ.model_copy(update={"housing": "전세", "marital_status": "기혼", "household_size": 3})
+    with patch.object(benefits, "generate_json", return_value=JUDGED) as llm:
+        result = asyncio.run(quick.run_quick(req, use_cache=False))
+
+    prompt = llm.call_args.args[0]
+    assert '"혼인": "기혼"' in prompt
+    assert '"가구원 수": "3명"' in prompt
+    assert "세입자" in prompt
+    assert (result.profile.housing_type, result.profile.household_size) == ("전세", 3)

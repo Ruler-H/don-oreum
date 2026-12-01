@@ -140,8 +140,12 @@ class UserPlan(Contract):
     degraded: list[Agent] = Field(
         default_factory=list, description="대체 결과를 쓴 에이전트 (실패·시간 초과)"
     )
-    source: Literal["live", "cache", "snapshot"] = Field(
-        "live", description="live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 시연용 저장본"
+    source: Literal["live", "cache", "snapshot", "demo"] = Field(
+        "live",
+        description=(
+            "live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 실패·지연 때 대신 보낸 저장본, "
+            "demo: 데모 모드 (저장본을 진행 과정과 함께 다시 재생)"
+        ),
     )
 
 

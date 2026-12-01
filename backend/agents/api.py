@@ -44,6 +44,10 @@ def user_analysis(request, user_id: str, filters: Query[AnalysisQuery]):
         raise HttpError(502, "분석 데이터를 불러오지 못했습니다.") from exc
 
 
+class PlanStreamQuery(AnalysisQuery):
+    demo: bool = Field(False, description="데모 모드: 저장한 결과를 진행 과정과 함께 재생")
+
+
 class PlanRequest(AnalysisQuery):
     """실행 계획 요청 본문 (생략하면 기본값과 사용자 저축 목표)."""
 
@@ -114,14 +118,17 @@ def user_plan_snapshot(request, user_id: str):
         }
     },
 )
-def user_plan_stream(request, user_id: str, filters: Query[AnalysisQuery]):
-    """이번 달 실행 계획을 만들며 에이전트 진행 상황을 SSE 로 보낸다 (결과는 POST /plan 과 같다)."""
+def user_plan_stream(request, user_id: str, filters: Query[PlanStreamQuery]):
+    """이번 달 실행 계획을 만들며 에이전트 진행 상황을 SSE 로 보낸다 (결과는 POST /plan 과 같다).
+
+    demo=true 면 시연용 저장 결과를 같은 진행 과정으로 다시 재생한다 (Gemini·BigQuery 호출 없음).
+    """
     options = {
         "months": filters.months,
         "goal_amount": filters.goal_amount,
         "goal_months": filters.goal_months,
     }
-    return streaming.response(request, streaming.plan_maker(user_id, **options))
+    return streaming.response(request, streaming.plan_maker(user_id, demo=filters.demo, **options))
 
 
 # ---------------------------------------------------------------------------

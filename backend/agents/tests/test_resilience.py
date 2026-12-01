@@ -257,3 +257,50 @@ def test_가드레일_Gemini_검사를_못_한_결과도_스냅샷으로_쓰지_
 
     assert plan.guardrail.verdict == "pass"
     assert "가드레일 Gemini 검사 못 함" in resilience.snapshot_problems(plan)
+
+
+# ---------------------------------------------------------------------------
+# 데모 모드
+# ---------------------------------------------------------------------------
+
+
+def test_데모_모드는_저장_결과를_진행_이벤트와_함께_줄인_시간으로_재생한다(snapshots, mocked):  # noqa: F811
+    for m in mocked.values():
+        m.reset_mock()
+    steps, tools = [], []
+
+    import time as _time
+
+    began = _time.perf_counter()
+    result = asyncio.run(
+        resilience.replay_demo("u001", on_event=steps.append, on_tool=tools.append, seconds=0.3)
+    )
+    elapsed = _time.perf_counter() - began
+
+    assert result.source == "demo"
+    assert elapsed < 1.5
+    assert (steps[0]["status"], steps[0]["agent"]) == ("start", "data")
+    assert {e["agent"] for e in steps} >= {"data", "spending", "benefits", "products", "planner"}
+    done_tools = sorted(e["tool"] for e in tools if e["status"] == "done")
+    assert done_tools == sorted(result.tool_calls)
+    for m in mocked.values():
+        m.assert_not_called()  # Gemini·BigQuery 를 부르지 않는다
+
+
+def test_데모_모드에_저장_결과가_없으면_404_이벤트(client, settings, tmp_path, mocked):  # noqa: F811
+    settings.DEMO_SNAPSHOT_DIR = tmp_path
+
+    events = parse_sse(client.get(stream_url(), {"demo": "true"}).streaming_content)
+
+    assert events[-1] == ("error", {"status": 404, "message": "사용자를 찾을 수 없습니다."})
+
+
+def test_SSE_demo_true_는_재생_결과(client, snapshots, mocked):  # noqa: F811
+    from unittest.mock import patch as _patch
+
+    with _patch.object(resilience, "DEMO_SECONDS", 0.2):
+        events = parse_sse(client.get(stream_url(), {"demo": "true"}).streaming_content)
+
+    assert events[-1][0] == "result"
+    assert events[-1][1]["source"] == "demo"
+    assert {kind for kind, _ in events[:-1]} == {"step", "tool"}

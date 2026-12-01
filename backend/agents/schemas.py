@@ -47,6 +47,8 @@ class UserProfile(Contract):
     housing_type: str
     monthly_rent: NonNegWon
     has_car: bool
+    marital_status: str | None = Field(default=None, description="미혼 / 기혼 (모르면 None)")
+    household_size: int | None = Field(default=None, ge=1, le=10, description="가구원 수")
 
 
 class SavingsGoal(Contract):
@@ -337,6 +339,9 @@ class SavingsOffer(Contract):
     max_monthly_limit: NonNegWon | None = None
     join_member: str | None = Field(default=None, description="가입 대상 원문")
     special_condition: str | None = Field(default=None, description="우대 조건 원문 (spcl_cnd)")
+    join_way: str | None = Field(
+        default=None, description="가입 방법 원문 (영업점,인터넷,스마트폰…)"
+    )
     after_tax_interest_at_base: NonNegWon = Field(description="기본 금리만 받을 때 만기 세후 이자")
     after_tax_interest_at_max: NonNegWon = Field(
         description="우대 조건을 모두 채울 때 만기 세후 이자"
@@ -424,6 +429,13 @@ class ProductCandidate(Contract):
     expected_after_tax_interest: NonNegWon = Field(description="만기 세후 이자 (일반과세 15.4%)")
     expected_maturity_amount: NonNegWon
     preferential_conditions: list[PreferentialCondition] = Field(default_factory=list)
+    join_way: str | None = Field(default=None, description="가입 방법 원문")
+    online_signup: bool | None = Field(
+        default=None, description="인터넷·스마트폰으로 가입할 수 있는지 (모르면 None)"
+    )
+    bank_kind: Literal["jeju", "regional", "internet", "national"] = Field(
+        default="national", description="제주 지역은행 / 다른 지방은행 / 인터넷은행 / 시중은행"
+    )
 
     @model_validator(mode="after")
     def _rates(self) -> Self:

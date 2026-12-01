@@ -263,3 +263,52 @@ def test_월_납입액_근거는_저축_여력과_새는_돈_절감을_보여_�
     assert basis.deposit == products.monthly_deposit(spending, goal) == 610_000
     assert basis.limited_by == "capacity"
     assert basis.capacity_label == "저축 여력"
+
+
+def test_은행마다_한_상품만_만기액_큰_순으로_제주은행은_있으면_맨_앞():
+    def bank_offer(code, bank, base, way="인터넷,스마트폰"):
+        return offer(code, base=base, max_rate=base).model_copy(
+            update={"bank_name": bank, "join_way": way}
+        )
+
+    offers = [
+        bank_offer("G1", "경남은행", 4.0),
+        bank_offer("G2", "경남은행", 3.9),
+        bank_offer("G3", "경남은행", 3.8),
+        bank_offer("K", "케이뱅크", 3.7, "스마트폰"),
+        bank_offer("B", "부산은행", 3.6),
+        bank_offer("S", "신한은행", 3.5, "영업점"),
+        bank_offer("W", "우리은행", 3.4),
+        bank_offer("J", "제주은행", 2.0),  # 만기액으로는 6등이지만 넣는다
+    ]
+
+    result, _, _ = run_rank(offers, {}, PITCH)
+
+    codes = [c.product_code for c in result.candidates]
+    assert codes == ["J", "G1", "K", "B", "S"]
+    assert result.recommended_product_code == "G1"  # 추천은 계산값 그대로
+    kinds = {c.product_code: c.bank_kind for c in result.candidates}
+    assert kinds == {
+        "J": "jeju",
+        "G1": "regional",
+        "K": "internet",
+        "B": "regional",
+        "S": "national",
+    }
+    online = {c.product_code: c.online_signup for c in result.candidates}
+    assert online["S"] is False and online["K"] is True
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("주식회사 케이뱅크", "케이뱅크"),
+        ("농협은행주식회사", "농협은행"),
+        ("토스뱅크 주식회사", "토스뱅크"),
+        ("제주은행", "제주은행"),
+    ],
+)
+def test_은행_이름에서_주식회사를_뺀다(raw, clean):
+    from agents.tools import clean_bank_name
+
+    assert clean_bank_name(raw) == clean

@@ -118,3 +118,77 @@ async def serve_plan(
             logger.warning("가드레일 block → 시연용 스냅샷 (%s)", user_id)
             return snapshot
     return plan
+
+
+# ---------------------------------------------------------------------------
+# 데모 모드: 저장한 정상 결과를 진행 과정(단계·MCP 도구 이벤트)과 함께 다시 재생한다
+# ---------------------------------------------------------------------------
+
+DEMO_SECONDS = 8.0  # 원래 실행 시간을 이 길이로 줄여 재생
+
+
+async def replay_demo(
+    user_id: str,
+    *,
+    on_event: OnEvent | None = None,
+    on_tool: OnEvent | None = None,
+    seconds: float | None = None,
+) -> UserPlan:
+    """시연용 스냅샷을 원래 단계 시각 그대로(비율만 줄여) 이벤트로 다시 보내고 결과를 돌려준다.
+
+    Gemini·BigQuery 를 부르지 않아 네트워크·쿼터와 무관하게 같은 화면이 나온다.
+    결과는 source="demo" 로 표시해 화면이 '미리 만든 결과'라고 알린다. 스냅샷이 없으면 LookupError.
+    """
+    snapshot = load_snapshot(user_id)
+    if snapshot is None:
+        raise LookupError(f"데모용 저장 결과가 없습니다: {user_id}")
+    scale = (seconds or DEMO_SECONDS) / max(snapshot.total_seconds, 0.1)
+    timeline: list[tuple[float, str, dict]] = []
+    seen: set[str] = set()
+    for s in snapshot.steps:
+        begin, end = s.started_at * scale, (s.started_at + s.seconds) * scale
+        status = "fallback" if s.fallback else "done"
+        timeline.append((begin, "step", _step(s, "start", begin, None)))
+        timeline.append((end, "step", _step(s, status, end, round(s.seconds, 2))))
+        if s.agent in seen:  # 재작성 단계는 도구를 다시 부르지 않는다
+            continue
+        seen.add(s.agent)
+        tools = [t for t in snapshot.tool_calls if orchestrator.TOOL_AGENT.get(t) == s.agent]
+        timeline += _tool_timeline(s.agent, tools, begin, end, parallel=s.agent == "data")
+
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    for at, kind, event in sorted(timeline, key=lambda e: e[0]):
+        await asyncio.sleep(max(0.0, at - (loop.time() - started)))
+        callback = on_event if kind == "step" else on_tool
+        if callback is not None:
+            callback(event)
+    return snapshot.model_copy(update={"source": "demo"})
+
+
+def _tool_timeline(
+    agent: str, tools: list[str], begin: float, end: float, *, parallel: bool
+) -> list[tuple[float, str, dict]]:
+    """단계 구간 안에 도구 호출을 배치한다. 데이터 조회는 모두 동시에, 나머지는 차례로 겹치게."""
+    events = []
+    for i, tool in enumerate(tools):
+        if parallel:
+            t0, t1 = begin, end
+        else:
+            t0 = begin + (end - begin) * i / (len(tools) + 1)
+            t1 = begin + (end - begin) * (i + 1) / len(tools)
+        events.append((t0, "tool", _tool(agent, tool, "start", t0, None)))
+        events.append((t1, "tool", _tool(agent, tool, "done", t1, round(t1 - t0, 2))))
+    return events
+
+
+def _step(s, status: str, at: float, seconds: float | None) -> dict:
+    return orchestrator.ProgressEvent(
+        status=status, agent=s.agent, step=s.step, at=round(at, 2), seconds=seconds
+    ).model_dump(mode="json")
+
+
+def _tool(agent: str, tool: str, status: str, at: float, seconds: float | None) -> dict:
+    return orchestrator.ToolEvent(
+        status=status, agent=agent, tool=tool, at=round(at, 2), seconds=seconds
+    ).model_dump(mode="json")
