@@ -45,6 +45,15 @@ LATE_NIGHT_HOURS = frozenset({21, 22, 23, 0, 1, 2})  # 밤 9시 ~ 새벽 3시
 LATE_NIGHT_MIN_MONTHLY_COUNT = 2  # 심야 배달·쇼핑이 월 2회 이상이면 후보
 SMALL_AMOUNT = 10_000  # 소액 결제 기준 (원 이하)
 SMALL_MIN_MONTHLY_COUNT = 8  # 소액 결제가 월 8회 이상이면 후보
+# 구독이 이만큼 이상이면 겹치지 않아도 '구독 정리' 패턴으로 본다
+SUBSCRIPTION_MANY = 3
+# 제주-육지 왕복 항공권 (제주에 사는 육지 출신 청년의 고정 지출)
+FLIGHT_SUBCATEGORY = "항공권"
+FLIGHT_MIN_MONTHLY_COUNT = 0.5  # 두 달에 한 번 이상
+FLIGHT_REDUCIBLE_RATIO = 0.1  # 도민 할인·특가 예약으로 아낄 수 있는 몫 (보수적 추정)
+FLIGHT_TIP = "항공사 제주도민 할인(주민등록이 제주일 때)이나 특가 알림으로 미리 예약해 보세요."
+SUBSCRIPTION_TIP = "겹치는 구독은 하나만 남기고, 지난달 거의 안 쓴 구독은 해지해 보세요."
+SMALL_TITLES = {"커피": "카페"}
 SMALL_CATEGORIES = frozenset({"카페", "식비", "생활"})  # 교통(버스비) 등 필수 지출은 제외
 REDUCIBLE_RATIO = {  # 줄일 수 있는 금액 초기 추정 (LLM 이 monthly_amount 안에서 조정)
     LeakType.DELIVERY: 0.5,
@@ -266,9 +275,12 @@ def find_leaks(user_id: str, months: int = DEFAULT_MONTHS) -> list[Leak]:
 
 
 def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
-    """출금 거래(최신순)에서 새는 돈 후보를 찾는다. 한 거래는 한 항목에만 들어간다."""
+    """출금 거래(최신순)에서 새는 돈 후보를 찾는다. 한 거래는 한 항목에만 들어간다.
+
+    구독·육지 항공권은 금액이 작아 TOP 3 밖이어도 화면이 패턴으로 따로 보여 준다.
+    """
     used: set[str] = set()
-    leaks = [*_duplicate_subscriptions(rows, months)]
+    leaks = [*_subscriptions(rows, months), *_mainland_flights(rows, months)]
 
     late_night_rules = (
         (
@@ -290,6 +302,7 @@ def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
                 months,
                 reason="밤 9시~새벽 3시 {label}이 월 평균 {count:.0f}회, {amount}입니다.",
                 label=label,
+                title=_late_night_title(leak_type, txs),
             )
         )
 
@@ -309,50 +322,110 @@ def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
                 months,
                 reason="{label} 1만 원 이하 결제가 월 평균 {count:.0f}회, {amount}입니다.",
                 label=subcategory or category,
+                title=f"잦은 {_small_name(category, subcategory)} 소액 결제",
             )
         )
 
     return sorted(leaks, key=lambda leak: -leak.reducible_amount)
 
 
-def _duplicate_subscriptions(rows: list[Mapping[str, Any]], months: int) -> Iterable[Leak]:
-    """같은 세부 분류(OTT 등) 정기 구독이 2개 이상이면 중복으로 본다.
+def _small_name(category: str, subcategory: str | None) -> str:
+    return SMALL_TITLES.get(subcategory or "", subcategory or category)
 
-    가장 비싼 하나만 남긴다고 보고 나머지를 줄일 수 있는 금액으로 잡는다.
+
+def _late_night_title(leak_type: LeakType, txs: list[Mapping[str, Any]]) -> str:
+    """예: '심야 배달', '심야 온라인 쇼핑' (세부 분류가 하나일 때만 붙인다)."""
+    if leak_type == LeakType.DELIVERY:
+        return "심야 배달"
+    subcategories = {r["subcategory"] for r in txs}
+    sub = subcategories.pop() if len(subcategories) == 1 else None
+    return f"심야 {sub} 쇼핑" if sub else "심야 쇼핑"
+
+
+def _subscriptions(rows: list[Mapping[str, Any]], months: int) -> Iterable[Leak]:
+    """정기 구독 전체를 한 항목으로.
+
+    같은 세부 분류(OTT 등)가 겹치거나 구독이 SUBSCRIPTION_MANY 개 이상일 때.
+
+    줄일 수 있는 금액: 겹치는 분류마다 가장 비싼 하나만 남긴 나머지.
+    겹치는 것이 없으면 가장 싼 구독 하나.
     """
-    groups: dict[str | None, list[Mapping[str, Any]]] = defaultdict(list)
-    for r in rows:
-        if r["category"] == "구독" and r["is_recurring"]:
-            groups[r["subcategory"]].append(r)
-    for subcategory, txs in groups.items():
-        by_merchant: dict[str, int] = defaultdict(int)
-        for r in txs:
-            by_merchant[r["merchant"]] += -r["amount"]
-        if len(by_merchant) < 2:
-            continue
-        monthly_amount = round(sum(by_merchant.values()) / months)
-        keep = round(max(by_merchant.values()) / months)
-        names = ", ".join(sorted(by_merchant, key=lambda m: -by_merchant[m]))
-        yield Leak(
-            leak_type=LeakType.SUBSCRIPTION,
-            category="구독",
-            subcategory=subcategory,
-            monthly_amount=monthly_amount,
-            monthly_count=round(len(txs) / months, 1),
-            reducible_amount=monthly_amount - keep,
-            reason=f"{subcategory or '구독'} 서비스 {len(by_merchant)}개가 겹칩니다 ({names}).",
-            evidence_tx_ids=[r["tx_id"] for r in txs[:MAX_EVIDENCE]],
+    txs = [r for r in rows if r["category"] == "구독" and r["is_recurring"]]
+    by_merchant: dict[str, int] = defaultdict(int)
+    merchant_sub: dict[str, str | None] = {}
+    for r in txs:
+        by_merchant[r["merchant"]] += -r["amount"]
+        merchant_sub[r["merchant"]] = r["subcategory"]
+    groups: dict[str | None, list[str]] = defaultdict(list)
+    for merchant, sub in merchant_sub.items():
+        groups[sub].append(merchant)
+    duplicated = {sub: ms for sub, ms in groups.items() if len(ms) >= 2}
+    if not duplicated and len(by_merchant) < SUBSCRIPTION_MANY:
+        return
+
+    total = round(sum(by_merchant.values()) / months)
+    if duplicated:
+        reducible = sum(
+            round((sum(by_merchant[m] for m in ms) - max(by_merchant[m] for m in ms)) / months)
+            for ms in duplicated.values()
         )
+    else:
+        reducible = round(min(by_merchant.values()) / months)
+    names = ", ".join(sorted(by_merchant, key=lambda m: -by_merchant[m]))
+    overlap = " ".join(
+        f"{sub or '같은 종류'} 서비스 {len(ms)}개가 겹칩니다." for sub, ms in duplicated.items()
+    )
+    yield Leak(
+        leak_type=LeakType.SUBSCRIPTION,
+        title=f"구독 {len(by_merchant)}개",
+        category="구독",
+        subcategory=next(iter(duplicated)) if len(duplicated) == 1 else None,
+        monthly_amount=total,
+        monthly_count=round(len(txs) / months, 1),
+        reducible_amount=min(reducible, total),
+        reason=f"정기 구독 {len(by_merchant)}개({names})에 매달 {won(total)}이 나갑니다. "
+        + overlap,
+        tip=SUBSCRIPTION_TIP,
+        evidence_tx_ids=[r["tx_id"] for r in txs[:MAX_EVIDENCE]],
+    )
+
+
+def _mainland_flights(rows: list[Mapping[str, Any]], months: int) -> Iterable[Leak]:
+    """제주-육지 왕복 항공권 (제주만의 고정 지출). 도민 할인·특가로 일부를 아낄 수 있다고 본다."""
+    txs = [r for r in rows if r["category"] == "교통" and r["subcategory"] == FLIGHT_SUBCATEGORY]
+    count = len(txs) / months
+    if count < FLIGHT_MIN_MONTHLY_COUNT:
+        return
+    amount = round(-sum(r["amount"] for r in txs) / months)
+    yield Leak(
+        leak_type=LeakType.TRANSPORT,
+        title="육지 왕복 항공권",
+        category="교통",
+        subcategory=FLIGHT_SUBCATEGORY,
+        monthly_amount=amount,
+        monthly_count=round(count, 1),
+        reducible_amount=_floor_1000(amount * FLIGHT_REDUCIBLE_RATIO),
+        reason=f"제주-육지 왕복 항공권이 월 평균 {count:.0f}회, {won(amount)}입니다.",
+        tip=FLIGHT_TIP,
+        evidence_tx_ids=[r["tx_id"] for r in txs[:MAX_EVIDENCE]],
+    )
 
 
 def _leak(
-    leak_type: LeakType, txs: list[Mapping[str, Any]], months: int, *, reason: str, label: str
+    leak_type: LeakType,
+    txs: list[Mapping[str, Any]],
+    months: int,
+    *,
+    reason: str,
+    label: str,
+    title: str,
 ) -> Leak:
     amount = round(-sum(r["amount"] for r in txs) / months)
     count = len(txs) / months
     subcategories = {r["subcategory"] for r in txs}
     return Leak(
         leak_type=leak_type,
+        title=title,
         category=txs[0]["category"],
         subcategory=subcategories.pop() if len(subcategories) == 1 else None,
         monthly_amount=amount,

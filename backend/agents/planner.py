@@ -344,7 +344,7 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
     for leak in inp.spending.top_leaks:
         if leak.reducible_amount <= 0:
             continue
-        label = LEAK_LABELS[leak.leak_type]
+        label = leak.title or LEAK_LABELS[leak.leak_type]
         v = {
             "amount": won(leak.monthly_amount),
             "count": times(leak.monthly_count),

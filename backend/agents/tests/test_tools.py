@@ -123,20 +123,75 @@ def leak_types(leaks):
     return {(leak.leak_type, leak.subcategory) for leak in leaks}
 
 
-def test_같은_분류_구독이_겹치면_가장_비싼_하나만_남긴다():
+def test_구독은_전체를_한_항목으로_보고_겹치는_분류는_가장_비싼_하나만_남긴다():
     rows = [
         *monthly(1, "구독", "OTT", 17_000, merchant="넷플릭스", recurring=True),
         *monthly(1, "구독", "OTT", 14_900, merchant="유튜브 프리미엄", recurring=True),
         *monthly(1, "구독", "음악", 10_900, merchant="음원", recurring=True),
+        *monthly(1, "구독", "멤버십", 7_890, merchant="쿠팡 와우", recurring=True),
     ]
 
     [leak] = tools.detect_leaks(rows, months=3)
 
     assert leak.leak_type == LeakType.SUBSCRIPTION
+    assert leak.title == "구독 4개"
     assert leak.subcategory == "OTT"
-    assert leak.monthly_amount == 31_900
-    assert leak.reducible_amount == 14_900
-    assert "넷플릭스, 유튜브 프리미엄" in leak.reason
+    assert leak.monthly_amount == 50_690  # 구독 전체
+    assert leak.reducible_amount == 14_900  # 겹치는 OTT 중 싼 쪽
+    assert "넷플릭스, 유튜브 프리미엄, 음원, 쿠팡 와우" in leak.reason
+    assert "OTT 서비스 2개가 겹칩니다" in leak.reason
+    assert leak.tip
+
+
+def test_겹치지_않아도_구독이_3개_이상이면_가장_싼_하나를_줄일_금액으로():
+    rows = [
+        *monthly(1, "구독", "OTT", 17_000, merchant="넷플릭스", recurring=True),
+        *monthly(1, "구독", "음악", 10_900, merchant="음원", recurring=True),
+        *monthly(1, "구독", "멤버십", 7_890, merchant="쿠팡 와우", recurring=True),
+    ]
+
+    [leak] = tools.detect_leaks(rows, months=3)
+
+    assert (leak.title, leak.reducible_amount, leak.subcategory) == ("구독 3개", 7_890, None)
+
+
+def test_구독이_둘이고_겹치지_않으면_후보가_아니다():
+    rows = [
+        *monthly(1, "구독", "OTT", 17_000, merchant="넷플릭스", recurring=True),
+        *monthly(1, "구독", "음악", 10_900, merchant="음원", recurring=True),
+    ]
+
+    assert tools.detect_leaks(rows, months=3) == []
+
+
+def test_육지_왕복_항공권은_제주만의_패턴으로_잡는다():
+    rows = monthly(1, "교통", "항공권", 141_200, merchant="항공권 제주-김포 왕복")
+
+    [leak] = tools.detect_leaks(rows, months=3)
+
+    assert leak.leak_type == LeakType.TRANSPORT
+    assert leak.title == "육지 왕복 항공권"
+    assert leak.monthly_amount == 141_200
+    assert leak.reducible_amount == 14_000  # 10% 를 천 원 단위로 내림
+    assert "도민 할인" in leak.tip
+
+
+def test_새는_돈_이름은_화면에_보일_말로():
+    rows = [
+        *monthly(4, "식비", "배달", 20_000, hour=22),
+        *monthly(2, "쇼핑", "온라인", 50_000, hour=23),
+        *monthly(9, "카페", "커피", 5_000),
+        *monthly(9, "식비", "편의점", 3_000),
+    ]
+
+    titles = {leak.title for leak in tools.detect_leaks(rows, months=3)}
+
+    assert titles == {
+        "심야 배달",
+        "심야 온라인 쇼핑",
+        "잦은 카페 소액 결제",
+        "잦은 편의점 소액 결제",
+    }
 
 
 def test_심야_배달과_쇼핑만_잡고_낮_거래는_제외한다():

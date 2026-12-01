@@ -37,12 +37,12 @@ SUMMARY_FIELDS = {
 MAX_ATTEMPTS = 2
 
 LEAK_LABELS = {
-    LeakType.SUBSCRIPTION: "겹치는 구독",
+    LeakType.SUBSCRIPTION: "구독",
     LeakType.DELIVERY: "심야(밤늦게~새벽) 배달",
     LeakType.LATE_NIGHT: "심야(밤늦게~새벽) 쇼핑",
     LeakType.IMPULSE: "충동구매",
     LeakType.SMALL_FREQUENT: "잦은 소액 결제",
-    LeakType.TRANSPORT: "교통비",
+    LeakType.TRANSPORT: "육지 왕복 항공권",
     LeakType.OTHER: "기타",
 }
 DEFAULT_TIPS = {
@@ -50,6 +50,7 @@ DEFAULT_TIPS = {
     LeakType.DELIVERY: "늦은 밤 배달 대신 장보기로 미리 먹을거리를 준비해 보세요.",
     LeakType.LATE_NIGHT: "밤에는 장바구니에만 담고 다음 날 다시 보고 결제해 보세요.",
     LeakType.SMALL_FREQUENT: "주간 용돈을 정해 체크카드에만 넣어 두고 써 보세요.",
+    LeakType.TRANSPORT: "항공사 제주도민 할인이나 특가 알림으로 미리 예약해 보세요.",
 }
 
 SYSTEM = """너는 제주 청년의 지출을 설명하는 머니 코치다.
@@ -202,11 +203,7 @@ def _prompt(
                 "종류": LEAK_LABELS[leak.leak_type],
                 "카테고리": leak.category,
                 "세부": leak.subcategory,
-                **(
-                    {"겹치는 서비스": _subscription_names(leak)}
-                    if _subscription_names(leak)
-                    else {}
-                ),
+                **({"구독 서비스": _subscription_names(leak)} if _subscription_names(leak) else {}),
                 "자리표시자 (이 순위의 explanation·tip 에서만 사용)": {
                     f"{{{k}}}": v for k, v in values.items()
                 },
@@ -246,10 +243,10 @@ def _leak_values(leak: Leak) -> dict[str, str]:
 
 
 def _subscription_names(leak: Leak) -> str | None:
-    """중복 구독 이유 문장의 괄호 안 서비스 이름 (숫자가 섞인 문구는 넘기지 않는다)."""
+    """구독 이유 문장의 괄호 안 서비스 이름 (숫자가 섞인 문구는 넘기지 않는다)."""
     if leak.leak_type != LeakType.SUBSCRIPTION or "(" not in leak.reason:
         return None
-    names = leak.reason[leak.reason.index("(") + 1 : leak.reason.rindex(")")]
+    names = leak.reason[leak.reason.index("(") + 1 : leak.reason.index(")")]
     return None if any(ch.isdigit() for ch in names) else names
 
 

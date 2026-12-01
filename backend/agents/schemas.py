@@ -100,6 +100,9 @@ class Leak(Contract):
     """새는 돈 한 항목."""
 
     leak_type: LeakType
+    title: str = Field(
+        default="", description="화면에 보일 이름 (예: 심야 배달, 심야 온라인 쇼핑, 구독 4개)"
+    )
     category: str = Field(description="거래 카테고리 (식비, 구독, 쇼핑 …)")
     subcategory: str | None = None
     monthly_amount: NonNegWon = Field(description="이 항목의 월 평균 지출")
