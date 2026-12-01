@@ -26,3 +26,13 @@ export function formatCount(count: number): string {
 export function formatShare(share: number): string {
   return `${Math.round(share * 100)}%`;
 }
+
+/** '카카오뱅크' + '카카오뱅크 AI 목표적금' → '카카오뱅크 AI 목표적금' (은행 이름을 두 번 쓰지 않는다) */
+export function productLabel(bank: string, product: string): string {
+  return product.startsWith(bank) ? product : `${bank} ${product}`;
+}
+
+/** 은행 이름 아래 줄에 쓸 상품 이름: 앞의 은행 이름을 뺀다 */
+export function productOnly(bank: string, product: string): string {
+  return product.startsWith(bank) ? product.slice(bank.length).trim() || product : product;
+}

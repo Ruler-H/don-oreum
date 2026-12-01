@@ -693,3 +693,23 @@
 .benefits__note {
   margin-bottom: var(--space-2);
 }
+
+/* 우대 조건 상태 글자 (충족 / 옮기면 충족 / 미충족 / 확인 필요) */
+.conditions__status {
+  margin-left: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.conditions li[data-achievable='switch'] .conditions__status {
+  color: var(--color-bada-600);
+}
+
+.conditions__note {
+  display: block;
+  font-size: var(--text-xs);
+}
+
+.savings__switch-note {
+  margin-top: var(--space-2);
+}

@@ -114,6 +114,54 @@ describe('App', () => {
     expect(screen.queryByText('잦은 카페 소액 결제')).not.toBeInTheDocument();
   });
 
+  it('적금은 은행 이름을 두 번 쓰지 않고, 계좌를 옮겨야 하는 우대 조건과 월 한도를 보여 준다', async () => {
+    const pick = PLAN.products.candidates.find(
+      (c) => c.product_code === PLAN.products.recommended_product_code,
+    )!;
+    const candidate = {
+      ...pick,
+      bank_name: '카카오뱅크',
+      product_name: '카카오뱅크 AI 목표적금',
+      max_monthly_limit: 1_000_000,
+      preferential_conditions: [
+        {
+          condition_type: 'salary_transfer' as const,
+          text: '급여이체',
+          rate_bonus: 0.6,
+          achievable: true,
+          requires_switch: true,
+          note: '월 급여 215만 원 이체 계좌를 이 은행으로 옮기면 충족',
+        },
+        {
+          condition_type: 'marketing_consent' as const,
+          text: '마케팅 동의',
+          rate_bonus: 0.1,
+          achievable: true,
+          requires_switch: false,
+          note: '가입할 때 마케팅 동의만 하면 충족',
+        },
+      ],
+    };
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      products: { ...PLAN.products, candidates: [candidate] },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const savings = await screen.findByRole('region', { name: '3. 적금 시작' });
+    expect(within(savings).getByText('카카오뱅크 AI 목표적금')).toBeInTheDocument();
+    expect(within(savings).queryByText(/카카오뱅크 카카오뱅크/)).not.toBeInTheDocument();
+    expect(within(savings).getByText(/월 한도 100만 원/)).toBeInTheDocument();
+    const salary = within(savings).getByText('급여이체').closest('li')!;
+    expect(salary).toHaveTextContent('옮기면 충족');
+    expect(salary).toHaveTextContent('이체 계좌를 이 은행으로 옮기면 충족');
+    expect(within(savings).getByText('마케팅 동의').closest('li')).toHaveTextContent(/충족$/);
+    expect(
+      within(savings).getByText(/급여 계좌·카드를 이 은행으로 옮기는 조건/),
+    ).toBeInTheDocument();
+  });
+
   it('대출·보증은 받을 수 있어요와 나눠 심사가 있다고 알린다', async () => {
     const [first] = PLAN.benefits.benefits;
     const item = (

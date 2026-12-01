@@ -481,6 +481,12 @@ export interface components {
        */
       achievable: boolean | null;
       /**
+       * Requires Switch
+       * @description 급여 계좌·카드·자동이체를 이 은행으로 옮겨야 충족 (화면: '옮기면 충족')
+       * @default false
+       */
+      requires_switch: boolean;
+      /**
        * Note
        * @default
        */

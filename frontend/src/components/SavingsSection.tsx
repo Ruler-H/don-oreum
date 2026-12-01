@@ -1,7 +1,19 @@
 import type { DepositBasis, ProductCandidate, ProductComparison } from '../api/types';
-import { formatRate, formatWon } from '../lib/format';
+import { formatRate, formatWon, productLabel, productOnly } from '../lib/format';
 
 type Props = { products: ProductComparison; title?: string };
+
+type Condition = NonNullable<ProductCandidate['preferential_conditions']>[number];
+
+/** 우대 조건 상태: 지금 그대로 충족 / 계좌·카드를 옮기면 충족 / 미충족 / 확인 필요 */
+function conditionStatus(c: Condition): { mark: string; label: string; state: string } {
+  if (c.achievable === true && c.requires_switch) {
+    return { mark: '△', label: '옮기면 충족', state: 'switch' };
+  }
+  if (c.achievable === true) return { mark: '○', label: '충족', state: 'true' };
+  if (c.achievable === false) return { mark: '×', label: '미충족', state: 'false' };
+  return { mark: '?', label: '확인 필요', state: 'null' };
+}
 
 export function SavingsSection({ products, title = '3. 적금 시작' }: Props) {
   const recommended = products.candidates.find(
@@ -25,7 +37,7 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
           </p>
           {products.deposit_basis && <DepositBasisNote basis={products.deposit_basis} />}
           <p className="savings__name">
-            {recommended.bank_name} {recommended.product_name}
+            {productLabel(recommended.bank_name, recommended.product_name)}
           </p>
           <p className="savings__maturity num">
             만기 {formatWon(recommended.expected_maturity_amount)}
@@ -33,23 +45,37 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
           <p className="muted num">
             내가 받을 금리 {formatRate(recommended.expected_rate)} (최고{' '}
             {formatRate(recommended.max_rate)})
+            {recommended.max_monthly_limit
+              ? ` · 월 한도 ${formatWon(recommended.max_monthly_limit)}`
+              : ''}
           </p>
           <ul className="conditions">
-            {(recommended.preferential_conditions ?? []).map((c, i) => (
-              <li key={`${c.text}-${i}`} data-achievable={String(c.achievable)}>
-                <span className="conditions__mark" aria-hidden="true">
-                  {c.achievable === true ? '○' : c.achievable === false ? '×' : '?'}
-                </span>
-                <span>
-                  {c.text}
-                  {c.rate_bonus != null && <span className="num"> +{c.rate_bonus}%p</span>}
-                </span>
-                <span className="visually-hidden">
-                  {c.achievable === true ? '충족' : c.achievable === false ? '미충족' : '확인 필요'}
-                </span>
-              </li>
-            ))}
+            {(recommended.preferential_conditions ?? []).map((c, i) => {
+              const status = conditionStatus(c);
+              return (
+                <li key={`${c.text}-${i}`} data-achievable={status.state}>
+                  <span className="conditions__mark" aria-hidden="true">
+                    {status.mark}
+                  </span>
+                  <span>
+                    {c.text}
+                    {c.rate_bonus != null && <span className="num"> +{c.rate_bonus}%p</span>}
+                    <span className="conditions__status">{status.label}</span>
+                    {c.requires_switch && c.note && (
+                      <span className="conditions__note muted">{c.note}</span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
+          {(recommended.preferential_conditions ?? []).some(
+            (c) => c.achievable === true && c.requires_switch,
+          ) && (
+            <p className="muted savings__switch-note">
+              내가 받을 금리에는 급여 계좌·카드를 이 은행으로 옮기는 조건이 들어 있어요.
+            </p>
+          )}
         </div>
       )}
 
@@ -74,7 +100,7 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
                     {c.bank_name}
                     <BankBadge candidate={c} />
                     <br />
-                    <span className="muted">{c.product_name}</span>
+                    <span className="muted">{productOnly(c.bank_name, c.product_name)}</span>
                   </th>
                   <td className="num">{formatRate(c.expected_rate)}</td>
                   <td className="num">{formatWon(c.expected_maturity_amount)}</td>
