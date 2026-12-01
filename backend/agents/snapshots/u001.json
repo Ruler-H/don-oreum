@@ -89,8 +89,8 @@
         "monthly_amount": 335000,
         "monthly_count": 14.0,
         "reducible_amount": 167000,
-        "reason": "밤늦게 이어지는 배달 지출이 많습니다.",
-        "tip": "야식 배달을 절반만 줄이면 매달 16만 7,000원을 아낄 수 있습니다.",
+        "reason": "밤늦게 이어지는 배달 주문으로 33만 5,000원이 나가고 있어요. 총 14회 동안 반복되었어요.",
+        "tip": "야간 배달 앱을 삭제하고 장보기로 대체하면 매달 16만 7,000원을 아낄 수 있어요.",
         "evidence_tx_ids": [
           "u001-0192",
           "u001-0191",
@@ -121,8 +121,8 @@
         "monthly_amount": 167767,
         "monthly_count": 2.0,
         "reducible_amount": 83000,
-        "reason": "밤늦은 시간 온라인 쇼핑 지출이 반복됩니다.",
-        "tip": "장바구니 담기 후 하루 동안 고민하고 결제하면 매달 8만 3,000원을 아낄 수 있습니다.",
+        "reason": "밤늦은 시간 온라인 쇼핑으로 16만 7,767원을 썼어요. 총 2회 동안 결제되었어요.",
+        "tip": "장바구니에 담고 하루 뒤에 다시 생각해보는 습관을 들여서 8만 3,000원을 절약해 보세요.",
         "evidence_tx_ids": [
           "u001-0142",
           "u001-0138",
@@ -139,8 +139,8 @@
         "monthly_amount": 70767,
         "monthly_count": 10.7,
         "reducible_amount": 21000,
-        "reason": "편의점에서의 잦은 소액 결제가 누적되고 있습니다.",
-        "tip": "방문 횟수를 줄이고 장보기 계획을 세우면 매달 2만 1,000원을 아낄 수 있습니다.",
+        "reason": "편의점에서의 잦은 소액 결제로 7만 767원이 지출되었어요. 총 11회 동안 이용했어요.",
+        "tip": "가기 전에 살 목록을 미리 적어두고 방문하면 매달 2만 1,000원을 아낄 수 있어요.",
         "evidence_tx_ids": [
           "u001-0190",
           "u001-0177",
@@ -245,7 +245,7 @@
       ]
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 230만 원 중에서 지출 197만 2,824원을 쓰고 32만 7,176원의 저축 여력이 있습니다. 새는 돈 TOP 삼총사의 지출을 줄이면 매달 27만 1,000원을 아낄 수 있습니다. 조금만 힘내세요!",
+    "summary": "최근 3개월 동안 수입 230만 원 중에서 197만 2,824원을 쓰고 32만 7,176원의 저축 여력이 있어요. 새는 돈을 줄이면 매달 27만 1,000원을 아껴서 저축 여력을 더 키울 수 있어요. 작은 습관부터 가볍게 바꿔봐요.",
     "ai_explained": true
   },
   "benefits": {
@@ -255,56 +255,20 @@
         "benefit_id": "20260923005400113576",
         "name": "청년 전월세 대출보증",
         "provider": "금융위원회",
-        "benefit_type": "housing",
+        "benefit_type": "loan",
         "eligibility": "eligible",
         "estimated_monthly_value": 0,
         "related_categories": [
           "주거"
         ],
         "conditions": [
-          "만 19~34세 무주택 청년",
+          "만 19세~34세 무주택 청년",
           "본인 및 배우자 합산 연소득 7,000만원 이하",
-          "임차보증금 및 월세 기준 충족"
+          "임차보증금 수도권 7억원 이하, 지방 5억원 이하"
         ],
         "unmet_conditions": [],
-        "apply_url": null,
+        "apply_url": "https://www.hf.go.kr/",
         "source": "온통청년 정책 20260923005400113576 (전국)"
-      },
-      {
-        "benefit_id": "20240109005400100005",
-        "name": "청년전용 보증부 월세대출",
-        "provider": "국토교통부 주택기금과",
-        "benefit_type": "housing",
-        "eligibility": "eligible",
-        "estimated_monthly_value": 0,
-        "related_categories": [
-          "주거"
-        ],
-        "conditions": [
-          "임차 전용면적 60㎡ 이하 주택",
-          "보증금 6.5천만원 이하 및 월세 70만원 이하"
-        ],
-        "unmet_conditions": [],
-        "apply_url": "http://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020701.jsp",
-        "source": "온통청년 정책 20240109005400100005 (전국)"
-      },
-      {
-        "benefit_id": "20240109005400100002",
-        "name": "청년전용 저리대출상품 운영",
-        "provider": "국토교통부 주택기금과",
-        "benefit_type": "housing",
-        "eligibility": "eligible",
-        "estimated_monthly_value": 0,
-        "related_categories": [
-          "주거"
-        ],
-        "conditions": [
-          "임차보증금 3억원 이하 및 전용면적 85㎡ 이하 주택",
-          "공공임대주택 미입주자"
-        ],
-        "unmet_conditions": [],
-        "apply_url": "https://enhuf.molit.go.kr/",
-        "source": "온통청년 정책 20240109005400100002 (전국)"
       },
       {
         "benefit_id": "20260421005400212785",
@@ -312,19 +276,42 @@
         "provider": "제주특별자치도청",
         "benefit_type": "asset_matching",
         "eligibility": "needs_check",
-        "estimated_monthly_value": 250000,
+        "estimated_monthly_value": 0,
         "related_categories": [
-          "금융"
+          "other"
         ],
         "conditions": [
-          "만 15~39세 제주 지역 정규직 노동자",
-          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 1인당 평균 임금 미만"
+          "만 15세~39세 정규직 노동자",
+          "제주 지역 거주 및 근무",
+          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 평균 임금 미만"
         ],
         "unmet_conditions": [
-          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 1인당 평균 임금 미만 여부 확인 필요"
+          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 평균 임금 미만 여부"
         ],
         "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
         "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)"
+      },
+      {
+        "benefit_id": "20240109005400100005",
+        "name": "청년전용 보증부 월세대출",
+        "provider": "국토교통부 주택기금과",
+        "benefit_type": "loan",
+        "eligibility": "needs_check",
+        "estimated_monthly_value": 0,
+        "related_categories": [
+          "주거"
+        ],
+        "conditions": [
+          "무주택 청년",
+          "임차 전용면적 60㎡ 이하 주택",
+          "보증금 6.5천만원, 월세금 70만원 이하"
+        ],
+        "unmet_conditions": [
+          "임차 전용면적 60㎡ 이하 주택 여부",
+          "보증금 6.5천만원 이하 여부"
+        ],
+        "apply_url": "http://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020701.jsp",
+        "source": "온통청년 정책 20240109005400100005 (전국)"
       },
       {
         "benefit_id": "20260421005400212786",
@@ -337,56 +324,56 @@
           "주거"
         ],
         "conditions": [
-          "만 15세~39세 이하 노동자",
-          "제주 소재 중소기업 재직",
-          "월급여(주거지원비 제외) 382만원 미만",
-          "기업이 숙소를 임차해 제공하거나 급여에 주거지원비를 포함하여 지급"
+          "만 15세~39세 청년 노동자",
+          "도내 중소기업 재직",
+          "월급여(주거지원비 제외) 382만원 미만"
         ],
         "unmet_conditions": [
-          "소속 기업이 제주 소재 중소기업이며 주거지원비를 지원하는지 여부 확인 필요"
+          "재직 중인 기업이 본 사업에 참여하여 주거지원비를 지원하는지 여부"
         ],
         "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
         "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)"
       },
       {
-        "benefit_id": "20260421005400212780",
-        "name": "청년내일저축계좌사업",
-        "provider": "제주특별자치도 복지가족국 복지정책과",
-        "benefit_type": "asset_matching",
-        "eligibility": "ineligible",
-        "estimated_monthly_value": 300000,
+        "benefit_id": "20240109005400100002",
+        "name": "청년전용 저리대출상품 운영",
+        "provider": "국토교통부 주택기금과",
+        "benefit_type": "loan",
+        "eligibility": "needs_check",
+        "estimated_monthly_value": 0,
         "related_categories": [
-          "금융"
+          "주거"
         ],
         "conditions": [
-          "만 15세~39세 일하는 청년",
-          "기준 중위소득 50% 이하 가구",
-          "근로(사업)소득 월 10만원 이상"
+          "무주택 청년",
+          "임차 전용면적 85㎡ 이하 주택",
+          "임차보증금 3억원 이하"
         ],
         "unmet_conditions": [
-          "가구 기준 중위소득 50% 이하 (현재 약 90%)"
+          "임차 전용면적 85㎡ 이하 주택 여부",
+          "임차보증금 3억원 이하 여부"
         ],
-        "apply_url": "https://www.bokjiro.go.kr/",
-        "source": "온통청년 정책 20260421005400212780 (제주)"
+        "apply_url": "https://enhuf.molit.go.kr/",
+        "source": "온통청년 정책 20240109005400100002 (전국)"
       },
       {
         "benefit_id": "20260319005400112218",
         "name": "(국토부) 26년 청년월세 지원사업",
         "provider": "국토교통부",
-        "benefit_type": "housing",
+        "benefit_type": "cash",
         "eligibility": "ineligible",
         "estimated_monthly_value": 200000,
         "related_categories": [
           "주거"
         ],
         "conditions": [
-          "만 19세~34세 무주택 청년",
+          "만 19세~34세 독립거주 무주택 청년",
           "청년가구 소득 기준 중위소득 60% 이하",
           "원가구 소득 기준 중위소득 100% 이하"
         ],
         "unmet_conditions": [
           "가구 기준 중위소득 60% 이하 (현재 약 90%)",
-          "원가구 소득 기준 중위소득 100% 이하 여부 (부모 소득 정보 없음)"
+          "원가구(부모) 소득 기준 중위소득 100% 이하 여부 (사용자 정보 없음)"
         ],
         "apply_url": "https://bokjiro.go.kr/",
         "source": "온통청년 정책 20260319005400112218 (전국, 사업 종료 2028-12-31)"
@@ -409,6 +396,27 @@
         "source": "온통청년 정책 20260422005400212846 (제주, 사업 종료 2026-12-31)"
       },
       {
+        "benefit_id": "20260421005400212780",
+        "name": "청년내일저축계좌사업",
+        "provider": "제주특별자치도 복지가족국 복지정책과",
+        "benefit_type": "asset_matching",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 0,
+        "related_categories": [
+          "other"
+        ],
+        "conditions": [
+          "만 15세~39세 일하는 청년",
+          "가구 소득 기준 중위소득 50% 이하",
+          "근로(사업)소득 월 10만원 이상"
+        ],
+        "unmet_conditions": [
+          "가구 기준 중위소득 50% 이하 (현재 약 90%)"
+        ],
+        "apply_url": "https://www.bokjiro.go.kr/",
+        "source": "온통청년 정책 20260421005400212780 (제주)"
+      },
+      {
         "benefit_id": "20250618005400111001",
         "name": "청년 자산형성 지원(청년도약계좌)",
         "provider": "금융위원회",
@@ -423,7 +431,7 @@
         "unmet_conditions": [
           "2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)"
         ],
-        "apply_url": null,
+        "apply_url": "https://ylaccount.kinfa.or.kr/main",
         "source": "온통청년 정책 20250618005400111001 (전국)"
       }
     ],
@@ -603,7 +611,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "제주 청년의 새로운 시작을 응원하며, 매월 59만 원씩 12개월 동안 꾸준히 저축하면 목표 달성 우대금리를 더해 연 5%의 금리로 만기 시 724만 2,230원을 안전하게 모을 수 있는 적금입니다. 매달 잊지 않고 납입하기만 해도 우대 조건을 모두 채울 수 있어 사회초년생의 첫 목돈 마련에 안성맞춤입니다.",
+    "recommendation_reason": "제주의 푸른 미래를 그려갈 청년 개발자님을 위해 매월 59만 원씩 12개월 동안 차곡차곡 모아 연 5%의 금리 혜택과 함께 든든한 724만 2,230원을 마련할 수 있는 맞춤형 적금을 추천합니다. 계획대로 매달 꾸준히 납입하고 목표 금액을 달성하기만 해도 우대 금리 조건을 모두 채워 가장 높은 혜택을 챙길 수 있습니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 327176,
@@ -628,52 +636,43 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "다가오는 월급날인 12월 25일에 맞춰 매달 59만 원씩 납입하는 적금에 가입합니다. 우대금리 조건을 충족하기 위해 만기 전월까지 매월 한 번 이상 납입하고, 만기일까지 목표금액 이상으로 잔액을 유지하여 12개월 동안 꾸준히 저축합니다.",
+        "detail": "다가오는 12월 25일 급여일에 맞춰 매달 59만 원씩 납입하는 적금에 가입하여 비상금 모으기를 시작합니다. 우대금리 조건을 채우기 위해 만기 전월까지 매월 자동이체로 빠짐없이 납입하여 만기 시 724만 2,230원이 모일 것으로 예상돼요.",
         "monthly_impact": 590000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false
       },
       {
         "order": 2,
-        "action_type": "apply_benefit",
-        "title": "제주청년 희망사다리 재형저축 사업 자격 확인 및 신청",
-        "detail": "해당 사업의 신청 자격을 확인하고, 자격이 충족되면 매달 25만 원의 혜택을 받을 수 있도록 신청 절차를 진행합니다.",
-        "monthly_impact": 250000,
-        "ref_id": "20260421005400212785",
-        "conditional": true
-      },
-      {
-        "order": 3,
         "action_type": "use_local_currency",
-        "title": "제주 지역화폐로 연매출 10억 원 이하 가맹점 이용하기",
-        "detail": "지역화폐 가맹점에서 결제하여 10% 비율로 포인트를 적립받고, 이를 통해 매달 1만 5,680원 정도를 아껴 가맹점에서 현금처럼 유용하게 사용합니다.",
+        "title": "제주 지역화폐로 포인트 적립하기",
+        "detail": "지역 내 연매출 10억 원 이하 가맹점에서 결제할 때 탐나는전을 사용하여 결제 금액의 10%를 포인트로 적립받아 매달 1만 5,680원을 챙겨 보세요. 적립된 포인트는 가맹점에서 현금처럼 유용하게 사용할 수 있습니다.",
         "monthly_impact": 15680,
         "ref_id": "tamnajeon",
         "conditional": false
       },
       {
-        "order": 4,
+        "order": 3,
         "action_type": "cut_spending",
-        "title": "심야 배달 주문 횟수 줄이기",
-        "detail": "밤늦게 주문하는 야식 배달 횟수를 절반으로 줄여 매달 16만 7,000원의 불필요한 지출을 방지합니다.",
+        "title": "심야 배달 앱 지우기",
+        "detail": "밤늦게 습관적으로 주문하던 야간 배달 앱을 스마트폰에서 삭제하고 미리 장을 봐둔 식재료로 대체하여 매달 16만 7,000원을 아껴 봅니다.",
         "monthly_impact": 167000,
         "ref_id": "delivery",
         "conditional": false
       },
       {
-        "order": 5,
+        "order": 4,
         "action_type": "cut_spending",
-        "title": "심야 쇼핑 전 하루 고민하기",
-        "detail": "늦은 밤 충동적으로 결제하기 전에 장바구니에 먼저 담아두고 하루 동안 고민하는 습관을 들여 매달 8만 3,000원을 절약합니다.",
+        "title": "심야 쇼핑 장바구니 유예하기",
+        "detail": "새벽에 충동적으로 결제하던 쇼핑 아이템들을 장바구니에 담아두고 하루 뒤에 다시 고민하는 습관을 들여 매달 8만 3,000원을 절약합니다.",
         "monthly_impact": 83000,
         "ref_id": "late_night",
         "conditional": false
       },
       {
-        "order": 6,
+        "order": 5,
         "action_type": "cut_spending",
-        "title": "편의점 등 잦은 소액 결제 줄이기",
-        "detail": "매장을 방문하는 횟수를 줄이고 미리 장보기 계획을 세워 소비함으로써 매달 2만 1,000원의 새는 돈을 막습니다.",
+        "title": "마트 방문 전 구매 목록 작성하기",
+        "detail": "잦은 소액 결제를 방지하기 위해 마트에 가기 전 필요한 물건을 미리 메모장에 적어두고 방문하여 매달 2만 1,000원을 저축으로 돌립니다.",
         "monthly_impact": 21000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -684,7 +683,7 @@
     "months_to_goal": 17,
     "current_monthly_saving": 327176,
     "current_pace_months": 31,
-    "summary": "이번 달부터 매달 59만 원씩 저축하면 목표 기간이 끝났을 때 724만 2,230원이 모일 것으로 예상돼요. 목표 금액인 비상금을 마련하기에는 275만 7,770원이 부족하여, 최종 목표를 달성하기까지는 총 17개월이 걸려요. 지출을 줄여 매달 아끼는 돈과 혜택을 활용해 저축액을 더 늘려보세요.",
+    "summary": "이번 달부터 매달 59만 원씩 꾸준히 저축하면 목표 기간 끝에 724만 2,230원이 모일 것으로 예상돼요. 다만 목표하신 1,000만 원을 달성하기에는 275만 7,770원이 부족하여, 목표를 완전히 이루기까지는 총 17개월이 걸려요. 새는 돈을 줄여 아끼는 월 27만 1,000원을 저축으로 더 보태어 기간을 단축해 보세요.",
     "ai_explained": true
   },
   "guardrail": {
@@ -704,43 +703,43 @@
     {
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
-      "started_at": 0.0,
-      "seconds": 2.26,
+      "started_at": 0.01,
+      "seconds": 2.35,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 2.26,
-      "seconds": 2.49,
+      "started_at": 2.36,
+      "seconds": 2.89,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 2.27,
-      "seconds": 4.94,
+      "started_at": 2.37,
+      "seconds": 5.48,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 2.27,
-      "seconds": 8.24,
+      "started_at": 2.37,
+      "seconds": 7.9,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 10.5,
-      "seconds": 4.55,
+      "started_at": 10.27,
+      "seconds": 3.81,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 15.05,
-      "seconds": 0.88,
+      "started_at": 14.08,
+      "seconds": 1.05,
       "fallback": false
     }
   ],
@@ -756,7 +755,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 15.93,
+  "total_seconds": 15.13,
   "degraded": [],
   "source": "live"
 }
