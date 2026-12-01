@@ -6,7 +6,7 @@
 ![돈오름 에이전트 아키텍처](architecture-flow.png)
 
 - 흐름도 원본: [`architecture-flow.svg`](architecture-flow.svg) (1600×900, PNG는 슬라이드용 2배 해상도)
-- 계약 코드: [`backend/agents/schemas.py`](../backend/agents/schemas.py), 검증 테스트: `backend/agents/tests/test_schemas.py`
+- 계약 코드: [`backend/agents/schemas.py`](../backend/agents/schemas.py), 도구 함수: [`backend/agents/tools.py`](../backend/agents/tools.py), 테스트: `backend/agents/tests/`
 
 ## 흐름
 
@@ -53,7 +53,7 @@ flowchart LR
 |---|---|
 | 입력 | `SpendingInput` — `UserProfile`, 분석 기간(기본 최근 3개월) |
 | 출력 | `SpendingAnalysis` — 월 수입, 월 지출, 저축 여력, 카테고리별 지출, 새는 돈 목록(`Leak`) |
-| 도구 | `get_profile(user_id)` → BigQuery `synthetic_users`<br/>`aggregate_transactions(user_id, start, end)` → 월평균 수입·지출, 카테고리 합계 (SQL)<br/>`find_leak_candidates(...)` → 규칙으로 후보 추출: 구독 중복, 배달 횟수, 심야(21~03시) 편의점·쇼핑, 월 8회 이상 소액, 제주 특화 지출(유류비·항공권)<br/>Gemini → 후보 중 새는 돈 판정, 줄일 수 있는 금액 추정, 이유 문장 |
+| 도구 | `get_user_profile(user_id)` → BigQuery `synthetic_users`<br/>`get_monthly_spending(user_id, months=3)` → 월평균 수입·지출, 카테고리별 월평균 (SQL, `SpendingSummary`)<br/>`find_leaks(user_id, months=3)` → 규칙으로 후보 추출 (`list[Leak]`): 같은 분류 구독 중복, 심야(21~03시) 배달·쇼핑 월 2회 이상, 1만 원 이하 결제 월 8회 이상(카페·식비·생활만)<br/>Gemini → 후보 중 새는 돈 판정, 줄일 수 있는 금액 추정, 이유 문장 |
 | LLM 범위 | 금액은 SQL 값을 그대로 쓴다. Gemini는 후보 선택·`reducible_amount` 추정·`reason`만 채운다. |
 
 ### 2. 혜택 탐색 (지출 분석과 병렬)
@@ -71,7 +71,7 @@ flowchart LR
 |---|---|
 | 입력 | `ProductInput` — `UserProfile`, `SavingsGoal`, `SpendingAnalysis` |
 | 출력 | `ProductComparison` — 기준 월 납입액, 후보 최대 5개(`ProductCandidate`: 기본·최고·예상 금리, 만기 세후 수령액, 우대조건별 충족 가능 여부), 추천 상품 코드 |
-| 도구 | `list_savings_by_term(months)` → 기존 `savings.services` (BigQuery `saving_products` ⨝ `saving_options`, 금감원 API 적재본)<br/>우대조건 구조화 테이블 (예정) → Gemini가 `spcl_cnd`·`etc_note`에서 미리 뽑아 둔 월 한도·가입 대상·우대 조건 목록<br/>`calc_interest(monthly, months, rate, rate_type)` → 세후 이자 (일반과세 15.4%)<br/>Gemini → 우대 조건을 사용자 거래로 충족할 수 있는지 판정 (예: 급여이체, 카드 실적) |
+| 도구 | `search_savings(months, monthly_amount, age)` → `list[SavingsOffer]`. 기존 `savings.services.list_savings_by_term` 재사용, 월 한도(`max_limit`) 초과·가입 나이 조건(`join_member` 문구) 불일치 제외, 기본·최고 금리 세후 이자 계산<br/>우대조건 구조화 테이블 (예정) → Gemini가 `spcl_cnd`·`etc_note`에서 미리 뽑아 둔 월 한도·가입 대상·우대 조건 목록<br/>`agents.calculator.savings_interest` / `after_tax` → 단리·월복리 이자, 일반과세 15.4%<br/>Gemini → 우대 조건을 사용자 거래로 충족할 수 있는지 판정 (예: 급여이체, 카드 실적) |
 | 기준 월 납입액 | `max(0, 저축 여력) + Σ 줄일 수 있는 금액`을 만 원 단위로 내림. 상품 월 한도를 넘으면 한도로 자른다. |
 | 주의 | 현재 12개월 최고 금리 상위(7.0%)가 아동 전용 상품이다. 가입 대상 제한 상품은 후보에서 빼야 한다. |
 
