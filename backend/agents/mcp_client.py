@@ -120,6 +120,10 @@ class DonOreumTools:
         data = await self._call("search_policies", query=query, top_k=top_k)
         return PolicyList(**data).policies
 
+    async def get_policies(self, policy_ids: list[str]) -> list[PolicyDoc]:
+        data = await self._call("get_policies", policy_ids=policy_ids)
+        return PolicyList(**data).policies
+
     async def calculate_savings(
         self, monthly: int, months: int, annual_rate: float, rate_type: str | None
     ) -> InterestResult:

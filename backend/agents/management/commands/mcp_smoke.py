@@ -26,6 +26,7 @@ EXPECTED_TOOLS = {
     "search_savings",
     "get_saving_conditions",
     "search_policies",
+    "get_policies",
     "calculate_savings",
 }
 

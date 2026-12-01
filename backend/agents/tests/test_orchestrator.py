@@ -13,6 +13,7 @@ import pytest
 from django.core.cache import cache
 from django.urls import reverse
 
+from agents import benefits as benefit_agent
 from agents import orchestrator, tools
 from agents.benefits import BenefitJudgements
 from agents.guardrail import TextFinding, TextReview
@@ -77,6 +78,7 @@ def mocked():
                 "search_savings": [OFFER],
                 "get_saving_conditions": {("0010001", "A"): SAVING_A},
                 "search_policies": [POLICY],
+                "get_policies": [],  # 핵심 사업 (기본은 없음, 아래 테스트에서 넣는다)
                 # 기본은 대상 지출 없음 (탐나는전 경로는 test_local_currency 에서)
                 "estimate_local_currency": NO_LOCAL,
             }.items()
@@ -130,7 +132,7 @@ def test_없는_사용자는_ToolNotFound(mocked):
         asyncio.run(main())
 
 
-def test_MCP_서버는_도구_9개를_노출한다():
+def test_MCP_서버는_도구_10개를_노출한다():
     from agents.mcp_server import server
 
     names = {t.name for t in asyncio.run(server.list_tools())}
@@ -145,6 +147,7 @@ def test_MCP_서버는_도구_9개를_노출한다():
         "get_saving_conditions",
         "calculate_savings",
         "search_policies",
+        "get_policies",
     }
 
 
@@ -169,7 +172,7 @@ def test_데이터_수집_후_지출_분석과_상품_비교를_병렬로_돌리
         "estimate_local_currency",
     ]
     assert sorted(result.tool_calls[5:]) == sorted(
-        ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
+        ["get_policies"] + ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
     )
     mocked["search_savings"].assert_called_once_with(12, 600_000, age=26, limit=50)
     assert [b.name for b in result.benefits.benefits] == ["청년월세 지원"]
@@ -195,6 +198,20 @@ def test_지출_설명을_기다리지_않고_상품_비교를_시작한다(mock
     assert spending.seconds >= 0.5
     assert products.started_at < spending.started_at + spending.seconds  # 구간이 겹친다
     assert steps["플래너"].started_at >= spending.started_at + spending.seconds - 0.01
+
+
+def test_핵심_전국_사업은_검색에_없어도_ID_로_가져와_맨_앞에서_판정한다(mocked):
+    core = POLICY.model_copy(
+        update={"policy_id": "20260605005400113228", "name": "청년미래적금", "distance": 0.0}
+    )
+    mocked["get_policies"].return_value = [core]
+
+    result = asyncio.run(orchestrator.run_plan("u001", use_cache=False))
+
+    mocked["get_policies"].assert_called_once_with(list(benefit_agent.CORE_POLICY_IDS))
+    assert "청년미래적금" in [b.name for b in result.benefits.benefits]
+    # 판정 목록 맨 앞에 들어간다 (검색 결과보다 먼저)
+    assert benefit_agent.merge([core], [POLICY])[0].name == "청년미래적금"
 
 
 def test_결과를_캐시하고_템플릿이_섞이면_캐시하지_않는다(mocked):
@@ -507,6 +524,7 @@ def test_에이전트가_부르는_MCP_도구마다_시작과_끝을_알린다(m
             ("data", "get_monthly_spending"),
             ("data", "find_leaks"),
             ("data", "estimate_local_currency"),
+            ("benefits", "get_policies"),
             ("benefits", "search_policies"),
             ("benefits", "search_policies"),
             ("benefits", "search_policies"),
@@ -536,7 +554,7 @@ def test_SSE_는_MCP_도구_호출도_보낸다(client, mocked):
     assert first == {"agent": "data", "tool": "get_user_profile", "status": "start"}
 
 
-def test_mcp_smoke_명령은_도구_9개와_호출을_점검한다(mocked):
+def test_mcp_smoke_명령은_도구_10개와_호출을_점검한다(mocked):
     from io import StringIO
 
     from django.core.management import call_command
@@ -544,5 +562,5 @@ def test_mcp_smoke_명령은_도구_9개와_호출을_점검한다(mocked):
     out = StringIO()
     call_command("mcp_smoke", stdout=out)
 
-    assert "MCP 점검 통과: 도구 9개" in out.getvalue()
+    assert "MCP 점검 통과: 도구 10개" in out.getvalue()
     assert "get_user_profile(u001)" in out.getvalue()

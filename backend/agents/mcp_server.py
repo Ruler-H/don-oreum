@@ -142,6 +142,12 @@ def search_policies(
     return PolicyList(policies=tools.search_policies(query, top_k))
 
 
+@server.tool()
+def get_policies(policy_ids: list[str]) -> PolicyList:
+    """청년정책을 ID 로 가져온다 (진행 중인 것만). 검색과 상관없이 늘 판정할 핵심 사업용."""
+    return PolicyList(policies=tools.get_policies(policy_ids))
+
+
 class InterestResult(Contract):
     interest: int = Field(description="만기 세전 이자(원)")
     after_tax_interest: int = Field(description="만기 세후 이자(원, 일반과세 15.4%)")

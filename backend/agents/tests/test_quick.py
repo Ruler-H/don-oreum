@@ -27,7 +27,7 @@ def test_혜택과_적금_두_에이전트만_MCP_로_동시에_돌린다(mocked
     pairs = [(e["status"], e["agent"]) for e in events]
     assert pairs[:2] == [("start", "benefits"), ("start", "products")]  # 둘 다 먼저 시작
     assert sorted(result.tool_calls) == sorted(
-        ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
+        ["get_policies"] + ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
     )
     assert {e["agent"] for e in tools} == {"benefits", "products"}
     for name in ("get_user_profile", "get_monthly_spending", "find_leaks"):

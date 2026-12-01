@@ -19,6 +19,7 @@ from agents import guardrail, products
 from agents.mcp_client import DonOreumTools
 from agents.narration import won
 from agents.orchestrator import (
+    TOOL_AGENT,
     Agent,
     OnEvent,
     StepTiming,
@@ -134,7 +135,7 @@ async def run_quick(
         if on_tool is not None:
             event = ToolEvent(
                 status=status,
-                agent="benefits" if tool == "search_policies" else "products",
+                agent=TOOL_AGENT[tool],
                 tool=tool,
                 at=timer.elapsed,
                 seconds=seconds,

@@ -100,6 +100,7 @@ TOOL_AGENT: dict[str, str] = {
     "find_leaks": "data",
     "estimate_local_currency": "data",
     "search_policies": "benefits",
+    "get_policies": "benefits",
     "search_savings": "products",
     "get_saving_conditions": "products",
     "calculate_savings": "products",
@@ -386,12 +387,19 @@ async def _one_by_one(*works: Awaitable[Any]) -> list[Any]:
 async def search_benefits(
     t: DonOreumTools, profile: UserProfile, goal: SavingsGoal
 ) -> BenefitSearchResult:
-    """혜택 탐색: 쿼리 3개로 정책을 동시에 찾고(MCP), 합쳐서 자격을 판정한다."""
+    """혜택 탐색: 쿼리 3개로 정책을 동시에 찾고(MCP), 합쳐서 자격을 판정한다.
+
+    청년미래적금 같은 핵심 전국 사업(benefits.CORE_POLICY_IDS)은 검색 결과와 상관없이
+    ID 로 가져와 맨 앞에 넣는다 (검색 순위에 따라 빠지지 않게).
+    """
     inp = BenefitInput(profile=profile, query=goal.description)
     queries = benefit_agent.search_queries(inp)
-    found = await asyncio.gather(*(t.search_policies(q, benefit_agent.TOP_K) for q in queries))
+    core, *found = await asyncio.gather(
+        t.get_policies(list(benefit_agent.CORE_POLICY_IDS)),
+        *(t.search_policies(q, benefit_agent.TOP_K) for q in queries),
+    )
     return await asyncio.to_thread(
-        benefit_agent.judge, inp, benefit_agent.merge(*found), " / ".join(queries)
+        benefit_agent.judge, inp, benefit_agent.merge(core, *found), " / ".join(queries)
     )
 
 

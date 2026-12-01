@@ -567,6 +567,36 @@ POLICY_TABLE = "youth_policies"
 POLICY_EMBEDDING_TABLE = "youth_policy_embeddings"
 
 
+MAX_POLICY_IDS = 20
+_POLICY_COLUMNS = """
+    p.policy_id, p.name, p.scope, p.category, p.subcategory, p.supervising_org,
+    p.min_age, p.max_age, p.income_condition, p.description, p.support,
+    p.extra_qualification, p.excluded_target, p.apply_period, p.apply_url,
+    p.ref_url, p.biz_end
+"""
+
+
+def get_policies(policy_ids: list[str]) -> list[PolicyDoc]:
+    """정책을 ID 로 가져온다 (진행 중인 것만, 요청 순서대로).
+
+    검색과 상관없이 늘 판정할 핵심 사업용. 한 번에 최대 MAX_POLICY_IDS 개.
+    """
+    if not policy_ids:
+        return []
+    if len(policy_ids) > MAX_POLICY_IDS:
+        raise ValueError(f"policy_ids 는 {MAX_POLICY_IDS}개까지입니다")
+    rows = query(
+        f"""
+        SELECT {_POLICY_COLUMNS}, 0.0 AS distance
+        FROM `{table_id(POLICY_TABLE)}` AS p
+        WHERE p.policy_id IN UNNEST(@policy_ids) AND p.is_active
+        """,
+        {"policy_ids": policy_ids},
+    )
+    order = {pid: i for i, pid in enumerate(policy_ids)}
+    return sorted((PolicyDoc(**r) for r in rows), key=lambda d: order[d.policy_id])
+
+
 def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
     """청년정책을 의미 검색한다 (Vertex AI 임베딩 + BigQuery VECTOR_SEARCH, 진행 중인 정책만).
 
@@ -579,10 +609,7 @@ def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
     embeddings = table_id(POLICY_EMBEDDING_TABLE)
     rows = query(
         f"""
-        SELECT p.policy_id, p.name, p.scope, p.category, p.subcategory, p.supervising_org,
-               p.min_age, p.max_age, p.income_condition, p.description, p.support,
-               p.extra_qualification, p.excluded_target, p.apply_period, p.apply_url,
-               p.ref_url, p.biz_end, v.distance
+        SELECT {_POLICY_COLUMNS}, v.distance
         FROM VECTOR_SEARCH(
             TABLE `{embeddings}`,
             'embedding',

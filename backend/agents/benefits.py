@@ -33,6 +33,10 @@ logger = logging.getLogger(__name__)
 
 TOP_K = 6  # 쿼리마다 찾는 정책 수
 MAX_JUDGED = 9  # Gemini 가 판정하는 정책 수 (쿼리별 결과를 번갈아 합친 앞쪽)
+# 검색 순위와 상관없이 늘 판정하는 핵심 전국 사업 (정책 ID → 이름). 판정 목록 맨 앞에 들어간다
+CORE_POLICY_IDS = {
+    "20260605005400113228": "청년미래적금",
+}
 MAX_MONTHLY_VALUE = 1_000_000
 ORDER = {Eligibility.ELIGIBLE: 0, Eligibility.NEEDS_CHECK: 1, Eligibility.INELIGIBLE: 2}
 _URL = TypeAdapter(HttpUrl)

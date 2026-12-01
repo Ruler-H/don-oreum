@@ -519,3 +519,26 @@ def test_기타_안내의_월_한도를_넘으면_뺀다():
 
     assert offer.product_code == "NOTE_BIG"
     assert offer.max_monthly_limit == 1_000_000
+
+
+def test_get_policies_는_진행_중인_정책을_요청_순서대로_가져온다():
+    row = {
+        "policy_id": "",
+        "name": "",
+        "scope": "national",
+        "category": "금융",
+        "subcategory": "자산형성",
+        "supervising_org": "금융위원회",
+        "distance": 0.0,
+    }
+    rows = [{**row, "policy_id": "B", "name": "나"}, {**row, "policy_id": "A", "name": "가"}]
+    with patch.object(tools, "query", return_value=rows) as query:
+        docs = tools.get_policies(["A", "B"])
+
+    sql, params = query.call_args.args
+    assert "p.is_active" in sql
+    assert params == {"policy_ids": ["A", "B"]}
+    assert [d.policy_id for d in docs] == ["A", "B"]
+    assert tools.get_policies([]) == []
+    with pytest.raises(ValueError):
+        tools.get_policies([str(i) for i in range(tools.MAX_POLICY_IDS + 1)])
