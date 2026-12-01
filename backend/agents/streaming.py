@@ -3,6 +3,7 @@
 이벤트
     step    ProgressEvent — 에이전트 단계가 시작(start)·끝(done/fallback/error)
     tool    ToolEvent — 에이전트가 MCP 도구를 부름(start)·끝(done/error)
+    partial PartialResult — 지출·혜택·적금 결과 하나가 끝남 (화면이 끝난 카드부터 보여 준다)
     result  UserPlan — 최종 결과 (마지막 이벤트)
     error   {"status": 404|502|504|500, "message": "..."} (마지막 이벤트)
 
@@ -39,24 +40,30 @@ def sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-# make(on_event, on_tool) → 결과 계약. 실행 계획(serve_plan)과 직접 입력(run_quick)이 같이 쓴다
-Make = Callable[[Callable[[dict], None], Callable[[dict], None]], Awaitable[Any]]
+Emit = Callable[[dict], None]
+# make(on_event, on_tool, on_partial) → 결과 계약.
+# 실행 계획(serve_plan)과 직접 입력(run_quick)이 같이 쓴다
+Make = Callable[[Emit, Emit, Emit], Awaitable[Any]]
 
 
 def plan_maker(user_id: str, *, demo: bool = False, **options: Any) -> Make:
     if demo:
-        return lambda on_event, on_tool: resilience.replay_demo(
-            user_id, on_event=on_event, on_tool=on_tool
+        return lambda on_event, on_tool, on_partial: resilience.replay_demo(
+            user_id, on_event=on_event, on_tool=on_tool, on_partial=on_partial
         )
-    return lambda on_event, on_tool: resilience.serve_plan(
-        user_id, on_event=on_event, on_tool=on_tool, **options
+    return lambda on_event, on_tool, on_partial: resilience.serve_plan(
+        user_id, on_event=on_event, on_tool=on_tool, on_partial=on_partial, **options
     )
 
 
 async def _produce(emit: Callable[[str | None], None], make: Make) -> None:
     """결과를 만들며 이벤트를 emit 한다. 끝나면 _DONE."""
     try:
-        result = await make(lambda e: emit(sse("step", e)), lambda e: emit(sse("tool", e)))
+        result = await make(
+            lambda e: emit(sse("step", e)),
+            lambda e: emit(sse("tool", e)),
+            lambda e: emit(sse("partial", e)),
+        )
         emit(sse("result", result.model_dump(mode="json")))
     except (ToolNotFound, LookupError):
         emit(sse("error", {"status": 404, "message": "사용자를 찾을 수 없습니다."}))

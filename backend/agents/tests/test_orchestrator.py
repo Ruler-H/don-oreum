@@ -349,6 +349,28 @@ def test_단계마다_시작과_끝_이벤트를_보내고_2단계는_모두_시
     assert [s.agent for s in result.steps][0] == "data"
 
 
+def test_지출_혜택_적금은_끝나는_대로_중간_결과를_먼저_보낸다(mocked):
+    log = []
+    result = asyncio.run(
+        orchestrator.run_plan(
+            "u001",
+            on_event=lambda e: log.append(("step", e)),
+            on_partial=lambda e: log.append(("partial", e)),
+        )
+    )
+
+    partials = [e for kind, e in log if kind == "partial"]
+    assert sorted(p["section"] for p in partials) == ["benefits", "products", "spending"]
+    by_section = {p["section"]: p["data"] for p in partials}
+    assert by_section["products"]["deposit_basis"] == result.products.deposit_basis.model_dump(
+        mode="json"
+    )
+    assert by_section["spending"]["savings_capacity"] == result.spending.savings_capacity
+    # 플래너가 시작하기 전에 세 카드가 모두 나간다
+    planner_start = log.index(next(x for x in log if x[1].get("agent") == "planner"))
+    assert all(log.index(("partial", p)) < planner_start for p in partials)
+
+
 def test_순차_모드는_2단계를_하나씩_기다린다(mocked):
     events = []
 
@@ -414,7 +436,7 @@ def test_SSE_는_단계_이벤트를_보내고_마지막에_결과를_보낸다(
     events = parse_sse(response.streaming_content)
     kinds = [kind for kind, _ in events]
     assert kinds[-1] == "result"
-    assert set(kinds[:-1]) == {"step", "tool"}
+    assert set(kinds[:-1]) == {"step", "tool", "partial"}
     steps = [e for kind, e in events if kind == "step"]
     assert steps[0] == {
         "status": "start",

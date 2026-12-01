@@ -153,6 +153,11 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
         projected_amount=projected,
         achieves_goal=projected >= goal.target_amount,
         months_to_goal=months_to_goal,
+        current_monthly_saving=inp.spending.savings_capacity,
+        # 비교 기준 '지금 속도': 새는 돈·적금 없이 지금 남는 돈만 모을 때 (이자 0)
+        current_pace_months=_months_to(
+            goal.target_amount, inp.spending.savings_capacity, 0.0, None
+        ),
         summary=summary,
         ai_explained=narrative is not None,
     )

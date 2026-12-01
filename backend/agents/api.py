@@ -167,7 +167,7 @@ def quick_plan_stream(request, payload: Query[QuickPlanRequest]):
     결과는 POST /quick-plan 과 같다.
     """
 
-    def make(on_event, on_tool):
+    def make(on_event, on_tool, on_partial):  # 직접 입력은 10초 안팎이라 중간 결과를 보내지 않는다
         return quick.run_quick(payload, on_event=on_event, on_tool=on_tool)
 
     return streaming.response(request, make)

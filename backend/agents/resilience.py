@@ -86,6 +86,7 @@ async def serve_plan(
     goal_months: int | None = None,
     on_event: OnEvent | None = None,
     on_tool: OnEvent | None = None,
+    on_partial: OnEvent | None = None,
 ) -> UserPlan:
     """실행 계획을 만들고, 실패·시간 초과·block 이면 스냅샷으로 대체한다.
 
@@ -101,6 +102,7 @@ async def serve_plan(
                 goal_months=goal_months,
                 on_event=on_event,
                 on_tool=on_tool,
+                on_partial=on_partial,
             ),
             PLAN_DEADLINE_SECONDS,
         )
@@ -132,6 +134,7 @@ async def replay_demo(
     *,
     on_event: OnEvent | None = None,
     on_tool: OnEvent | None = None,
+    on_partial: OnEvent | None = None,
     seconds: float | None = None,
 ) -> UserPlan:
     """시연용 스냅샷을 원래 단계 시각 그대로(비율만 줄여) 이벤트로 다시 보내고 결과를 돌려준다.
@@ -153,6 +156,8 @@ async def replay_demo(
         if s.agent in seen:  # 재작성 단계는 도구를 다시 부르지 않는다
             continue
         seen.add(s.agent)
+        if s.agent in SECTIONS:  # 끝난 카드부터 먼저 보여 준다 (실제 실행과 같게)
+            timeline.append((end, "partial", _partial(snapshot, s.agent)))
         tools = [t for t in snapshot.tool_calls if orchestrator.TOOL_AGENT.get(t) == s.agent]
         timeline += _tool_timeline(s.agent, tools, begin, end, parallel=s.agent == "data")
 
@@ -160,10 +165,19 @@ async def replay_demo(
     started = loop.time()
     for at, kind, event in sorted(timeline, key=lambda e: e[0]):
         await asyncio.sleep(max(0.0, at - (loop.time() - started)))
-        callback = on_event if kind == "step" else on_tool
+        callback = {"step": on_event, "tool": on_tool, "partial": on_partial}[kind]
         if callback is not None:
             callback(event)
     return snapshot.model_copy(update={"source": "demo"})
+
+
+SECTIONS = ("spending", "benefits", "products")
+
+
+def _partial(plan: UserPlan, section: str) -> dict:
+    return orchestrator.PartialResult(
+        section=section, data=getattr(plan, section).model_dump(mode="json")
+    ).model_dump(mode="json")
 
 
 def _tool_timeline(

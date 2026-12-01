@@ -106,6 +106,24 @@ def test_예상_금액과_목표까지_개월은_계산기로_구한다():
     )
 
 
+def test_지금_속도는_저축_여력만_이자_없이_모을_때_개월이다():
+    inp = planner_input()
+    plan, _ = run(inp, narrative(4))
+
+    capacity = inp.spending.savings_capacity
+    assert plan.current_monthly_saving == capacity
+    expected = -(-inp.goal.target_amount // capacity)  # 올림 나눗셈
+    assert plan.current_pace_months == expected
+
+
+def test_저축_여력이_없으면_지금_속도로는_못_닿는다():
+    inp = planner_input()
+    spending = inp.spending.model_copy(update={"savings_capacity": -10_000})
+    plan, _ = run(inp.model_copy(update={"spending": spending}), narrative(4))
+
+    assert plan.current_pace_months is None
+
+
 def test_문장의_숫자는_코드가_채운다():
     plan, _ = run(planner_input(), narrative(4))
 

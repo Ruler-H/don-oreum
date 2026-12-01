@@ -14,8 +14,9 @@
 숫자(spending.numbers_only)로 바로 시작한다.
 
 on_event 를 주면 각 단계가 시작·끝날 때 ProgressEvent 를, on_tool 을 주면 MCP 도구를 부를 때
-ToolEvent 를 보낸다
-(SSE 진행 표시, agents/streaming.py).
+ToolEvent 를, on_partial 을 주면 2단계 결과(지출·혜택·적금)가 하나 끝날 때마다
+PartialResult 를 보낸다
+(SSE 진행 표시와 끝난 카드부터 먼저 보여 주기, agents/streaming.py).
 parallel=False 는 같은 일을 순서대로 한다 (병렬 효과 측정용, manage.py bench_plan).
 """
 
@@ -113,6 +114,23 @@ class ToolEvent(Contract):
     tool: str = Field(description="MCP 도구 이름")
     at: float = Field(description="요청 시작 후 몇 초")
     seconds: float | None = Field(None, description="걸린 시간(초). start 에는 없음")
+
+
+Section = Literal["spending", "benefits", "products"]
+
+
+class PartialResult(Contract):
+    """2단계 결과 하나가 끝났을 때 보내는 중간 결과 (SSE `partial` 이벤트).
+
+    화면이 최종 결과 전에 끝난 카드부터 보여 준다.
+    가드레일이 문장을 고치면 최종 결과(result)가 우선한다.
+    """
+
+    section: Section
+    data: dict[str, Any] = Field(
+        description="spending: SpendingAnalysis, benefits: BenefitSearchResult, "
+        "products: ProductComparison"
+    )
 
 
 class StepTiming(Contract):
@@ -216,6 +234,7 @@ async def run_plan(
     goal_months: int | None = None,
     on_event: OnEvent | None = None,
     on_tool: OnEvent | None = None,
+    on_partial: OnEvent | None = None,
     parallel: bool = True,
     use_cache: bool = True,
 ) -> UserPlan:
@@ -252,31 +271,47 @@ async def run_plan(
         goal = override_goal(saved_goal, goal_amount, goal_months)
         with_local = {"local_currency": local if local.monthly_saving > 0 else None}
         numbers = spending.numbers_only(summary, leaks).model_copy(update=with_local)
+        basis = products.deposit_basis(numbers, goal)
+
+        def partial(section: Section, result: Contract) -> None:
+            if on_partial is not None:
+                event = PartialResult(section=section, data=result.model_dump(mode="json"))
+                on_partial(event.model_dump(mode="json"))
 
         # 2단계: 지출 분석 ∥ 혜택 탐색 ∥ 상품 비교 (서로의 결과가 필요 없다)
         #   하나가 실패·시간 초과여도 나머지는 그대로 쓰고, 그 하나만 대체 결과로 바꾼다
+        #   끝나는 대로 partial 로 먼저 보낸다 (화면이 끝난 카드부터 보여 준다)
         analysis, benefits, comparison = await run(
-            timer(
-                "지출 분석",
-                _explain(profile, summary, leaks, with_local),
-                fallback=lambda: numbers,  # 숫자는 그대로, 문장만 템플릿
+            _then(
+                timer(
+                    "지출 분석",
+                    _explain(profile, summary, leaks, with_local),
+                    fallback=lambda: numbers,  # 숫자는 그대로, 문장만 템플릿
+                ),
+                lambda r: r,
+                lambda r: partial("spending", r),
             ),
-            timer(
-                "혜택 탐색",
-                search_benefits(t, profile, goal),
-                fallback=lambda: BenefitSearchResult(user_id=profile.user_id, benefits=[]),
+            _then(
+                timer(
+                    "혜택 탐색",
+                    search_benefits(t, profile, goal),
+                    fallback=lambda: BenefitSearchResult(user_id=profile.user_id, benefits=[]),
+                ),
+                lambda r: r,
+                lambda r: partial("benefits", r),
             ),
-            timer(
-                "상품 비교",
-                _compare(t, profile, goal, numbers),
-                fallback=lambda: _no_products(numbers, goal),
+            _then(
+                timer(
+                    "상품 비교",
+                    _compare(t, profile, goal, numbers),
+                    fallback=lambda: _no_products(numbers, goal),
+                ),
+                # 월 납입액 근거(저축 여력 + 새는 돈 절감 → 만 원 단위)를 화면에 보여 주려고 붙인다
+                lambda r: r.model_copy(update={"deposit_basis": basis}),
+                lambda r: partial("products", r),
             ),
         )
         tool_calls = list(t.calls)
-    # 월 납입액 근거 (저축 여력 + 새는 돈 절감 → 만 원 단위) 를 화면에 보여 주려고 붙인다
-    comparison = comparison.model_copy(
-        update={"deposit_basis": products.deposit_basis(numbers, goal)}
-    )
 
     # 3단계: 플래너
     planner_input = PlannerInput(
@@ -330,6 +365,13 @@ async def run_plan(
 async def _explain(profile, summary, leaks, with_local) -> SpendingAnalysis:
     analysis = await asyncio.to_thread(spending.explain, profile, summary, leaks)
     return analysis.model_copy(update=with_local)
+
+
+async def _then[T](work: Awaitable[T], update: Callable[[T], T], notify: Callable[[T], None]) -> T:
+    """work 가 끝나면 update 로 다듬고 notify 로 알린 뒤 돌려준다."""
+    result = update(await work)
+    notify(result)
+    return result
 
 
 async def _gather(*works: Awaitable[Any]) -> list[Any]:

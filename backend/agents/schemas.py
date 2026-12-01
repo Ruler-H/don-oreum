@@ -550,6 +550,16 @@ class SavingsPlan(Contract):
     months_to_goal: int | None = Field(
         default=None, ge=1, description="이 계획으로 목표까지 걸리는 개월"
     )
+    current_monthly_saving: Won = Field(
+        default=0, description="지금 속도: 계획 없이 매달 남는 돈 (지출 분석의 저축 여력)"
+    )
+    current_pace_months: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "지금 속도(저축 여력만, 이자 없이)로 목표까지 걸리는 개월. 못 닿으면(10년 넘게) None"
+        ),
+    )
     summary: str = Field(description="사용자에게 보여줄 3~5문장 요약")
     ai_explained: bool = Field(
         default=False, description="행동 문장·요약을 Gemini 가 썼는지 (False 면 템플릿 문장)"
