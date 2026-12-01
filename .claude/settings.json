@@ -50,7 +50,10 @@
       "Bash(npm uninstall*)",
       "Bash(pdm add *)",
       "Bash(pdm remove *)",
-      "Bash(pdm install*)"
+      "Bash(pdm install*)",
+      "Bash(npm run preview*)",
+      "Bash(npm run format*)",
+      "Bash(npm ci*)"
     ],
     "ask": [
       "Bash(pdm run python manage.py migrate*)",
