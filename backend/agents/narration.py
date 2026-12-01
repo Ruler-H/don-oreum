@@ -33,6 +33,8 @@ def check_template(text: str, allowed: set[str], required: set[str] = frozenset(
 def render(text: str, values: Mapping[str, str]) -> str:
     """자리표시자를 값으로 바꾸고, 바로 뒤 조사(을/를, 이/가 …)를 값의 끝 글자에 맞춘다."""
     check_template(text, set(values))
+    # '{maturity}을(를)'처럼 조사를 둘 다 쓰면 앞의 것만 남겨 아래에서 값에 맞춘다
+    text = _BOTH_PARTICLES.sub(r"}\1", text).replace("}(으)로", "}로")
 
     def replace(m: re.Match[str]) -> str:
         value = values[m[1]]
@@ -48,6 +50,7 @@ def render(text: str, values: Mapping[str, str]) -> str:
     return _COUNT_DOUBLED.sub(r"\1회", rendered)
 
 
+_BOTH_PARTICLES = re.compile(r"\}(을|를|이|가|은|는|과|와)\((?:을|를|이|가|은|는|과|와)\)")
 _COUNT_DOUBLED = re.compile(r"(\d)회\s?번")
 
 

@@ -76,3 +76,16 @@ def test_값의_첫_단어가_문장에_한_번_더_있으면_지운다():
 def test_횟수_값_뒤에_번을_붙여도_한_번만_센다():
     assert render("결제 횟수는 {count}번입니다.", {"count": "2회"}) == "결제 횟수는 2회입니다."
     assert render("{count} 번 주문", {"count": "11회"}) == "11회 주문"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("만기 {maturity}을(를) 받아요", "만기 368만 2,490원을 받아요"),
+        ("{bank}이(가) 좋아요", "카카오뱅크가 좋아요"),
+        ("{bank}(으)로 옮기면", "카카오뱅크로 옮기면"),
+    ],
+)
+def test_조사를_둘_다_쓰면_값에_맞는_하나로(text, expected):
+    values = {"maturity": "368만 2,490원", "bank": "카카오뱅크"}
+    assert render(text, values) == expected
