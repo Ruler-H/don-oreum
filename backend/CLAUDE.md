@@ -62,6 +62,7 @@ pdm run dev               # 개발 서버 (.env 에 DJANGO_SECRET_KEY 또는 DJA
 pdm run asgi              # uvicorn ASGI 서버 (배포와 같은 방식, /mcp 포함)
 pdm run mcp               # 에이전트 도구 MCP 서버 (stdio)
 pdm run test-live         # 페르소나 기대 결과 실데이터 검증 (ADC 로그인 필요)
+pdm run python manage.py bench_plan --runs 2 --json ../data/bench-plan.json   # 순차 vs 병렬 응답 시간 (실제 호출, 수 분)
 pdm run python manage.py ingest_youth_policies   # 청년정책 수집 → youth_policies
 pdm run python manage.py embed_youth_policies    # 정책 임베딩 → youth_policy_embeddings (수집 후)
 pdm run check             # 린트 + Django 체크 + 마이그레이션 누락 + 테스트 (완료 보고 전 필수)

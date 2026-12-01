@@ -11,11 +11,16 @@
 
 상품 비교·플래너는 숫자만 필요하므로, 지출 분석의 설명 문장을 기다리지 않고
 숫자(spending.numbers_only)로 바로 시작한다.
+
+on_event 를 주면 각 단계가 시작·끝날 때 ProgressEvent 를 보낸다
+(SSE 진행 표시, agents/streaming.py).
+parallel=False 는 같은 일을 순서대로 한다 (병렬 효과 측정용, manage.py bench_plan).
 """
 
 import asyncio
 import time
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
+from typing import Any, Literal
 
 from django.core.cache import cache
 from pydantic import Field
@@ -43,8 +48,33 @@ from agents.schemas import (
 from agents.services import CACHE_SECONDS, override_goal
 from agents.tools import DEFAULT_MONTHS
 
+# 단계 이름 → 에이전트 (화면의 오름 단계와 연결하는 키)
+STEP_AGENT = {
+    "데이터 조회 (MCP 4개 병렬)": "data",
+    "데이터 조회 (MCP 4개 순서대로)": "data",
+    "지출 분석": "spending",
+    "혜택 탐색": "benefits",
+    "상품 비교": "products",
+    "플래너": "planner",
+    "플래너 재작성": "planner",
+    "가드레일": "guardrail",
+    "가드레일 재검사": "guardrail",
+}
+Agent = Literal["data", "spending", "benefits", "products", "planner", "guardrail"]
+
+
+class ProgressEvent(Contract):
+    """단계가 시작·끝날 때 보내는 진행 알림 (SSE `step` 이벤트)."""
+
+    status: Literal["start", "done", "error"]
+    agent: Agent
+    step: str
+    at: float = Field(description="요청 시작 후 몇 초")
+    seconds: float | None = Field(None, description="걸린 시간(초). start 에는 없음")
+
 
 class StepTiming(Contract):
+    agent: Agent
     step: str
     started_at: float = Field(description="요청 시작 후 몇 초에 시작했는지")
     seconds: float = Field(description="걸린 시간(초)")
@@ -66,23 +96,43 @@ class UserPlan(Contract):
     total_seconds: float
 
 
+OnEvent = Callable[[dict[str, Any]], None]
+
+
 class _Timer:
-    def __init__(self):
+    def __init__(self, on_event: OnEvent | None = None):
         self.start = time.perf_counter()
         self.steps: list[StepTiming] = []
+        self.on_event = on_event
 
     async def __call__[T](self, step: str, work: Awaitable[T]) -> T:
+        agent = STEP_AGENT[step]
         began = time.perf_counter()
+        self._emit("start", agent, step, began)
+        status = "error"
         try:
-            return await work
+            result = await work
+            status = "done"
+            return result
         finally:
+            seconds = round(time.perf_counter() - began, 2)
             self.steps.append(
                 StepTiming(
+                    agent=agent,
                     step=step,
                     started_at=round(began - self.start, 2),
-                    seconds=round(time.perf_counter() - began, 2),
+                    seconds=seconds,
                 )
             )
+            self._emit(status, agent, step, time.perf_counter(), seconds)
+
+    def _emit(self, status, agent, step, now: float, seconds: float | None = None) -> None:
+        if self.on_event is None:
+            return
+        event = ProgressEvent(
+            status=status, agent=agent, step=step, at=round(now - self.start, 2), seconds=seconds
+        )
+        self.on_event(event.model_dump(mode="json"))
 
     @property
     def elapsed(self) -> float:
@@ -95,17 +145,21 @@ async def run_plan(
     months: int = DEFAULT_MONTHS,
     goal_amount: int | None = None,
     goal_months: int | None = None,
+    on_event: OnEvent | None = None,
+    parallel: bool = True,
+    use_cache: bool = True,
 ) -> UserPlan:
     key = f"agents:plan:{user_id}:{months}:{goal_amount}:{goal_months}"
-    if cached := cache.get(key):
+    if use_cache and (cached := cache.get(key)):
         return UserPlan.model_validate_json(cached)
 
-    timer = _Timer()
+    timer = _Timer(on_event)
+    run = _gather if parallel else _one_by_one
     async with DonOreumTools() as t:
         # 1단계: 데이터 — 서로 독립인 MCP 도구 4개를 동시에
         profile, saved_goal, summary, leaks = await timer(
-            "데이터 조회 (MCP 4개 병렬)",
-            asyncio.gather(
+            "데이터 조회 (MCP 4개 병렬)" if parallel else "데이터 조회 (MCP 4개 순서대로)",
+            run(
                 t.get_user_profile(user_id),
                 t.get_savings_goal(user_id),
                 t.get_monthly_spending(user_id, months),
@@ -115,8 +169,8 @@ async def run_plan(
         goal = override_goal(saved_goal, goal_amount, goal_months)
         numbers = spending.numbers_only(summary, leaks)
 
-        # 2단계: 지출 설명 ∥ 혜택 탐색 ∥ 상품 비교
-        analysis, benefits, comparison = await asyncio.gather(
+        # 2단계: 지출 분석 ∥ 혜택 탐색 ∥ 상품 비교 (서로의 결과가 필요 없다)
+        analysis, benefits, comparison = await run(
             timer("지출 분석", asyncio.to_thread(spending.explain, profile, summary, leaks)),
             timer("혜택 탐색", search_benefits(t, profile, goal)),
             timer("상품 비교", _compare(t, profile, goal, numbers)),
@@ -151,7 +205,8 @@ async def run_plan(
     )
     # Gemini 가 실패해 템플릿 문장이 섞인 결과는 캐시하지 않는다
     if (
-        guard.verdict == Verdict.PASS
+        use_cache
+        and guard.verdict == Verdict.PASS
         and analysis.ai_explained
         and plan.ai_explained
         and benefits.ai_explained
@@ -159,6 +214,15 @@ async def run_plan(
     ):
         cache.set(key, result.model_dump_json(), CACHE_SECONDS)
     return result
+
+
+async def _gather(*works: Awaitable[Any]) -> list[Any]:
+    return list(await asyncio.gather(*works))
+
+
+async def _one_by_one(*works: Awaitable[Any]) -> list[Any]:
+    """병렬 효과 측정용: 같은 일을 하나씩 기다린다."""
+    return [await w for w in works]
 
 
 async def search_benefits(

@@ -1,10 +1,12 @@
+from django.core.handlers.asgi import ASGIRequest
+from django.http import StreamingHttpResponse
 from google.api_core.exceptions import GoogleAPIError
 from ninja import Field, Query, Router, Schema
 from ninja.errors import HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 from pydantic import ValidationError
 
-from agents import orchestrator, services
+from agents import orchestrator, services, streaming
 from agents.mcp_client import ToolCallError, ToolNotFound
 from agents.orchestrator import UserPlan
 from agents.services import UserAnalysis
@@ -75,6 +77,41 @@ async def user_plan(request, user_id: str):
         raise HttpError(404, "사용자를 찾을 수 없습니다.") from exc
     except (ToolCallError, GoogleAPIError) as exc:
         raise HttpError(502, "실행 계획을 만들지 못했습니다.") from exc
+
+
+# 합성 페르소나 데모라 로그인 없이 공개 (user_analysis 와 같은 이유)
+@router.get(
+    "/users/{user_id}/plan/stream",
+    auth=None,
+    url_name="user-plan-stream",
+    openapi_extra={
+        "responses": {
+            200: {
+                "description": (
+                    "SSE. `step`(ProgressEvent: 에이전트 시작·끝) 이벤트가 이어지고, "
+                    "마지막에 `result`(UserPlan) 또는 `error`({status, message})."
+                ),
+                "content": {"text/event-stream": {"schema": {"type": "string"}}},
+            }
+        }
+    },
+)
+def user_plan_stream(request, user_id: str, filters: Query[AnalysisQuery]):
+    """이번 달 실행 계획을 만들며 에이전트 진행 상황을 SSE 로 보낸다 (결과는 POST /plan 과 같다)."""
+    options = {
+        "months": filters.months,
+        "goal_amount": filters.goal_amount,
+        "goal_months": filters.goal_months,
+    }
+    content = (
+        streaming.stream_async(user_id, **options)
+        if isinstance(request, ASGIRequest)
+        else streaming.stream_sync(user_id, **options)
+    )
+    response = StreamingHttpResponse(content, content_type="text/event-stream; charset=utf-8")
+    response["Cache-Control"] = "no-cache"
+    response["X-Accel-Buffering"] = "no"  # 프록시 버퍼링 끄기
+    return response
 
 
 def _plan_request(request) -> PlanRequest:

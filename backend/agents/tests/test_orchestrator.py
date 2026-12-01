@@ -4,6 +4,7 @@
 """
 
 import asyncio
+import json
 import time
 from contextlib import ExitStack
 from unittest.mock import patch
@@ -290,3 +291,150 @@ def test_지출_분석_문장이_걸리면_템플릿_문장으로_바꾼다(mock
     assert result.spending.ai_explained is False
     assert result.spending.summary.startswith("최근 3개월 평균")
     assert mocked["planner_llm"].call_count == 1  # 계획은 문제가 없어 다시 쓰지 않음
+
+
+# ---------------------------------------------------------------------------
+# 진행 이벤트 · 순차 모드 (병렬 효과 측정)
+# ---------------------------------------------------------------------------
+
+
+def test_단계마다_시작과_끝_이벤트를_보내고_2단계는_모두_시작한_뒤_끝난다(mocked):
+    events = []
+
+    result = asyncio.run(orchestrator.run_plan("u001", on_event=events.append))
+
+    pairs = [(e["status"], e["agent"]) for e in events]
+    assert pairs[:2] == [("start", "data"), ("done", "data")]
+    # 지출 분석·혜택 탐색·상품 비교가 하나도 끝나기 전에 셋 다 시작했다 (병렬)
+    assert pairs[2:5] == [("start", "spending"), ("start", "benefits"), ("start", "products")]
+    assert pairs[-4:] == [
+        ("start", "planner"),
+        ("done", "planner"),
+        ("start", "guardrail"),
+        ("done", "guardrail"),
+    ]
+    done = [e for e in events if e["status"] == "done"]
+    assert len(done) == len(result.steps)
+    assert all(e["seconds"] is not None for e in done)
+    assert [s.agent for s in result.steps][0] == "data"
+
+
+def test_순차_모드는_2단계를_하나씩_기다린다(mocked):
+    events = []
+
+    result = asyncio.run(
+        orchestrator.run_plan("u001", on_event=events.append, parallel=False, use_cache=False)
+    )
+
+    pairs = [(e["status"], e["agent"]) for e in events]
+    assert pairs[2:8] == [
+        ("start", "spending"),
+        ("done", "spending"),
+        ("start", "benefits"),
+        ("done", "benefits"),
+        ("start", "products"),
+        ("done", "products"),
+    ]
+    assert result.steps[0].step == "데이터 조회 (MCP 4개 순서대로)"
+    assert result.plan.actions[0].ref_id == "A"  # 결과는 병렬과 같다
+
+
+def test_use_cache_False_는_캐시를_읽지도_쓰지도_않는다(mocked):
+    asyncio.run(orchestrator.run_plan("u001", use_cache=False))
+    asyncio.run(orchestrator.run_plan("u001"))
+
+    assert mocked["get_user_profile"].call_count == 2
+
+
+def test_실패한_단계는_error_이벤트를_보낸다(mocked):
+    mocked["get_user_profile"].side_effect = ToolNotFound("없음")
+    events = []
+
+    with pytest.raises(ToolNotFound):
+        asyncio.run(orchestrator.run_plan("u001", on_event=events.append))
+
+    assert [(e["status"], e["agent"]) for e in events] == [("start", "data"), ("error", "data")]
+
+
+# ---------------------------------------------------------------------------
+# SSE: GET /api/users/{id}/plan/stream
+# ---------------------------------------------------------------------------
+
+
+def parse_sse(chunks) -> list[tuple[str, dict]]:
+    text = "".join(c.decode() if isinstance(c, bytes) else c for c in chunks)
+    events = []
+    for block in text.split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines() if not line.startswith(":"))
+        if "event" in lines:
+            events.append((lines["event"], json.loads(lines["data"])))
+    return events
+
+
+def stream_url(user_id="u001"):
+    return reverse("api-1.0.0:user-plan-stream", kwargs={"user_id": user_id})
+
+
+def test_SSE_는_단계_이벤트를_보내고_마지막에_결과를_보낸다(client, mocked):
+    response = client.get(stream_url())
+
+    assert response.status_code == 200
+    assert response["Content-Type"].startswith("text/event-stream")
+    assert response["Cache-Control"] == "no-cache"
+    events = parse_sse(response.streaming_content)
+    kinds = [kind for kind, _ in events]
+    assert kinds[-1] == "result"
+    assert set(kinds[:-1]) == {"step"}
+    assert events[0][1] == {
+        "status": "start",
+        "agent": "data",
+        "step": "데이터 조회 (MCP 4개 병렬)",
+        "at": 0.0,
+        "seconds": None,
+    }
+    assert events[-1][1]["plan"]["actions"][0]["ref_id"] == "A"
+
+
+def test_SSE_없는_사용자는_error_이벤트_404(client, mocked):
+    mocked["get_user_profile"].side_effect = ToolNotFound("없음")
+
+    events = parse_sse(client.get(stream_url("u999")).streaming_content)
+
+    assert events[-1] == ("error", {"status": 404, "message": "사용자를 찾을 수 없습니다."})
+
+
+def test_SSE_캐시된_결과는_단계_없이_바로_결과(client, mocked):
+    asyncio.run(orchestrator.run_plan("u001"))
+
+    events = parse_sse(client.get(stream_url()).streaming_content)
+
+    assert [kind for kind, _ in events] == ["result"]
+
+
+def test_ASGI_용_스트림도_같은_이벤트를_보낸다(mocked):
+    from agents import streaming
+
+    async def collect():
+        return [chunk async for chunk in streaming.stream_async("u001", months=3)]
+
+    events = parse_sse(asyncio.run(collect()))
+
+    assert events[-1][0] == "result"
+    assert ("step", "data") == (events[0][0], events[0][1]["agent"])
+
+
+def test_SSE_잘못된_쿼리는_422(client, mocked):
+    assert client.get(stream_url(), {"months": 0}).status_code == 422
+
+
+def test_측정_요약은_중앙값이라_한_번_늦은_호출에_흔들리지_않는다():
+    from agents.management.commands.bench_plan import gain, summarize
+
+    rows = [{"mode": "순차", "total": t, "stage2": t / 2} for t in (30, 32, 34)] + [
+        {"mode": "병렬", "total": t, "stage2": t / 2} for t in (20, 22, 90)
+    ]
+
+    s = summarize(rows)
+
+    assert s["병렬"]["total"] == 22
+    assert gain(s["순차"], s["병렬"], "total") == "31% 단축"
