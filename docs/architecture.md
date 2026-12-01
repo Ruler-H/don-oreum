@@ -39,12 +39,12 @@ flowchart LR
 | 단계 | 병렬로 도는 일 |
 |---|---|
 | 1 데이터 | MCP `get_user_profile` ∥ `get_savings_goal` ∥ `get_monthly_spending` ∥ `find_leaks` |
-| 2 분석 | 지출 분석 설명(Gemini) ∥ 혜택 탐색(자리만, RAG 준비 후 연결) ∥ 상품 비교(MCP `search_savings` → `get_saving_conditions` → 규칙 판정 → 추천 이유 Gemini) |
+| 2 분석 | 지출 분석 설명(Gemini) ∥ 혜택 탐색(MCP `search_policies` ×3 → 자격 판정 Gemini) ∥ 상품 비교(MCP `search_savings` → `get_saving_conditions` → 규칙 판정 → 추천 이유 Gemini) |
 | 3 계획 | 플래너 (`agents/planner.py`) |
 
 - 상품 비교·플래너는 숫자만 쓰므로 지출 분석의 설명 문장을 기다리지 않는다(`spending.numbers_only`로 바로 시작).
 - 응답의 `steps`에 단계별 시작 시각·소요 시간, `tool_calls`에 호출한 MCP 도구가 남는다. 하늘 기준 총 9.6초(지출 분석 2.9초와 상품 비교 5.7초가 겹침), 순서대로 돌리면 약 12.5초.
-- MCP 서버 도구 7개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `search_savings`, `get_saving_conditions`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
+- MCP 서버 도구 8개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `search_savings`, `get_saving_conditions`, `search_policies`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
 - 같은 서버를 외부 AI 도구에도 연다: 배포 서버 `/mcp` (Streamable HTTP, stateless, Host 검사) 또는 `pdm run mcp` (stdio). `MCP_SERVER_URL`을 주면 오케스트레이터가 원격 MCP 서버를 쓴다.
 
 오케스트레이터는 LLM 라우터가 아니라 순서가 정해진 파이프라인이다. 단계가 고정돼 있어 테스트·비용·지연을 예측할 수 있고, 데모에서 같은 입력이면 같은 경로를 탄다.
@@ -79,8 +79,9 @@ flowchart LR
 |---|---|
 | 입력 | `BenefitInput` — `UserProfile`, 추가 관심사(선택, 예: 월세·교통비) |
 | 출력 | `BenefitSearchResult` — 혜택 목록(`Benefit`): 유형, 자격(충족/확인 필요/미충족), 월 환산 금액, 줄여 주는 지출 카테고리, 미충족 조건, 출처 문서 |
-| 도구 | `search_policies(profile, query)` → **Vertex AI RAG** (온통청년 API·제주 청년 정책 공고문 코퍼스, 구축 예정)<br/>`check_eligibility(profile, policy)` → 나이·거주지·고용형태 규칙 판정<br/>Gemini → 검색된 공고문에서 신청 조건·혜택 금액을 `Benefit` 계약으로 추출 |
-| LLM 범위 | 자격 판정의 1차는 규칙. 규칙으로 판정 못 하는 조건(소득 증빙 등)은 `needs_check`로 두고 이유를 적는다. 혜택 금액·조건은 검색된 원문에 있는 것만 쓴다. |
+| 도구 | MCP `search_policies(query, top_k)` → `gemini-embedding-001`(768차원) 쿼리 임베딩 + BigQuery `VECTOR_SEARCH`(`youth_policy_embeddings`, 코사인, 진행 중인 정책만)<br/>쿼리 3개를 병렬로: 프로필(지역·나이·고용·소득·주거), 목표(전세 보증금 등), 자산형성(고정) → 순위대로 번갈아 합치고 같은 이름은 하나만<br/>나이 범위는 코드 판정, 나머지 자격은 Gemini(temperature 0)가 원문과 프로필을 대조해 eligible / needs_check / ineligible |
+| 구현 | `agents/benefits.py`, 정책 데이터 `manage.py ingest_youth_policies` → `manage.py embed_youth_policies` |
+| LLM 범위 | 나이는 규칙. 혼인·소득 분위·무주택 여부처럼 데이터에 없는 조건은 `needs_check`로 두고 `unmet_conditions`에 적는다. 월 환산 금액은 원문에 월 금액이 적힌 경우만(대출·이자 지원은 0, 상한 100만 원). Gemini 실패 시 모두 `needs_check`. |
 
 ### 3. 상품 비교 (지출 분석 뒤)
 
@@ -166,7 +167,7 @@ flowchart LR
 
 | 항목 | 상태 |
 |---|---|
-| 혜택 RAG 코퍼스 | 정책 데이터 준비 완료 (12/1): `manage.py ingest_youth_policies` → BigQuery `youth_policies` 307개 (제주 202, 전국 금융·주거 105, 진행 중 219). `--export-dir ../data/policies`로 정책별 마크다운 문서 307개 생성 (git 미추적). 남은 일: 문서를 Cloud Storage 에 올려 Vertex AI RAG 코퍼스로 연결 → 혜택 탐색 에이전트 구현(오케스트레이터 `search_benefits` 자리). |
+| 혜택 RAG | 정책 데이터 준비 완료 (12/1): `manage.py ingest_youth_policies` → BigQuery `youth_policies` 307개 (제주 202, 전국 금융·주거 105, 진행 중 219). `--export-dir ../data/policies`로 정책별 마크다운 문서 307개 생성 (git 미추적). BigQuery 벡터 검색으로 구현 완료(12/1, `youth_policy_embeddings` 307개). 12/3 Vertex AI RAG Engine 으로 바꾸려면 `tools.search_policies` 만 교체하면 된다(MCP 도구 이름·계약 유지). 알려진 한계: 행복주택 거주자의 월세 지원 판정이 공고마다 다르게 나올 수 있다(Gemini 판정). |
 | 우대조건 구조화 | 완료 (60개, 조건 163개, 53초). 추출 검증: 모든 조건 충족 시 우대 합 = 공시 (최고−기본) 금리 차가 57/60 일치. 불일치 3개는 원문에 금리 없음(아동 상품)·이벤트·기간별 차등으로 실제 금리 계산에는 영향 없음. 기간별 차등 우대는 최댓값으로 뽑혀 '기타'로 분류되면 계산에서 빠진다. 공시월이 바뀌면 배치를 다시 돌린다. |
 | Gemini 모델 | `VERTEX_MODEL` 기본 `gemini-3.5-flash` (호출당 3~7초, thinking low). 연속 호출 시 429(쿼터)가 나와 SDK 지수 백오프 재시도를 건다. 데모 전 쿼터 확인 필요. |
 | 오케스트레이터·API | 1단계 구현: `GET /api/users/{user_id}/analysis` → `agents/services.py` `analyze_user` (BigQuery 4개 병렬 조회 → 지출 분석 → 상품 비교, 결과 10분 캐시). 혜택 탐색·플래너·가드레일을 붙이면 `POST /api/advisor`로 확장. 지금은 합성 데이터라 로그인 없이 공개. |

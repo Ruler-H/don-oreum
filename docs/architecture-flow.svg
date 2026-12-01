@@ -69,8 +69,8 @@
   <text x="268" y="475" class="schema">BenefitSearchResult</text>
   <text x="268" y="504" class="field">청년 혜택 · 자격 판정</text>
   <text x="268" y="530" class="field">월 환산 금액 · 출처</text>
-  <text x="268" y="566" class="tool">도구 · Vertex AI RAG 검색</text>
-  <text x="304" y="588" class="tool">자격 규칙, Gemini 조건 해석</text>
+  <text x="268" y="566" class="tool">도구 · BigQuery 벡터 검색</text>
+  <text x="304" y="588" class="tool">나이 규칙, Gemini 자격 판정</text>
 
   <!-- 3 상품 비교 (지출 분석 뒤) -->
   <rect x="560" y="165" width="250" height="210" rx="14" class="agent"/>
@@ -82,7 +82,7 @@
   <text x="578" y="326" class="tool">도구 · 적금 DB, 이자 계산기</text>
   <text x="614" y="348" class="tool">우대조건 규칙 판정</text>
 
-  <text x="560" y="596" class="note">혜택 탐색은 RAG 검색이 가장 느려</text>
+  <text x="560" y="596" class="note">혜택 탐색은 정책 검색이 가장 느려</text>
   <text x="560" y="618" class="note">요청 직후 지출 분석과 병렬로 시작</text>
 
   <!-- 4 플래너 -->
@@ -147,7 +147,7 @@
   <text x="654" y="752" class="layer-name">Vertex AI</text>
   <text x="654" y="780" class="layer-item">Gemini 구조화 출력 = Pydantic 계약</text>
   <text x="654" y="804" class="layer-item">숫자 계산은 맡기지 않음</text>
-  <text x="654" y="828" class="todo">RAG: 청년 정책 공고문 (구축 예정)</text>
+  <text x="654" y="828" class="layer-item">임베딩: 청년정책 307개 (gemini-embedding)</text>
 
   <rect x="954" y="722" width="290" height="128" rx="12" class="box"/>
   <text x="974" y="752" class="layer-name">계산기 (Python)</text>
