@@ -59,7 +59,7 @@ flowchart LR
         SPA["React 빌드<br/>whitenoise /static"]
         API["/api<br/>django-ninja"]
         ORC["오케스트레이터<br/>5개 에이전트 · 병렬 실행"]
-        MCP["MCP 서버 /mcp<br/>도구 9개"]
+        MCP["MCP 서버 /mcp<br/>도구 10개"]
         API --> ORC
         ORC -- "MCP 클라이언트" --> MCP
     end
@@ -119,7 +119,7 @@ flowchart LR
 | ⑤ 가드레일 | 숫자 재계산, 근거(`ref_id`) 확인, 금칙 표현·투자상품·개인정보·지어낸 금액 검사 | (앞 단계 결과) | 문장이 투자 권유·결과 보장으로 읽히는지 판정 (temperature 0) | 규칙 검사만 |
 | 오케스트레이터 | 단계 순서·병렬 실행, 에이전트별 시간 한도, 진행 이벤트(SSE) | MCP 클라이언트 | - | 전체 50초 초과·데이터 실패·block → 스냅샷 |
 
-**MCP 도구 9개** (모두 읽기 전용, 결과는 Pydantic 계약)
+**MCP 도구 10개** (모두 읽기 전용, 결과는 Pydantic 계약)
 
 | 도구 | 내용 |
 |---|---|

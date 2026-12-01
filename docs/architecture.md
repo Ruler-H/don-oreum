@@ -46,10 +46,10 @@ flowchart LR
 
 - 상품 비교·플래너는 숫자만 쓰므로 지출 분석의 설명 문장을 기다리지 않는다(`spending.numbers_only`로 바로 시작).
 - 응답의 `steps`에 단계별 시작 시각·소요 시간, `tool_calls`에 호출한 MCP 도구가 남는다.
-- MCP 서버 도구 9개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `estimate_local_currency`, `search_savings`, `get_saving_conditions`, `search_policies`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
+- MCP 서버 도구 10개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `estimate_local_currency`, `search_savings`, `get_saving_conditions`, `search_policies`, `get_policies`(핵심 사업을 ID 로), `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
 - 같은 서버를 외부 AI 도구에도 연다: 배포 서버 `/mcp` (Streamable HTTP, stateless, Host 검사) 또는 `pdm run mcp` (stdio). `MCP_SERVER_URL`을 주면 오케스트레이터가 원격 MCP 서버를 쓴다.
 - 루트 `.mcp.json` 으로 Claude Code 가 같은 도구를 stdio 로 쓴다 (프로젝트를 열면 `don-oreum` 서버 사용 여부를 묻는다).
-- 점검: `manage.py mcp_smoke [--url http://…/mcp]` — MCP 클라이언트로 붙어 도구 9개 목록, `calculate_savings`·`get_user_profile` 호출을 확인한다 (12/1: 인메모리·HTTP·stdio 모두 통과).
+- 점검: `manage.py mcp_smoke [--url http://…/mcp]` — MCP 클라이언트로 붙어 도구 10개 목록, `calculate_savings`·`get_user_profile` 호출을 확인한다 (12/1: 인메모리·HTTP·stdio 모두 통과).
 - 화면에서 보이게: 에이전트가 도구를 부를 때마다 SSE `tool` 이벤트(`agent`, `tool`, `status`, `seconds`)를 보내고, 진행 목록의 각 에이전트 아래에 부른 도구 이름이 나타난다. 결과 요약에 "MCP 도구를 N번 부르며"가 붙는다.
 
 오케스트레이터는 LLM 라우터가 아니라 순서가 정해진 파이프라인이다. 단계가 고정돼 있어 테스트·비용·지연을 예측할 수 있고, 데모에서 같은 입력이면 같은 경로를 탄다.
@@ -220,6 +220,13 @@ Gemini 응답이 가끔 수십 초 늦어(측정 중 병렬 1회가 73초) 평�
   - 연매출 10억 원 이하 소상공인 가맹점: [경향신문](https://www.khan.co.kr/article/202608041602001) (2026-08-04)
 - 12월 이전 한도는 기사마다 다르다 (8월 기사 월 70만 원, 12월 기사 '100만 원에서'). 시연은 12월이라 200만 원이 적용된다. 12월 이후는 새 발표를 보고 `local_currency.POLICIES` 를 고친다.
 - 은별 '외식 7만 9,500원'과 '잦은 편의점 소액 결제 7만 9,500원'은 다른 거래가 우연히 같은 합계다 (외식 20건, 편의점 1만 원 이하 38건, 3개월 합계 모두 23만 8,500원). 탐나는전 집계는 외식·커피·장보기만 본다.
+
+## 핵심 사업 늘 판정·상품 비교 안정화 (12/2)
+
+- **핵심 전국 사업**: `benefits.CORE_POLICY_IDS`(지금은 청년미래적금)는 의미 검색 결과와 상관없이 MCP `get_policies` 로 ID 로 가져와 판정 목록 맨 앞에 넣는다. 그전에는 검색 순위에 따라 바다에게만 나왔다. 이제 하늘(약 90%)·은별(약 84%)·바다(약 100%) 모두 가구 중위소득 200% 이하로 받을 수 있음, 계획 첫 행동. 청년내일저축계좌는 레코드마다 소득 조건이 달라(50% 이하 / 50~100%) 넣지 않았다.
+- **상품 비교 안정화**: 실데이터 검사가 가끔 7개씩 깨지던 원인은 상품 비교가 시간 한도(20초)를 넘겨 대체 결과(후보 없음)가 들어간 것. 추천 이유 문장(Gemini)에만 따로 한도(`PITCH_SECONDS` 8초)를 두고, 넘기면 계산값 문장으로 바꿔 후보·추천은 남긴다.
+- 혜택 탐색 한도 25초 → 30초 (자격 판정이 가끔 20초 가까이 걸림). 요청 전체 50초 한도는 그대로.
+- 실데이터 검사 A0: 대체 결과가 들어가면 어느 에이전트였는지와 단계 시간을 먼저 보여 준다.
 
 ## 결과 화면: 한 줄 요약·먼저 끝난 카드 (12/2)
 
