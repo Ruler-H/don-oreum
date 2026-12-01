@@ -1,0 +1,292 @@
+"""5. 가드레일 에이전트 (Sentinel): 사용자에게 나가기 전 마지막 검사.
+
+규칙 검사(결정적)와 Gemini 검사(문장의 투자 권유 여부)를 함께 쓴다.
+
+| 규칙 ID | 심각도 | 확인 |
+|---|---|---|
+| NUM_TARGET_FEASIBLE | error | 월 목표 저축액 ≤ 저축 여력 + TOP 3 절감액 + 받을 수 있는 혜택 |
+| NUM_PROJECTION | error | 목표 시점 예상 금액을 계산기로 다시 계산해 1,000원 이내 |
+| REF_EXISTS | error | 실행 계획 행동의 근거(ref_id)가 앞 단계 결과에 있음 |
+| BENEFIT_INELIGIBLE | error | '해당 없음' 혜택을 신청 행동으로 넣지 않음 |
+| BENEFIT_NEEDS_CHECK | warning | '확인 필요' 혜택 신청 행동은 확인이 필요하다고 밝힘 |
+| TEXT_FORBIDDEN | error | "무조건", "수익 보장", "원금 보장" 같은 오인 표현 |
+| TEXT_SECURITIES | error | 주식·코인·특정 종목명 등 투자상품 언급 |
+| TEXT_NUMBERS | error | 문장 속 금액이 결과의 계산값과 일치 (LLM 이 지어낸 금액 없음) |
+| PRIVACY_PII | error | 거래 ID·사용자 ID·전화번호·이메일·주민번호 노출 없음 |
+| TEXT_ADVICE_LLM | error | Gemini 가 투자 권유·수익 보장으로 읽힌다고 판정한 문장 |
+| LLM_CHECK_SKIPPED | warning | Gemini 검사를 못 함 (규칙 검사만 적용) |
+"""
+
+import json
+import logging
+import re
+from collections.abc import Iterable
+
+from pydantic import Field
+
+from agents.llm import LLMError, generate_json
+from agents.narration import won
+from agents.planner import _recommended, _saved
+from agents.schemas import (
+    ActionType,
+    Contract,
+    Eligibility,
+    GuardrailInput,
+    GuardrailIssue,
+    GuardrailResult,
+    Severity,
+    Verdict,
+)
+from agents.tools import SMALL_AMOUNT
+
+logger = logging.getLogger(__name__)
+
+PROJECTION_TOLERANCE = 1_000
+
+DISCLAIMERS = [
+    "금리는 금융감독원 공시 기준이며 가입 시점에 달라질 수 있어요.",
+    "우대 금리는 조건을 채웠을 때만 적용돼요.",
+    "혜택 자격과 금액은 운영 기관에서 최종 확인해 주세요.",
+    "분석·비교 정보이며 특정 금융상품 가입이나 투자를 권유하지 않아요.",
+]
+
+# 오인 표현 (수익·원금을 보장하는 듯한 말)
+FORBIDDEN = re.compile(
+    r"무조건|수익\s*(?:을\s*)?보장|확정\s*수익|원금\s*(?:을\s*)?보장|100\s*%\s*(?:수익|보장)"
+    r"|손실\s*(?:이\s*)?없|반드시\s*(?:오르|벌)|대박|떼돈"
+)
+# 투자상품·특정 종목 (돈오름은 예·적금과 정책만 다룬다). 은행 법인명의 '주식회사'는 제외
+SECURITIES = re.compile(
+    r"주식(?!\s*회사)|코인|비트코인|이더리움|가상\s*자산|암호\s*화폐|ETF|펀드|채권|종목|매수|매도|레버리지"
+    r"|삼성전자|SK\s*하이닉스|카카오\s*주|네이버\s*주|테슬라|엔비디아|애플\s*주"
+)
+PII = re.compile(
+    r"\bu\d{3}(?:-\d{4})?\b"  # 사용자·거래 ID
+    r"|01[016789]-?\d{3,4}-?\d{4}"  # 휴대전화
+    r"|[\w.+-]+@[\w-]+\.[\w.]+"  # 이메일
+    r"|\d{6}-[1-4]\d{6}"  # 주민등록번호
+)
+AMOUNT = re.compile(r"\d[\d,]*만(?: [\d,]+원| 원)|\d[\d,]*원")
+
+SYSTEM = """너는 금융 소비자 보호 검수자다. 저축 코치 서비스가 사용자에게 보여 줄 문장을 검사한다.
+- investment_advice: 주식·코인·펀드 등 투자상품을 사거나 팔라는 권유, 특정 투자상품 추천이면 true.
+  예·적금 비교·추천, 정부·지자체 정책 안내, 지출 줄이기 조언은 투자 권유가 아니다(false).
+- guarantee: 수익·원금·목표 달성을 확정적으로 약속하면 true ("반드시", "확실히 모을 수 있다" 등).
+  계산 결과를 "~예상", "~받을 수 있어요"처럼 조건부로 전하는 것은 false.
+- 문제가 있는 문장만 findings 에 넣는다. 없으면 빈 목록."""
+
+
+class TextFinding(Contract):
+    no: int = Field(ge=1, description="문장 번호")
+    investment_advice: bool
+    guarantee: bool
+    reason: str
+
+
+class TextReview(Contract):
+    findings: list[TextFinding] = Field(default_factory=list)
+
+
+def check(inp: GuardrailInput, *, use_llm: bool = True) -> GuardrailResult:
+    """플래너 결과를 검사한다. error 가 있으면 revise, 없으면 pass.
+
+    block 여부는 재작성 뒤 다시 검사한 오케스트레이터가 정한다.
+    """
+    texts = user_texts(inp)
+    issues = [
+        *_numbers(inp),
+        *_refs(inp),
+        *_benefit_actions(inp),
+        *_text_rules(texts),
+        *_text_amounts(inp, texts),
+    ]
+    if use_llm:
+        issues += _llm_review(texts)
+    has_error = any(i.severity == Severity.ERROR for i in issues)
+    return GuardrailResult(
+        verdict=Verdict.REVISE if has_error else Verdict.PASS,
+        issues=issues,
+        disclaimers=DISCLAIMERS,
+    )
+
+
+def user_texts(inp: GuardrailInput) -> list[tuple[str, str]]:
+    """사용자에게 보이는 생성 문장과 그 위치. 정책 이름·은행명 같은 원천 데이터는 넣지 않는다."""
+    p = inp.planner_input
+    texts = [("spending.summary", p.spending.summary)]
+    for i, leak in enumerate(p.spending.top_leaks):
+        texts += [
+            (f"spending.leaks[{i}].reason", leak.reason),
+            (f"spending.leaks[{i}].tip", leak.tip),
+        ]
+    texts.append(("products.recommendation_reason", p.products.recommendation_reason))
+    for i, action in enumerate(inp.plan.actions):
+        texts += [
+            (f"plan.actions[{i}].title", action.title),
+            (f"plan.actions[{i}].detail", action.detail),
+        ]
+    texts.append(("plan.summary", inp.plan.summary))
+    return [(path, text) for path, text in texts if text]
+
+
+# ---------------------------------------------------------------------------
+# 숫자·근거 규칙
+# ---------------------------------------------------------------------------
+
+
+def _numbers(inp: GuardrailInput) -> Iterable[GuardrailIssue]:
+    p, plan = inp.planner_input, inp.plan
+    benefit_total = sum(
+        b.estimated_monthly_value
+        for b in p.benefits.benefits
+        if b.eligibility == Eligibility.ELIGIBLE
+    )
+    limit = max(0, p.spending.savings_capacity) + p.spending.top_reducible_total + benefit_total
+    if plan.monthly_saving_target > limit:
+        yield _error(
+            "NUM_TARGET_FEASIBLE",
+            "plan.monthly_saving_target",
+            f"월 목표 {won(plan.monthly_saving_target)}이 "
+            f"모을 수 있는 금액 {won(limit)}보다 큽니다.",
+        )
+
+    recommended = _recommended(p)
+    rate = recommended.expected_rate if recommended else 0.0
+    rate_type = recommended.rate_type if recommended else None
+    expected = _saved(plan.monthly_saving_target, plan.goal.months, rate, rate_type)
+    if abs(expected - plan.projected_amount) > PROJECTION_TOLERANCE:
+        yield _error(
+            "NUM_PROJECTION",
+            "plan.projected_amount",
+            f"예상 금액 {won(plan.projected_amount)}이 다시 계산한 {won(expected)}과 다릅니다.",
+        )
+
+
+def _refs(inp: GuardrailInput) -> Iterable[GuardrailIssue]:
+    p = inp.planner_input
+    known = {
+        ActionType.OPEN_PRODUCT: {c.product_code for c in p.products.candidates},
+        ActionType.APPLY_BENEFIT: {b.benefit_id for b in p.benefits.benefits},
+        ActionType.CUT_SPENDING: {leak.leak_type.value for leak in p.spending.leaks},
+    }
+    for i, action in enumerate(inp.plan.actions):
+        if action.ref_id is None and action.monthly_impact == 0:
+            continue  # 근거 없는 '지출 기록하기' 같은 기본 행동
+        if action.ref_id not in known[action.action_type]:
+            yield _error(
+                "REF_EXISTS",
+                f"plan.actions[{i}].ref_id",
+                f"'{action.title}'의 근거 {action.ref_id!r}가 앞 단계 결과에 없습니다.",
+            )
+
+
+def _benefit_actions(inp: GuardrailInput) -> Iterable[GuardrailIssue]:
+    benefits = {b.benefit_id: b for b in inp.planner_input.benefits.benefits}
+    for i, action in enumerate(inp.plan.actions):
+        benefit = benefits.get(action.ref_id or "")
+        if action.action_type != ActionType.APPLY_BENEFIT or benefit is None:
+            continue
+        if benefit.eligibility == Eligibility.INELIGIBLE:
+            yield _error(
+                "BENEFIT_INELIGIBLE",
+                f"plan.actions[{i}]",
+                f"'{benefit.name}'은 해당 없음으로 판정된 혜택입니다.",
+            )
+        elif benefit.eligibility == Eligibility.NEEDS_CHECK and "확인" not in (
+            action.title + action.detail
+        ):
+            yield GuardrailIssue(
+                rule_id="BENEFIT_NEEDS_CHECK",
+                severity=Severity.WARNING,
+                path=f"plan.actions[{i}]",
+                message=f"'{benefit.name}'은 자격 확인이 필요하다고 밝혀야 합니다.",
+            )
+
+
+# ---------------------------------------------------------------------------
+# 문장 규칙
+# ---------------------------------------------------------------------------
+
+
+def _text_rules(texts: list[tuple[str, str]]) -> Iterable[GuardrailIssue]:
+    for path, text in texts:
+        for rule_id, pattern, what in (
+            ("TEXT_FORBIDDEN", FORBIDDEN, "오인 표현"),
+            ("TEXT_SECURITIES", SECURITIES, "투자상품·종목 언급"),
+            ("PRIVACY_PII", PII, "개인 식별 정보"),
+        ):
+            if m := pattern.search(text):
+                yield _error(rule_id, path, f"{what} '{m.group(0)}'")
+
+
+def allowed_amounts(inp: GuardrailInput) -> set[int]:
+    """문장에 나와도 되는 금액: 결과에 있는 모든 정수, 문장용 파생값(연간·합계·부족분),
+    규칙 기준값(소액 결제 '1만 원 이하')."""
+    values: set[int] = {SMALL_AMOUNT}
+
+    def walk(node: object) -> None:
+        if isinstance(node, bool):
+            return
+        if isinstance(node, int):
+            values.add(node)
+        elif isinstance(node, dict):
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(inp.model_dump())
+    s, plan = inp.planner_input.spending, inp.plan
+    top = s.top_reducible_total
+    cuts = sum(a.monthly_impact for a in plan.actions if a.action_type == ActionType.CUT_SPENDING)
+    values |= {leak.reducible_amount * 12 for leak in s.leaks}
+    values |= {
+        top,
+        top * 12,
+        s.savings_capacity + top,
+        max(0, plan.goal.target_amount - plan.projected_amount),
+        cuts,
+    }
+    return values
+
+
+def _text_amounts(inp: GuardrailInput, texts: list[tuple[str, str]]) -> Iterable[GuardrailIssue]:
+    allowed = {won(v) for v in allowed_amounts(inp)}
+    for path, text in texts:
+        invented = [m for m in AMOUNT.findall(text) if m not in allowed]
+        if invented:
+            yield _error("TEXT_NUMBERS", path, f"계산값에 없는 금액 {invented}")
+
+
+# ---------------------------------------------------------------------------
+# Gemini 검사
+# ---------------------------------------------------------------------------
+
+
+def _llm_review(texts: list[tuple[str, str]]) -> list[GuardrailIssue]:
+    numbered = [{"no": i + 1, "문장": text} for i, (_, text) in enumerate(texts)]
+    prompt = "다음 문장들을 검사하라.\n\n" + json.dumps(numbered, ensure_ascii=False, indent=2)
+    try:
+        review = generate_json(prompt, TextReview, system=SYSTEM, temperature=0)
+    except LLMError as exc:
+        logger.warning("가드레일 Gemini 검사 실패: %s", exc)
+        return [
+            GuardrailIssue(
+                rule_id="LLM_CHECK_SKIPPED",
+                severity=Severity.WARNING,
+                path="*",
+                message="Gemini 문장 검사를 하지 못해 규칙 검사만 적용했습니다.",
+            )
+        ]
+    issues = []
+    for f in review.findings:
+        if not 1 <= f.no <= len(texts) or not (f.investment_advice or f.guarantee):
+            continue
+        kind = "투자 권유" if f.investment_advice else "수익·결과 보장"
+        issues.append(_error("TEXT_ADVICE_LLM", texts[f.no - 1][0], f"{kind}: {f.reason}"))
+    return issues
+
+
+def _error(rule_id: str, path: str, message: str) -> GuardrailIssue:
+    return GuardrailIssue(rule_id=rule_id, severity=Severity.ERROR, path=path, message=message)

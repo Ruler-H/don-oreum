@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from agents import orchestrator, tools
 from agents.benefits import BenefitJudgements
+from agents.guardrail import TextFinding, TextReview
 from agents.mcp_client import DonOreumTools, ToolNotFound
 from agents.schemas import SavingsOffer
 from agents.tests.test_api import GOAL
@@ -74,6 +75,9 @@ def mocked():
         stack.enter_context(patch("agents.benefits.generate_json", return_value=JUDGED))
         m["planner_llm"] = stack.enter_context(
             patch("agents.planner.generate_json", return_value=narrative(4))
+        )
+        m["guard_llm"] = stack.enter_context(
+            patch("agents.guardrail.generate_json", return_value=TextReview(findings=[]))
         )
         yield m
 
@@ -139,7 +143,10 @@ def test_데이터_수집_후_지출_분석과_상품_비교를_병렬로_돌리
     result = asyncio.run(orchestrator.run_plan("u001"))
 
     assert [s.step for s in result.steps][0] == "데이터 조회 (MCP 4개 병렬)"
-    assert result.steps[-1].step == "플래너"
+    assert [s.step for s in result.steps][-2:] == ["플래너", "가드레일"]
+    assert result.guardrail.verdict == "pass"
+    assert result.revisions == 0
+    assert result.guardrail.disclaimers
     assert result.tool_calls[:4] == [
         "get_user_profile",
         "get_savings_goal",
@@ -225,3 +232,61 @@ def test_POST_plan_없는_사용자는_404_잘못된_본문은_422(client, mocke
 
     bad = client.post(url(), {"months": 0}, content_type="application/json")
     assert bad.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# 가드레일 연결
+# ---------------------------------------------------------------------------
+
+
+def finding(no: int) -> TextReview:
+    return TextReview(
+        findings=[TextFinding(no=no, investment_advice=True, guarantee=False, reason="투자 권유")]
+    )
+
+
+def test_실행_계획_문장이_걸리면_지적을_붙여_다시_쓰고_통과하면_내보낸다(mocked):
+    from agents import guardrail
+
+    # 첫 검사: 계획 요약(마지막 문장)이 투자 권유로 걸림 → 재작성 뒤 재검사는 통과
+    def review(prompt, schema, **kwargs):
+        first = mocked["guard_llm"].call_count == 1
+        return finding(prompt.count('"no"')) if first else TextReview()
+
+    mocked["guard_llm"].side_effect = review
+
+    result = asyncio.run(orchestrator.run_plan("u001"))
+
+    assert result.revisions == 1
+    assert result.guardrail.verdict == "pass"
+    assert mocked["planner_llm"].call_count == 2
+    retry_prompt = mocked["planner_llm"].call_args_list[1].args[0]
+    assert "TEXT_ADVICE_LLM" in retry_prompt
+    assert [s.step for s in result.steps][-2:] == ["플래너 재작성", "가드레일 재검사"]
+    assert guardrail.DISCLAIMERS == result.guardrail.disclaimers
+
+
+def test_고쳐도_남으면_block_하고_캐시하지_않는다(mocked):
+    mocked["guard_llm"].side_effect = lambda prompt, schema, **kw: finding(1)
+
+    first = asyncio.run(orchestrator.run_plan("u001"))
+    asyncio.run(orchestrator.run_plan("u001"))
+
+    assert first.guardrail.verdict == "block"
+    assert first.revisions == 1
+    assert mocked["get_user_profile"].call_count == 2  # block 결과는 캐시하지 않는다
+
+
+def test_지출_분석_문장이_걸리면_템플릿_문장으로_바꾼다(mocked):
+    # 첫 문장(spending.summary)만 걸리게 한다
+    def review(prompt, schema, **kwargs):
+        return finding(1) if mocked["guard_llm"].call_count == 1 else TextReview()
+
+    mocked["guard_llm"].side_effect = review
+
+    result = asyncio.run(orchestrator.run_plan("u001"))
+
+    assert result.guardrail.verdict == "pass"
+    assert result.spending.ai_explained is False
+    assert result.spending.summary.startswith("최근 3개월 평균")
+    assert mocked["planner_llm"].call_count == 1  # 계획은 문제가 없어 다시 쓰지 않음

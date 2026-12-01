@@ -39,6 +39,7 @@ SYSTEM = """너는 제주 청년의 '이번 달 실행 계획'을 쓰는 머니 
 - 숫자(0~9)를 절대 쓰지 말고, 행동마다 주어진 자리표시자만 쓴다.
 - 이번 달에 바로 할 수 있게 구체적으로 쓴다 (언제, 무엇을, 어떻게).
 - 목표를 못 이루면 숨기지 말고 부족한 금액과 걸리는 기간을 알려 준다.
+- 자격이 needs_check 인 혜택 행동은 '자격을 확인하고'처럼 확인이 필요하다고 꼭 밝힌다.
 - 투자 권유나 수익 보장 표현은 쓰지 않는다."""
 
 
@@ -204,7 +205,9 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
                 benefit.benefit_id,
                 v,
                 {"value"},
-                f"{benefit.name} 신청하기",
+                f"{benefit.name} 자격 확인하고 신청하기"
+                if benefit.eligibility == Eligibility.NEEDS_CHECK
+                else f"{benefit.name} 신청하기",
                 f"자격을 확인하고 신청하면 매달 {v['value']} 아낄 수 있어요.",
                 {"종류": "혜택 신청", "자격": benefit.eligibility.value},
             )

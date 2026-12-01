@@ -220,6 +220,21 @@ def _conditions(c: ProductCandidate, achievable: bool | None) -> list[dict[str, 
     ]
 
 
+def neutral_reason(comparison: ProductComparison) -> str:
+    """가드레일이 추천 이유 문장을 막았을 때 쓰는 계산값만 담은 문장."""
+    best = next(
+        (c for c in comparison.candidates if c.product_code == comparison.recommended_product_code),
+        None,
+    )
+    if best is None:
+        return "조건에 맞는 적금을 찾지 못했어요."
+    v = _pitch_values(best)
+    return (
+        f"{v['bank']} {v['product']}에 매달 {v['deposit']}씩 {v['term']} 넣으면 "
+        f"{v['expected_rate']} 기준으로 만기에 {v['maturity']}을 받아요."
+    )
+
+
 def _fallback_reason(c: ProductCandidate, saving: SavingConditions | None) -> str:
     v = _pitch_values(c)
     head = (

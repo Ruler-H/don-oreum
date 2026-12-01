@@ -15,10 +15,10 @@ import google.auth
 import pytest
 from django.conf import settings
 
-from agents import orchestrator
+from agents import guardrail, orchestrator
 from agents.narration import won
 from agents.orchestrator import UserPlan
-from agents.schemas import ActionType, LeakType
+from agents.schemas import ActionType, GuardrailInput, LeakType, PlannerInput
 from agents.tools import parse_age_range
 from core import bigquery as core_bigquery
 from savings.services import list_savings_by_term
@@ -233,55 +233,27 @@ def test_C4_먼저_저축하고_절감액_큰_순으로_줄인다(results, uid):
     assert cuts == sorted(cuts, reverse=True)
 
 
-_AMOUNT = re.compile(r"\d[\d,]*만(?: [\d,]+원| 원)|\d[\d,]*원")
-
-
-def _amounts_in_results(r: UserPlan) -> set[int]:
-    """결과에 있는 모든 정수와, 문장에 쓰이는 파생값(연간·합계·부족분 등)."""
-    values: set[int] = set()
-
-    def walk(node):
-        if isinstance(node, bool):
-            return
-        if isinstance(node, int):
-            values.add(node)
-        elif isinstance(node, dict):
-            for v in node.values():
-                walk(v)
-        elif isinstance(node, list):
-            for v in node:
-                walk(v)
-
-    walk(r.model_dump())
-    s = r.spending
-    top_saving = s.top_reducible_total
-    cuts = sum(a.monthly_impact for a in r.plan.actions if a.action_type == ActionType.CUT_SPENDING)
-    values |= {leak.reducible_amount * 12 for leak in s.leaks}
-    values |= {
-        top_saving,
-        top_saving * 12,
-        s.savings_capacity + top_saving,
-        max(0, r.goal.target_amount - r.plan.projected_amount),
-        cuts,
-    }
-    return values
+def _guard_input(r: UserPlan) -> GuardrailInput:
+    return GuardrailInput(
+        planner_input=PlannerInput(
+            profile=r.profile,
+            goal=r.goal,
+            spending=r.spending,
+            benefits=r.benefits,
+            products=r.products,
+        ),
+        plan=r.plan,
+    )
 
 
 @pytest.mark.parametrize("uid", PERSONAS)
 def test_C5_문장_속_금액은_모두_계산값이다(results, uid):
-    r = results[uid]
-    allowed = {won(v) for v in _amounts_in_results(r)}
-    texts = [
-        r.spending.summary,
-        *(leak.reason for leak in r.spending.top_leaks),
-        *(leak.tip for leak in r.spending.top_leaks),
-        r.products.recommendation_reason,
-        *(a.title for a in r.plan.actions),
-        *(a.detail for a in r.plan.actions),
-        r.plan.summary,
-    ]
+    inp = _guard_input(results[uid])
+    allowed = {won(v) for v in guardrail.allowed_amounts(inp)}
 
-    invented = {m for t in texts for m in _AMOUNT.findall(t) if m not in allowed}
+    invented = {
+        m for _, text in guardrail.user_texts(inp) for m in guardrail.AMOUNT.findall(text)
+    } - allowed
     assert not invented, f"계산값에 없는 금액: {invented}"
 
 
@@ -295,3 +267,31 @@ def test_C6_Gemini_설명이_적용되고_60초_안에_응답한다(results, uid
         True,
     )
     assert r.total_seconds < 60
+
+
+# ---------------------------------------------------------------------------
+# 가드레일 (Sentinel)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_G1_가드레일을_통과하고_error_이슈가_없다(results, uid):
+    g = results[uid].guardrail
+
+    assert g.verdict == "pass", [i.message for i in g.issues]
+    assert all(i.severity != "error" for i in g.issues)
+
+
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_G2_고지_문구가_붙는다(results, uid):
+    disclaimers = " ".join(results[uid].guardrail.disclaimers)
+
+    for must in ("공시 기준", "우대 금리", "운영 기관", "권유하지 않아요"):
+        assert must in disclaimers
+
+
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_G3_확인_필요_혜택_신청은_확인이_필요하다고_밝힌다(results, uid):
+    warnings = [i for i in results[uid].guardrail.issues if i.rule_id == "BENEFIT_NEEDS_CHECK"]
+
+    assert not warnings, [i.message for i in warnings]
