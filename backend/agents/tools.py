@@ -15,6 +15,7 @@ from google.api_core.exceptions import NotFound
 
 from agents.calculator import after_tax, savings_interest
 from agents.embeddings import embed
+from agents.narration import won
 from agents.schemas import (
     CategorySpending,
     Leak,
@@ -217,7 +218,7 @@ def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
                 leak_type,
                 txs,
                 months,
-                reason="밤 9시~새벽 3시 {label}이 월 평균 {count:.0f}회, {amount:,}원입니다.",
+                reason="밤 9시~새벽 3시 {label}이 월 평균 {count:.0f}회, {amount}입니다.",
                 label=label,
             )
         )
@@ -236,7 +237,7 @@ def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
                 LeakType.SMALL_FREQUENT,
                 txs,
                 months,
-                reason="{label} 1만 원 이하 결제가 월 평균 {count:.0f}회, {amount:,}원입니다.",
+                reason="{label} 1만 원 이하 결제가 월 평균 {count:.0f}회, {amount}입니다.",
                 label=subcategory or category,
             )
         )
@@ -287,7 +288,7 @@ def _leak(
         monthly_amount=amount,
         monthly_count=round(count, 1),
         reducible_amount=_floor_1000(amount * REDUCIBLE_RATIO[leak_type]),
-        reason=reason.format(label=label, count=count, amount=amount),
+        reason=reason.format(label=label, count=count, amount=won(amount)),
         evidence_tx_ids=[r["tx_id"] for r in txs[:MAX_EVIDENCE]],
     )
 
