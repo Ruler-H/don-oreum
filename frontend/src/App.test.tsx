@@ -77,6 +77,31 @@ describe('App', () => {
     expect(within(benefits).getByText('청년 전월세 대출보증')).toBeInTheDocument();
   });
 
+  it('해당하지 않는 혜택에는 금액을 보이지 않는다', async () => {
+    const [first] = PLAN.benefits.benefits;
+    const benefit = (id: string, eligibility: typeof first.eligibility) => ({
+      ...first,
+      benefit_id: id,
+      name: `${id} 사업`,
+      eligibility,
+      estimated_monthly_value: 200_000,
+    });
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      benefits: {
+        ...PLAN.benefits,
+        benefits: [benefit('확인', 'needs_check'), benefit('없음', 'ineligible')],
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const benefits = await screen.findByRole('region', { name: '2. 혜택 찾기' });
+    const row = (name: string) => within(benefits).getByText(name).closest('li')!;
+    expect(row('확인 사업')).toHaveTextContent('자격 충족 시 월 20만 원');
+    expect(row('없음 사업')).not.toHaveTextContent('20만 원');
+  });
+
   it('오류가 나면 메시지와 다시 시도 버튼을 보여 준다', async () => {
     const streamPlan = vi
       .spyOn(planApi, 'streamPlan')

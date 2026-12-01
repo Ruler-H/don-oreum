@@ -29,7 +29,8 @@ export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props)
                 <li key={b.benefit_id} className="benefits__item">
                   <p className="benefits__head">
                     <span>{b.name}</span>
-                    {b.estimated_monthly_value > 0 && (
+                    {/* 해당 없음은 받을 수 없으니 금액을 보이지 않는다 */}
+                    {b.estimated_monthly_value > 0 && b.eligibility !== 'ineligible' && (
                       <span className="num">
                         {b.eligibility === 'eligible' ? '' : '자격 충족 시 '}월{' '}
                         {formatWon(b.estimated_monthly_value)}
