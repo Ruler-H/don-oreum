@@ -1,0 +1,64 @@
+import pytest
+
+from agents.narration import NarrationError, check_template, percent, render, times, won
+
+
+@pytest.mark.parametrize(
+    ("amount", "expected"),
+    [
+        (335_000, "33만 5,000원"),
+        (2_300_000, "230만 원"),
+        (14_900, "1만 4,900원"),
+        (900, "900원"),
+        (12_345_678, "1,234만 5,678원"),
+        (-50_000, "-5만 원"),
+    ],
+)
+def test_won_은_만_단위로_읽기_쉽게_쓴다(amount, expected):
+    assert won(amount) == expected
+
+
+def test_횟수와_금리_표기():
+    assert times(13.7) == "14회"
+    assert percent(4.7) == "연 4.7%"
+
+
+def test_자리표시자에_값을_채운다():
+    assert render("매달 {saving} 아껴요", {"saving": "3만 원"}) == "매달 3만 원 아껴요"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "매달 30000원을 아껴요",  # 숫자 직접 사용
+        "밤 9시 이후 배달",  # 시간도 숫자 금지
+        "{unknown} 아껴요",  # 모르는 자리표시자
+        "{saving 아껴요",  # 중괄호 짝
+    ],
+)
+def test_규칙을_어긴_문장은_거부한다(text):
+    with pytest.raises(NarrationError):
+        check_template(text, {"saving"})
+
+
+def test_필수_자리표시자가_없으면_거부한다():
+    with pytest.raises(NarrationError, match="maturity"):
+        check_template("{deposit}씩 넣어요", {"deposit", "maturity"}, required={"maturity"})
+
+
+@pytest.mark.parametrize(
+    ("template", "value", "expected"),
+    [
+        ("{x}를 받아요", "366만 2,578원", "366만 2,578원을 받아요"),
+        ("{x}을 받아요", "연 4.7%", "연 4.7%를 받아요"),
+        ("{x}가 넘어요", "14회", "14회가 넘어요"),
+        ("{x}이 넘어요", "14회", "14회가 넘어요"),
+        ("{x}는 좋아요", "케이뱅크", "케이뱅크는 좋아요"),
+        ("{x}은 좋아요", "케이뱅크", "케이뱅크는 좋아요"),
+        ("{x}로 넣고", "12개월", "12개월로 넣고"),
+        ("{x}로 넣고", "3만 원", "3만 원으로 넣고"),
+        ("{x}와 이자", "원금 30만 원", "원금 30만 원과 이자"),
+    ],
+)
+def test_자리표시자_뒤_조사를_값에_맞춘다(template, value, expected):
+    assert render(template, {"x": value}) == expected

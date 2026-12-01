@@ -21,6 +21,8 @@ Won = Annotated[int, Field(description="원 단위 금액")]
 NonNegWon = Annotated[int, Field(ge=0, description="원 단위 금액 (0 이상)")]
 Rate = Annotated[float, Field(ge=0, le=100, description="연 금리(%)")]
 
+TOP_LEAKS = 3  # 사용자에게 설명하는 새는 돈 개수
+
 
 class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -98,6 +100,7 @@ class Leak(Contract):
     monthly_count: float = Field(ge=0, description="월 평균 건수")
     reducible_amount: NonNegWon = Field(description="현실적으로 줄일 수 있는 월 금액")
     reason: str = Field(description="새는 돈으로 본 근거 (사용자에게 보여줄 문장)")
+    tip: str = Field(default="", description="줄이는 방법 (사용자에게 보여줄 문장)")
     evidence_tx_ids: list[str] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
@@ -144,7 +147,8 @@ class SpendingAnalysis(Contract):
     monthly_spending: NonNegWon
     savings_capacity: Won = Field(description="월 수입 - 월 지출 (음수면 적자)")
     category_breakdown: list[CategorySpending]
-    leaks: list[Leak]
+    leaks: list[Leak] = Field(description="줄일 수 있는 금액이 큰 순. 앞의 3개가 TOP 3")
+    summary: str = Field(default="", description="지출 분석 요약 (사용자에게 보여줄 문장)")
 
     @model_validator(mode="after")
     def _capacity(self) -> Self:
@@ -155,6 +159,15 @@ class SpendingAnalysis(Contract):
     @property
     def reducible_total(self) -> int:
         return sum(leak.reducible_amount for leak in self.leaks)
+
+    @property
+    def top_leaks(self) -> list[Leak]:
+        return self.leaks[:TOP_LEAKS]
+
+    @property
+    def top_reducible_total(self) -> int:
+        """새는 돈 TOP 3 를 줄이면 아낄 수 있는 월 금액."""
+        return sum(leak.reducible_amount for leak in self.top_leaks)
 
 
 # ---------------------------------------------------------------------------
@@ -297,6 +310,7 @@ class ProductComparison(Contract):
     term_months: int = Field(ge=1)
     candidates: list[ProductCandidate] = Field(max_length=5)
     recommended_product_code: str | None = None
+    recommendation_reason: str = Field(default="", description="추천 이유 (사용자에게 보여줄 문장)")
 
     @model_validator(mode="after")
     def _recommended(self) -> Self:

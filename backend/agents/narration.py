@@ -1,0 +1,92 @@
+"""LLM 설명 문장에 숫자를 코드가 채워 넣는다.
+
+LLM 은 숫자 대신 {saving} 같은 자리표시자만 쓴다. 숫자를 직접 쓰면 거부하고,
+코드가 계산한 값만 자리표시자에 넣는다. 그래서 사용자에게 보이는 숫자는 모두 SQL·계산기 값이다.
+"""
+
+import re
+from collections.abc import Mapping
+from string import Formatter
+
+_DIGIT = re.compile(r"\d")
+
+
+class NarrationError(ValueError):
+    """자리표시자 규칙을 어긴 문장."""
+
+
+def check_template(text: str, allowed: set[str], required: set[str] = frozenset()) -> None:
+    """숫자를 직접 쓰지 않았고, 허용된 자리표시자만 썼고, 필수 자리표시자를 모두 썼는지 확인한다."""
+    try:
+        fields = [name for _, name, _, _ in Formatter().parse(text) if name is not None]
+    except ValueError as exc:
+        raise NarrationError(f"중괄호가 짝이 맞지 않습니다: {text!r}") from exc
+    if unknown := {f for f in fields if f not in allowed}:
+        raise NarrationError(f"모르는 자리표시자 {sorted(unknown)}: {text!r}")
+    if missing := required - set(fields):
+        raise NarrationError(f"필수 자리표시자 {sorted(missing)} 가 없습니다: {text!r}")
+    literal = "".join(part for part, *_ in Formatter().parse(text))
+    if _DIGIT.search(literal):
+        raise NarrationError(f"숫자를 직접 썼습니다 (자리표시자를 써야 함): {text!r}")
+
+
+def render(text: str, values: Mapping[str, str]) -> str:
+    """자리표시자를 값으로 바꾸고, 바로 뒤 조사(을/를, 이/가 …)를 값의 끝 글자에 맞춘다."""
+    check_template(text, set(values))
+
+    def replace(m: re.Match[str]) -> str:
+        value = values[m[1]]
+        return value + _particle(value, m[2]) if m[2] else value
+
+    return _PLACEHOLDER.sub(replace, text)
+
+
+_PLACEHOLDER = re.compile(r"\{(\w+)\}(으로|로|을|를|이|가|은|는|과|와)?")
+# (받침 있을 때, 받침 없을 때)
+_PARTICLES = {
+    "을": ("을", "를"),
+    "를": ("을", "를"),
+    "이": ("이", "가"),
+    "가": ("이", "가"),
+    "은": ("은", "는"),
+    "는": ("은", "는"),
+    "과": ("과", "와"),
+    "와": ("과", "와"),
+    "으로": ("으로", "로"),
+    "로": ("으로", "로"),
+}
+# 끝이 한글이 아닐 때 읽는 소리의 받침 여부 (%: 퍼센트)
+_TRAILING_BATCHIM = {"%": False}
+
+
+def _particle(value: str, particle: str) -> str:
+    with_batchim, without = _PARTICLES[particle]
+    last = value.rstrip()[-1:] or " "
+    if "가" <= last <= "힣":
+        jong = (ord(last) - ord("가")) % 28
+        if particle in ("으로", "로") and jong == 8:  # ㄹ 받침 뒤는 '로'
+            return without
+        return with_batchim if jong else without
+    if last.isdigit():
+        return with_batchim if last in "013678" else without  # 영 일 삼 육 칠 팔 → 받침
+    return with_batchim if _TRAILING_BATCHIM.get(last, False) else without
+
+
+def won(amount: int) -> str:
+    """원 단위 금액을 읽기 쉬운 한국어로. 335000 → '33만 5,000원', 2300000 → '230만 원'"""
+    sign = "-" if amount < 0 else ""
+    amount = abs(amount)
+    man, rest = divmod(amount, 10_000)
+    if man and rest:
+        return f"{sign}{man:,}만 {rest:,}원"
+    if man:
+        return f"{sign}{man:,}만 원"
+    return f"{sign}{rest:,}원"
+
+
+def times(count: float) -> str:
+    return f"{count:.0f}회"
+
+
+def percent(rate: float) -> str:
+    return f"연 {rate:g}%"

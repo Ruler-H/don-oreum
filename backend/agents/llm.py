@@ -1,0 +1,60 @@
+"""Vertex AI Gemini 호출. 응답은 항상 Pydantic 계약으로 받는다(구조화 출력)."""
+
+import logging
+from functools import lru_cache
+
+import google.auth
+from django.conf import settings
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, ValidationError
+
+logger = logging.getLogger(__name__)
+
+TIMEOUT_MS = 60_000
+
+
+class LLMError(Exception):
+    """Gemini 호출 실패 또는 계약에 맞지 않는 응답."""
+
+
+@lru_cache(maxsize=1)
+def get_client() -> genai.Client:
+    project = settings.GCP_PROJECT_ID or google.auth.default()[1]
+    return genai.Client(
+        vertexai=True,
+        project=project,
+        location=settings.VERTEX_LOCATION,
+        http_options=types.HttpOptions(
+            timeout=TIMEOUT_MS,
+            # 429(쿼터)·5xx 는 지수 백오프로 재시도
+            retry_options=types.HttpRetryOptions(
+                attempts=3, initial_delay=1.0, max_delay=8.0, http_status_codes=[429, 500, 503]
+            ),
+        ),
+    )
+
+
+def generate_json[T: BaseModel](
+    prompt: str, schema: type[T], *, system: str, temperature: float = 0.3
+) -> T:
+    """prompt 에 대한 Gemini 응답을 schema 로 검증해 돌려준다. 실패하면 LLMError."""
+    config = types.GenerateContentConfig(
+        system_instruction=system,
+        response_mime_type="application/json",
+        response_json_schema=schema.model_json_schema(),
+        temperature=temperature,
+    )
+    if settings.VERTEX_MODEL.startswith("gemini-3"):
+        # 설명 문장만 쓰는 작업이라 깊은 추론이 필요 없다. 지연을 줄인다
+        config.thinking_config = types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
+    try:
+        response = get_client().models.generate_content(
+            model=settings.VERTEX_MODEL, contents=prompt, config=config
+        )
+        return schema.model_validate_json(response.text or "")
+    except ValidationError as exc:
+        raise LLMError(f"응답이 {schema.__name__} 계약과 맞지 않습니다: {exc}") from exc
+    except Exception as exc:  # 네트워크·인증·쿼터 오류
+        logger.warning("Gemini 호출 실패: %s", exc)
+        raise LLMError(f"Gemini 호출 실패: {exc}") from exc
