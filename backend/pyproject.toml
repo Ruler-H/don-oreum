@@ -32,6 +32,7 @@ dev = { cmd = "python manage.py runserver", help = "개발 서버 (http://localh
 asgi = { cmd = "uvicorn config.asgi:application --reload", help = "ASGI 서버 (배포와 같은 방식)" }
 mcp = { cmd = "python -m agents.mcp_server", env = { DJANGO_SETTINGS_MODULE = "config.settings" }, help = "MCP 서버 (stdio)" }
 test = { cmd = "pytest", help = "테스트" }
+test-live = { cmd = "pytest -m live", help = "실데이터 검증 (BigQuery·Gemini, ADC 로그인 필요)" }
 lint = { composite = ["ruff check .", "ruff format --check ."], help = "린트·포맷 검사" }
 fmt = { composite = ["ruff check --fix .", "ruff format ."], help = "린트 자동 수정·포맷" }
 makemigrations = { cmd = "python manage.py makemigrations", help = "마이그레이션 생성" }
@@ -70,6 +71,7 @@ known-first-party = ["agents", "config", "core", "savings"]
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.test_settings"
 python_files = ["test_*.py"]
-addopts = "-q"
+addopts = "-q -m 'not live'"
+markers = ["live: 실제 BigQuery·Gemini 를 쓰는 검증 (pdm run test-live)"]
 # 테스트 환경에는 collectstatic 결과(staticfiles/)가 없다
 filterwarnings = ["ignore:No directory at:UserWarning"]
