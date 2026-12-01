@@ -27,9 +27,9 @@ case "$path" in
     [ -x node_modules/.bin/prettier ] && node_modules/.bin/prettier --write --log-level warn "$path" >/dev/null 2>&1
     case "$path" in
       *.ts|*.tsx|*.js|*.jsx)
-        if [ -x node_modules/.bin/eslint ]; then
-          if ! out="$(node_modules/.bin/eslint --fix "$path" 2>&1)"; then
-            echo "ESLint 오류가 남아 있습니다 ($path):" >&2
+        if [ -x node_modules/.bin/oxlint ]; then
+          if ! out="$(node_modules/.bin/oxlint --fix --deny-warnings "$path" 2>&1)"; then
+            echo "oxlint 오류가 남아 있습니다 ($path):" >&2
             echo "$out" >&2
             exit 2
           fi
