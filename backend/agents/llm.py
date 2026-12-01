@@ -1,6 +1,7 @@
 """Vertex AI Gemini 호출. 응답은 항상 Pydantic 계약으로 받는다(구조화 출력)."""
 
 import logging
+import threading
 from functools import lru_cache
 
 import google.auth
@@ -18,8 +19,22 @@ class LLMError(Exception):
     """Gemini 호출 실패 또는 계약에 맞지 않는 응답."""
 
 
-@lru_cache(maxsize=1)
+_client_lock = threading.Lock()
+
+
 def get_client() -> genai.Client:
+    """프로세스에 하나뿐인 Gemini 클라이언트.
+
+    여러 스레드가 처음 동시에 부르면 클라이언트가 여러 개 생기고, 버려진 쪽이 GC 될 때
+    연결을 닫아 다른 스레드의 요청이 'client has been closed' 로 실패한다.
+    그래서 잠금으로 하나만 만든다.
+    """
+    with _client_lock:
+        return _create_client()
+
+
+@lru_cache(maxsize=1)
+def _create_client() -> genai.Client:
     project = settings.GCP_PROJECT_ID or google.auth.default()[1]
     return genai.Client(
         vertexai=True,
