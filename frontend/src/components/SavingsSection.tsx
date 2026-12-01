@@ -1,16 +1,16 @@
 import type { ProductComparison } from '../api/types';
 import { formatRate, formatWon } from '../lib/format';
 
-type Props = { products: ProductComparison };
+type Props = { products: ProductComparison; title?: string };
 
-export function SavingsSection({ products }: Props) {
+export function SavingsSection({ products, title = '3. 적금 시작' }: Props) {
   const recommended = products.candidates.find(
     (c) => c.product_code === products.recommended_product_code,
   );
   return (
     <section id="savings" className="section" aria-labelledby="savings-title">
       <h2 id="savings-title" className="section-title">
-        3. 적금 시작
+        {title}
       </h2>
       <p className="lead">
         {products.recommendation_reason ||

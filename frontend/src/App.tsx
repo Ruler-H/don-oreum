@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { QuickPlanRequest } from './api/types';
 import { AgentActivity, AgentSummary } from './components/AgentActivity';
 import { BenefitsSection } from './components/BenefitsSection';
 import { Disclaimer } from './components/Disclaimer';
@@ -6,22 +7,44 @@ import { OreumSteps } from './components/OreumSteps';
 import { PlanNotice } from './components/PlanNotice';
 import { PersonaPicker } from './components/PersonaPicker';
 import { PlanSection } from './components/PlanSection';
+import { QuickForm } from './components/QuickForm';
+import { QuickResult } from './components/QuickResult';
 import { SavingsSection } from './components/SavingsSection';
 import { SpendingSection } from './components/SpendingSection';
 import { usePlan } from './hooks/usePlan';
+import { useQuickPlan } from './hooks/useQuickPlan';
 import { prefetchSnapshots } from './lib/snapshots';
 import { findPersona, PERSONAS } from './personas';
 
-/** ?user=u002 로 바로 열 수 있다 (시연·스크린샷용) */
+/** ?user=u002 · ?mode=quick 으로 바로 열 수 있다 (시연·스크린샷용) */
 function initialUser(): string | null {
   const id = new URLSearchParams(window.location.search).get('user');
   return findPersona(id) ? id : null;
 }
 
+function initialQuick(): boolean {
+  return new URLSearchParams(window.location.search).get('mode') === 'quick';
+}
+
+function replaceQuery(params: Record<string, string | null>) {
+  const url = new URL(window.location.href);
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null) url.searchParams.delete(k);
+    else url.searchParams.set(k, v);
+  }
+  window.history.replaceState(null, '', url);
+}
+
 export function App() {
-  const [userId, setUserId] = useState<string | null>(initialUser);
+  const [quickMode, setQuickMode] = useState(initialQuick);
+  const [userId, setUserId] = useState<string | null>(() =>
+    initialQuick() ? null : initialUser(),
+  );
   const [attempt, setAttempt] = useState(0);
-  const state = usePlan(userId, attempt);
+  const [quickRequest, setQuickRequest] = useState<QuickPlanRequest | null>(null);
+  const [quickAttempt, setQuickAttempt] = useState(0);
+  const state = usePlan(quickMode ? null : userId, attempt);
+  const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
 
   // 네트워크가 끊겨도 보여 줄 수 있게 페르소나 스냅샷을 미리 받아 둔다
@@ -30,10 +53,15 @@ export function App() {
   }, []);
 
   function select(id: string) {
+    setQuickMode(false);
     setUserId(id);
-    const url = new URL(window.location.href);
-    url.searchParams.set('user', id);
-    window.history.replaceState(null, '', url);
+    replaceQuery({ user: id, mode: null });
+  }
+
+  function openQuick() {
+    setQuickMode(true);
+    setUserId(null);
+    replaceQuery({ user: null, mode: 'quick' });
   }
 
   return (
@@ -45,7 +73,20 @@ export function App() {
       </header>
 
       <main>
-        <PersonaPicker personas={PERSONAS} selectedId={userId} onSelect={select} />
+        <PersonaPicker
+          personas={PERSONAS}
+          selectedId={userId}
+          onSelect={select}
+          quickSelected={quickMode}
+          onQuick={openQuick}
+        />
+
+        {quickMode && (
+          <>
+            <QuickForm onSubmit={setQuickRequest} busy={quickState.status === 'loading'} />
+            <QuickResult state={quickState} onRetry={() => setQuickAttempt((n) => n + 1)} />
+          </>
+        )}
 
         {persona && (
           <>

@@ -4,9 +4,11 @@ type Props = {
   personas: Persona[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  quickSelected?: boolean;
+  onQuick?: () => void;
 };
 
-export function PersonaPicker({ personas, selectedId, onSelect }: Props) {
+export function PersonaPicker({ personas, selectedId, onSelect, quickSelected, onQuick }: Props) {
   return (
     <section className="personas" aria-labelledby="personas-title">
       <h2 id="personas-title" className="section-title">
@@ -29,6 +31,21 @@ export function PersonaPicker({ personas, selectedId, onSelect }: Props) {
             </button>
           </li>
         ))}
+        {onQuick && (
+          <li>
+            <button
+              type="button"
+              className="personas__item personas__item--quick"
+              aria-pressed={Boolean(quickSelected)}
+              onClick={onQuick}
+            >
+              <span className="personas__name">내 조건으로 해 보기</span>
+              <span className="personas__summary">
+                나이·사는 곳·월 소득·목표만 넣으면 혜택과 적금을 찾아요
+              </span>
+            </button>
+          </li>
+        )}
       </ul>
     </section>
   );

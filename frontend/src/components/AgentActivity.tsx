@@ -1,4 +1,4 @@
-import type { ProgressEvent, StepTiming, ToolEvent } from '../api/types';
+import type { Agent, ProgressEvent, StepTiming, ToolEvent } from '../api/types';
 import { AGENTS, agentProgress, parallelGain, toolCalls, type AgentStatus } from '../lib/agents';
 
 const STATUS_TEXT: Record<AgentStatus, string> = {
@@ -9,18 +9,18 @@ const STATUS_TEXT: Record<AgentStatus, string> = {
   error: '실패',
 };
 
-type Props = { events: ProgressEvent[]; tools?: ToolEvent[] };
+type Props = { events: ProgressEvent[]; tools?: ToolEvent[]; only?: Agent[] };
 
 /**
  * 로딩 중: 에이전트마다 지금 무엇을 하는지. 여러 개가 동시에 "일하는 중"이면 병렬이다.
  * 에이전트가 MCP 클라이언트로 부르는 도구를 그 아래에 보여 준다.
  */
-export function AgentActivity({ events, tools = [] }: Props) {
+export function AgentActivity({ events, tools = [], only }: Props) {
   const progress = agentProgress(events);
   const calls = toolCalls(tools);
   return (
     <ol className="agents" aria-label="에이전트 진행 상황">
-      {AGENTS.map((agent) => {
+      {AGENTS.filter((a) => !only || only.includes(a.id)).map((agent) => {
         const { status, seconds } = progress[agent.id];
         return (
           <li key={agent.id} className="agents__item" data-status={status}>

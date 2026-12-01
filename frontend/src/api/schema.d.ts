@@ -126,6 +126,48 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/quick-plan': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Quick Plan
+     * @description 나이·지역·월 소득·저축 목표만으로 혜택 탐색과 적금 추천 (두 에이전트 병렬, MCP 도구).
+     */
+    post: operations['agents_api_quick_plan'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/quick-plan/stream': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Quick Plan Stream
+     * @description 직접 입력 모드를 만들며 에이전트 진행 상황을 SSE 로 보낸다.
+     *
+     *     결과는 POST /quick-plan 과 같다.
+     */
+    get: operations['agents_api_quick_plan_stream'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -301,6 +343,65 @@ export interface components {
       | 'small_frequent'
       | 'transport'
       | 'other';
+    /** LocalCurrencyItem */
+    LocalCurrencyItem: {
+      /**
+       * Subcategory
+       * @description 외식 / 커피 / 장보기
+       */
+      subcategory: string;
+      /**
+       * Monthly Amount
+       * @description 원 단위 금액 (0 이상)
+       */
+      monthly_amount: number;
+    };
+    /**
+     * LocalCurrencySaving
+     * @description 제주 지역화폐(탐나는전)로 결제하면 돌려받는 금액 (규칙 계산, agents.local_currency).
+     */
+    LocalCurrencySaving: {
+      /**
+       * Name
+       * @default 탐나는전
+       */
+      name: string;
+      /**
+       * Eligible Monthly Spending
+       * @description 적립 대상으로 본 월평균 지출
+       */
+      eligible_monthly_spending: number;
+      /**
+       * Items
+       * @description 대상 지출 세부 (큰 순)
+       */
+      items: components['schemas']['LocalCurrencyItem'][];
+      /**
+       * Reward Rate
+       * @description 포인트 적립률 (0.1 = 10%)
+       */
+      reward_rate: number;
+      /**
+       * Monthly Payment Cap
+       * @description 월 적립 대상 결제 한도
+       */
+      monthly_payment_cap: number;
+      /**
+       * Monthly Saving
+       * @description 월 적립액 = min(대상 지출, 한도) × 적립률
+       */
+      monthly_saving: number;
+      /**
+       * Policy Note
+       * @description 적용한 정책 (기간·한도)
+       */
+      policy_note: string;
+      /**
+       * Source
+       * @description 정책 출처
+       */
+      source: string;
+    };
     /** PreferentialCondition */
     PreferentialCondition: {
       condition_type?: components['schemas']['ConditionType'] | null;
@@ -471,6 +572,14 @@ export interface components {
        * @description 줄일 수 있는 금액이 큰 순. 앞의 3개가 TOP 3
        */
       leaks: components['schemas']['Leak'][];
+      /** @description 탐나는전 결제로 돌려받을 수 있는 금액 (제주) */
+      local_currency?: components['schemas']['LocalCurrencySaving'] | null;
+      /**
+       * Transactions Known
+       * @description 거래 내역으로 만든 분석인지 (False: 직접 입력, 카드 실적·자동이체 모름)
+       * @default true
+       */
+      transactions_known: boolean;
       /**
        * Summary
        * @description 지출 분석 요약 (사용자에게 보여줄 문장)
@@ -538,7 +647,7 @@ export interface components {
      * ActionType
      * @enum {string}
      */
-    ActionType: 'cut_spending' | 'apply_benefit' | 'open_product';
+    ActionType: 'cut_spending' | 'apply_benefit' | 'open_product' | 'use_local_currency';
     /** Benefit */
     Benefit: {
       /** Benefit Id */
@@ -777,6 +886,68 @@ export interface components {
      * @enum {string}
      */
     Verdict: 'pass' | 'revise' | 'block';
+    /**
+     * QuickPlan
+     * @description POST /api/quick-plan 응답. 지출 분석·실행 계획 없이 혜택과 적금 추천만.
+     */
+    QuickPlan: {
+      profile: components['schemas']['UserProfile'];
+      goal: components['schemas']['SavingsGoal'];
+      /**
+       * Monthly Deposit
+       * @description 적금 비교에 쓴 월 납입액
+       */
+      monthly_deposit: number;
+      /**
+       * Assumptions
+       * @description 직접 입력이라 가정한 것 (화면에 그대로 보여 줌)
+       */
+      assumptions: string[];
+      benefits: components['schemas']['BenefitSearchResult'];
+      products: components['schemas']['ProductComparison'];
+      /** Steps */
+      steps: components['schemas']['StepTiming'][];
+      /** Tool Calls */
+      tool_calls: string[];
+      /** Total Seconds */
+      total_seconds: number;
+      /** Degraded */
+      degraded?: ('data' | 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail')[];
+      /**
+       * Source
+       * @default live
+       * @enum {string}
+       */
+      source: 'live' | 'cache';
+    };
+    /** QuickPlanRequest */
+    QuickPlanRequest: {
+      /**
+       * Age
+       * @description 나이 (만)
+       */
+      age: number;
+      /**
+       * Region
+       * @enum {string}
+       */
+      region: '제주시' | '서귀포시' | '제주 외 지역';
+      /**
+       * Monthly Income
+       * @description 월 소득(원, 세후)
+       */
+      monthly_income: number;
+      /**
+       * Goal Amount
+       * @description 목표 금액(원)
+       */
+      goal_amount: number;
+      /**
+       * Goal Months
+       * @description 목표 기간(개월)
+       */
+      goal_months: number;
+    };
   };
   responses: never;
   parameters: never;
@@ -944,6 +1115,60 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description SSE. `step`(ProgressEvent: 에이전트 시작·끝) 이벤트가 이어지고, 마지막에 `result`(UserPlan) 또는 `error`({status, message}). */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': string;
+        };
+      };
+    };
+  };
+  agents_api_quick_plan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuickPlanRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['QuickPlan'];
+        };
+      };
+    };
+  };
+  agents_api_quick_plan_stream: {
+    parameters: {
+      query: {
+        /** @description 나이 (만) */
+        age: number;
+        region: '제주시' | '서귀포시' | '제주 외 지역';
+        /** @description 월 소득(원, 세후) */
+        monthly_income: number;
+        /** @description 목표 금액(원) */
+        goal_amount: number;
+        /** @description 목표 기간(개월) */
+        goal_months: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SSE. `step`·`tool` 이벤트가 이어지고, 마지막에 `result`(QuickPlan) 또는 `error`({status, message}). */
       200: {
         headers: {
           [name: string]: unknown;

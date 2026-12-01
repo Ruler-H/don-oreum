@@ -5,6 +5,7 @@ const ACTION_LABEL: Record<SavingsPlan['actions'][number]['action_type'], string
   open_product: '적금',
   apply_benefit: '혜택',
   cut_spending: '지출',
+  use_local_currency: '탐나는전',
 };
 
 type Props = { plan: SavingsPlan };

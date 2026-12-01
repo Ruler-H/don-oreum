@@ -7,13 +7,13 @@ const GROUPS: { eligibility: Benefit['eligibility']; title: string }[] = [
   { eligibility: 'ineligible', title: '해당하지 않아요' },
 ];
 
-type Props = { benefits: BenefitSearchResult };
+type Props = { benefits: BenefitSearchResult; title?: string };
 
-export function BenefitsSection({ benefits }: Props) {
+export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props) {
   return (
     <section id="benefits" className="section" aria-labelledby="benefits-title">
       <h2 id="benefits-title" className="section-title">
-        2. 혜택 찾기
+        {title}
       </h2>
       {benefits.benefits.length === 0 && <p className="muted">찾은 청년 정책이 없어요.</p>}
       {GROUPS.map(({ eligibility, title }) => {

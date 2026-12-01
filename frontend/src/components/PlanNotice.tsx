@@ -2,7 +2,9 @@ import type { UserPlan } from '../api/types';
 import { agentLabel } from '../lib/agents';
 
 /** 이번 결과가 평소와 다르게 만들어졌을 때 알린다 (스냅샷, 일부 에이전트 대체) */
-export function PlanNotice({ plan }: { plan: UserPlan }) {
+type Props = { plan: Pick<UserPlan, 'degraded'> & { source: string } };
+
+export function PlanNotice({ plan }: Props) {
   if (plan.source === 'snapshot') {
     return (
       <p className="notice" role="status">

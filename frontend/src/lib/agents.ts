@@ -2,7 +2,7 @@ import type { Agent, ProgressEvent, StepTiming, ToolEvent } from '../api/types';
 
 // 화면에 보여 주는 에이전트 순서와 이름 (backend STEP_AGENT 의 키)
 export const AGENTS: { id: Agent; label: string; detail: string }[] = [
-  { id: 'data', label: '데이터 조회', detail: 'MCP 도구 4개' },
+  { id: 'data', label: '데이터 조회', detail: 'MCP 도구 5개' },
   { id: 'spending', label: '지출 분석', detail: '새는 돈 찾기' },
   { id: 'benefits', label: '혜택 탐색', detail: '청년 정책 검색' },
   { id: 'products', label: '상품 비교', detail: '적금 금리·우대 조건' },

@@ -81,8 +81,8 @@
         "monthly_amount": 115333,
         "monthly_count": 21.0,
         "reducible_amount": 34000,
-        "reason": "교대 근무 피로로 인해 카페에서 21회번에 걸쳐 11만 5,333원이라는 적지 않은 돈이 새고 있습니다.",
-        "tip": "개인 텀블러를 챙겨 할인을 받거나 저렴한 사내 카페를 이용하면 매달 3만 4,000원을 아낄 수 있습니다.",
+        "reason": "매달 카페에서 21회에 걸쳐 11만 5,333원을 지출하고 계십니다.",
+        "tip": "텀블러를 사용하거나 저가형 브랜드로 바꾸면 매달 3만 4,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0193",
           "u002-0189",
@@ -113,8 +113,8 @@
         "monthly_amount": 60967,
         "monthly_count": 2.7,
         "reducible_amount": 30000,
-        "reason": "밤늦게 퇴근한 뒤 출출함을 참지 못하고 배달 음식을 3회번 시키면서 6만 967원을 지출하셨습니다.",
-        "tip": "간단한 야식거리를 미리 장만해 두면 배달 횟수를 줄여 매달 3만 원을 아낄 수 있습니다.",
+        "reason": "교대 근무 후 밤늦게 배달 음식을 3회 주문하여 6만 967원을 지출하셨습니다.",
+        "tip": "퇴근 전 가벼운 간식을 미리 준비해 두면 매달 3만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0192",
           "u002-0183",
@@ -133,8 +133,8 @@
         "monthly_amount": 79500,
         "monthly_count": 12.7,
         "reducible_amount": 23000,
-        "reason": "편의점에서 무심코 결제한 소액이 13회번 모여 한 달에 7만 9,500원에 달하는 지출이 되었습니다.",
-        "tip": "편의점 방문 횟수를 줄이고 묶음 상품을 미리 구매해 두면 매달 2만 3,000원을 아낄 수 있습니다.",
+        "reason": "편의점에서 소액으로 13회 동안 7만 9,500원을 지출하셨습니다.",
+        "tip": "필요한 물건을 묶음으로 미리 구매해 두면 매달 2만 3,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0180",
           "u002-0177",
@@ -159,7 +159,27 @@
         ]
       }
     ],
-    "summary": "최근 3개월 동안 매달 215만 원을 벌어 161만 7,200원을 쓰고 53만 2,800원의 저축 여력이 남았습니다. 세 가지 지출만 조금씩 줄여도 매달 8만 7,000원을 더 모을 수 있으니 은별 님의 건강한 저축 생활을 응원합니다.",
+    "local_currency": {
+      "name": "탐나는전",
+      "eligible_monthly_spending": 194833,
+      "items": [
+        {
+          "subcategory": "커피",
+          "monthly_amount": 115333
+        },
+        {
+          "subcategory": "외식",
+          "monthly_amount": 79500
+        }
+      ],
+      "reward_rate": 0.1,
+      "monthly_payment_cap": 2000000,
+      "monthly_saving": 19483,
+      "policy_note": "12월 한 달 월 결제 200만 원까지 10% 적립 (한도 2배)",
+      "source": "제주특별자치도 발표 (2026-12-01): 연매출 10억 원 이하 가맹점 결제액 10% 포인트 적립"
+    },
+    "transactions_known": true,
+    "summary": "최근 3개월 동안 매달 215만 원을 벌어 161만 7,200원을 쓰고 남은 53만 2,800원을 저축할 수 있는 상태입니다. 이렇게 세 가지 지출만 줄여도 매달 8만 7,000원을 더 모을 수 있으니 힘내시길 바랍니다.",
     "ai_explained": true
   },
   "benefits": {
@@ -549,7 +569,7 @@
       }
     ],
     "recommended_product_code": "01012000210000000000",
-    "recommendation_reason": "매달 61만 원씩 24개월 동안 꾸준히 저축하여 1,516만 8,970원의 든든한 목돈을 만들고 싶은 제주 청년분에게 이 상품을 추천합니다. 복잡한 조건 없이 급여이체 우대 조건만 채우면 연 4.1%의 금리를 온전히 받을 수 있어 첫 목돈 마련에 매우 유리합니다.",
+    "recommendation_reason": "매월 61만 원씩 24개월 동안 저축하여 연 4.1%의 금리로 1,516만 8,970원을 만들 수 있는 든든한 상생 적금입니다. 정규직 급여 이체 계좌를 변경하는 것만으로 우대 조건을 모두 채울 수 있고 놓치는 조건이 없어 제주 청년의 목돈 마련에 안성맞춤입니다.",
     "ai_explained": true
   },
   "plan": {
@@ -564,48 +584,56 @@
       {
         "order": 1,
         "action_type": "open_product",
-        "title": "주식회사 케이뱅크 주거래우대 자유적금 가입하기",
-        "detail": "다가오는 급여일인 12월 10일에 맞춰 주식회사 케이뱅크의 주거래우대 자유적금에 가입하고 매달 61만 원씩 자동이체되도록 설정하여 우대금리 혜택을 챙깁니다.",
+        "title": "주식회사 케이뱅크 적금 가입하기",
+        "detail": "다가오는 12월 10일에 맞춰 주식회사 케이뱅크의 주거래우대 자유적금에 가입하고 매달 61만 원씩 자동으로 이체되도록 설정합니다.",
         "monthly_impact": 610000,
         "ref_id": "01012000210000000000"
       },
       {
         "order": 2,
         "action_type": "apply_benefit",
-        "title": "청년내일저축계좌사업 자격 확인 및 신청",
-        "detail": "행정복지센터나 복지로 홈페이지를 통해 본인이 청년내일저축계좌사업 지원 대상에 해당하는지 자격을 확인하고 신청하여 매달 30만 원의 지원금을 확보합니다.",
+        "title": "청년내일저축계좌사업 신청하기",
+        "detail": "정부에서 지원하는 청년내일저축계좌사업의 가입 자격을 꼼꼼히 확인하고 신청하여 매달 30만 원의 추가 적립 혜택을 챙깁니다.",
         "monthly_impact": 300000,
         "ref_id": "20260421005400212780"
       },
       {
         "order": 3,
         "action_type": "apply_benefit",
-        "title": "청년월세 지원 지원 자격 확인 및 신청",
-        "detail": "지자체 포털을 통해 청년월세 지원 자격을 확인하고 신청 절차를 밟아 매달 주거비 20만 원을 지원받을 수 있도록 준비합니다.",
+        "title": "청년월세 지원 지원금 신청하기",
+        "detail": "주거비 부담을 덜어주는 청년월세 지원의 대상 자격을 확인하고 신청하여 매달 20만 원을 지원받도록 합니다.",
         "monthly_impact": 200000,
         "ref_id": "20260421005400212801"
       },
       {
         "order": 4,
-        "action_type": "cut_spending",
-        "title": "텀블러 사용으로 소액 지출 줄이기",
-        "detail": "출근할 때 개인 텀블러를 챙겨 음료 할인을 받거나 사내 카페를 이용하는 방법으로 매달 3만 4,000원을 아낍니다.",
-        "monthly_impact": 34000,
-        "ref_id": "small_frequent"
+        "action_type": "use_local_currency",
+        "title": "제주 지역화폐 결제하기",
+        "detail": "연매출 기준에 맞는 동네 가게에서 탐나는전을 적극적으로 사용하여 이번 달 1만 9,483원의 캐시백을 돌려받습니다.",
+        "monthly_impact": 19483,
+        "ref_id": "tamnajeon"
       },
       {
         "order": 5,
         "action_type": "cut_spending",
-        "title": "야식 배달 줄이고 미리 장보기",
-        "detail": "교대 근무 후 출출할 때를 대비해 간단한 야식거리를 마트에서 미리 구매해 두는 방식으로 배달을 줄여 매달 3만 원을 절약합니다.",
-        "monthly_impact": 30000,
-        "ref_id": "delivery"
+        "title": "잦은 소액 결제 줄이기",
+        "detail": "카페 이용 대신 개인 텀블러를 사용하거나 저가형 브랜드로 대체하여 이번 달 3만 4,000원을 아낍니다.",
+        "monthly_impact": 34000,
+        "ref_id": "small_frequent"
       },
       {
         "order": 6,
         "action_type": "cut_spending",
-        "title": "편의점 방문 줄이기",
-        "detail": "필요한 물품은 편의점 대신 대형마트에서 묶음 상품으로 미리 구매하여 편의점 방문 횟수를 줄이고 매달 2만 3,000원을 저축합니다.",
+        "title": "심야 배달 음식 줄이기",
+        "detail": "늦은 퇴근길 허기를 달랠 가벼운 간식을 미리 준비해 두는 방법으로 야식 배달을 줄여 이번 달 3만 원을 절약합니다.",
+        "monthly_impact": 30000,
+        "ref_id": "delivery"
+      },
+      {
+        "order": 7,
+        "action_type": "cut_spending",
+        "title": "생필품 소액 결제 줄이기",
+        "detail": "필요한 물건이 있을 때마다 매번 사지 않고 묶음으로 미리 구매하여 이번 달 2만 3,000원의 지출을 줄입니다.",
         "monthly_impact": 23000,
         "ref_id": "small_frequent"
       }
@@ -613,7 +641,7 @@
     "projected_amount": 15168970,
     "achieves_goal": false,
     "months_to_goal": 49,
-    "summary": "은별 님의 목표인 2년 뒤 전세 보증금 마련을 위해 매달 61만 원씩 저축하면 만기 시 1,516만 8,970원을 모으게 됩니다. 목표 금액인 3,000만 원에 도달하기에는 1,483만 1,030원이 부족하여 지금의 저축 속도로는 총 49개월이 걸립니다. 부족한 부분을 채울 수 있도록 생활 속 지출을 줄이고 정부 지원 혜택 자격을 꼼꼼히 확인하여 실행해 보시기 바랍니다.",
+    "summary": "은별 님의 목표인 2년 뒤 전세 보증금 마련을 위해 이번 달부터 매달 61만 원씩 저축을 실행합니다. 이 계획대로 모으면 만기 시 1,516만 8,970원을 마련할 수 있으나, 목표 금액인 3,000만 원에 도달하기에는 1,483만 1,030원이 부족하여 목표 달성까지 총 49개월이 걸릴 수 있습니다. 부족한 부분을 채우기 위해 이번 달 지출을 줄여 매달 8만 7,000원을 추가로 저축하고, 자격 확인이 필요한 혜택들을 적극적으로 신청하여 달성 기간을 단축해 봅시다.",
     "ai_explained": true
   },
   "guardrail": {
@@ -632,44 +660,44 @@
   "steps": [
     {
       "agent": "data",
-      "step": "데이터 조회 (MCP 4개 병렬)",
+      "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.34,
+      "seconds": 1.38,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.34,
-      "seconds": 4.05,
+      "started_at": 1.38,
+      "seconds": 2.43,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.34,
-      "seconds": 9.18,
+      "started_at": 1.38,
+      "seconds": 5.68,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.34,
-      "seconds": 15.71,
+      "started_at": 1.38,
+      "seconds": 9.75,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 17.05,
-      "seconds": 7.58,
+      "started_at": 11.13,
+      "seconds": 8.32,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 24.63,
-      "seconds": 2.35,
+      "started_at": 19.46,
+      "seconds": 2.7,
       "fallback": false
     }
   ],
@@ -678,13 +706,14 @@
     "get_savings_goal",
     "get_monthly_spending",
     "find_leaks",
+    "estimate_local_currency",
     "search_savings",
     "search_policies",
     "search_policies",
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 26.98,
+  "total_seconds": 22.16,
   "degraded": [],
   "source": "live"
 }

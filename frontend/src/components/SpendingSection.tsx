@@ -1,4 +1,4 @@
-import type { SpendingAnalysis } from '../api/types';
+import type { LocalCurrencySaving, SpendingAnalysis } from '../api/types';
 import { formatCount, formatShare, formatWon } from '../lib/format';
 
 type Props = { spending: SpendingAnalysis };
@@ -48,6 +48,8 @@ export function SpendingSection({ spending }: Props) {
         ))}
       </ol>
 
+      {spending.local_currency && <LocalCurrency saving={spending.local_currency} />}
+
       <h3 className="subsection-title">카테고리별 월평균</h3>
       <table className="table">
         <tbody>
@@ -61,5 +63,32 @@ export function SpendingSection({ spending }: Props) {
         </tbody>
       </table>
     </section>
+  );
+}
+
+const SUBCATEGORY_LABEL: Record<string, string> = { 외식: '외식', 커피: '카페', 장보기: '장보기' };
+
+/** 제주 지역화폐: 숫자는 백엔드 계산값 그대로 */
+function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
+  return (
+    <div className="local" aria-labelledby="local-title">
+      <h3 id="local-title" className="subsection-title">
+        제주 {saving.name}으로 결제하면
+      </h3>
+      <p className="local__saving num">매달 {formatWon(saving.monthly_saving)} 돌려받아요</p>
+      <p>
+        {saving.items
+          .map(
+            (i) =>
+              `${SUBCATEGORY_LABEL[i.subcategory] ?? i.subcategory} ${formatWon(i.monthly_amount)}`,
+          )
+          .join(' · ')}{' '}
+        <span className="muted">(월 {formatWon(saving.eligible_monthly_spending)})</span>의{' '}
+        {Math.round(saving.reward_rate * 100)}%를 포인트로 적립
+      </p>
+      <p className="muted local__note">
+        {saving.policy_note}. 연매출 10억 원 이하 가맹점 기준이라 대형마트·배달앱 결제는 뺐어요.
+      </p>
+    </div>
   );
 }

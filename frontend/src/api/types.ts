@@ -18,6 +18,9 @@ export type SavingsPlan = Schemas['SavingsPlan'];
 export type PlanAction = Schemas['PlanAction'];
 export type StepTiming = Schemas['StepTiming'];
 export type GuardrailResult = Schemas['GuardrailResult'];
+export type LocalCurrencySaving = Schemas['LocalCurrencySaving'];
+export type QuickPlan = Schemas['QuickPlan'];
+export type QuickPlanRequest = Schemas['QuickPlanRequest'];
 export type Agent = StepTiming['agent'];
 
 /**

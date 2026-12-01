@@ -4,12 +4,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { ApiError } from './api/client';
 import * as planApi from './api/plan';
-import type { ProgressEvent, ToolEvent, UserPlan } from './api/types';
+import type { ProgressEvent, QuickPlan, ToolEvent, UserPlan } from './api/types';
 import { REQUIRED_LINES } from './lib/disclaimers';
 import { forgetSnapshots } from './lib/snapshots';
 import fixture from './test/fixtures/plan-u002.json';
 
 const PLAN = fixture as unknown as UserPlan;
+const QUICK: QuickPlan = {
+  profile: PLAN.profile,
+  goal: PLAN.goal,
+  monthly_deposit: 500_000,
+  assumptions: [
+    '월 납입액은 목표 금액을 기간으로 나눈 50만 원으로 계산했어요 (월 소득의 절반까지만).',
+  ],
+  benefits: PLAN.benefits,
+  products: PLAN.products,
+  steps: [],
+  tool_calls: ['search_policies', 'search_savings'],
+  total_seconds: 12,
+  degraded: [],
+  source: 'live',
+};
 
 describe('App', () => {
   beforeEach(() => {
@@ -238,5 +253,70 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
     await screen.findByText('예전 문구');
     for (const line of REQUIRED_LINES) expect(screen.getByText(line)).toBeInTheDocument();
+  });
+
+  it('직접 입력: 다섯 가지를 넣으면 두 에이전트만 돌려 혜택과 적금을 보여 준다', async () => {
+    let respond: (plan: QuickPlan) => void = () => {};
+    const stream = vi
+      .spyOn(planApi, 'streamQuickPlan')
+      .mockImplementation(() => new Promise((resolve) => (respond = resolve)));
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /내 조건으로 해 보기/ }));
+    const income = screen.getByLabelText('월 소득 (세후, 만 원)');
+    await userEvent.clear(income);
+    await userEvent.type(income, '240');
+    await userEvent.selectOptions(screen.getByLabelText('사는 곳'), '서귀포시');
+    await userEvent.click(screen.getByRole('button', { name: '혜택과 적금 찾기' }));
+
+    expect(stream).toHaveBeenCalledWith(
+      {
+        age: 27,
+        region: '서귀포시',
+        monthly_income: 2_400_000,
+        goal_amount: 6_000_000,
+        goal_months: 12,
+      },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    const agents = screen.getByRole('list', { name: '에이전트 진행 상황' });
+    expect(
+      within(agents)
+        .getAllByRole('listitem')
+        .map((li) => li.dataset.status),
+    ).toHaveLength(2);
+    expect(window.location.search).toBe('?mode=quick');
+
+    respond(QUICK);
+    expect(await screen.findByRole('heading', { name: '받을 수 있는 혜택' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '맞는 적금' })).toBeInTheDocument();
+    expect(screen.getByText(QUICK.assumptions[0])).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '4. 이번 달 계획' })).not.toBeInTheDocument();
+  });
+
+  it('탐나는전으로 결제하면 돌려받는 금액을 지출 점검에 보여 준다', async () => {
+    const local = {
+      name: '탐나는전',
+      eligible_monthly_spending: 182_800,
+      items: [
+        { subcategory: '외식', monthly_amount: 137_400 },
+        { subcategory: '커피', monthly_amount: 45_400 },
+      ],
+      reward_rate: 0.1,
+      monthly_payment_cap: 2_000_000,
+      monthly_saving: 18_280,
+      policy_note: '12월 한 달 월 결제 200만 원까지 10% 적립 (한도 2배)',
+      source: '제주특별자치도',
+    };
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      spending: { ...PLAN.spending, local_currency: local },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(await screen.findByText('매달 1만 8,280원 돌려받아요')).toBeInTheDocument();
+    expect(screen.getByText(/외식 13만 7,400원 · 카페 4만 5,400원/)).toBeInTheDocument();
+    expect(screen.getByText(/12월 한 달 월 결제 200만 원까지/)).toBeInTheDocument();
   });
 });
