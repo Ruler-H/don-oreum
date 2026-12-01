@@ -1,0 +1,687 @@
+{
+  "profile": {
+    "user_id": "u003",
+    "nickname": "바다",
+    "age": 24,
+    "region": "제주시 아라동",
+    "job": "공공기관 청년 인턴 (계약직)",
+    "employment_type": "계약직",
+    "monthly_net_income": 1800000,
+    "pay_day": 20,
+    "housing_type": "본가 거주",
+    "monthly_rent": 0,
+    "has_car": false
+  },
+  "goal": {
+    "description": "첫 적금 시작 (월 30만 원)",
+    "target_amount": 3600000,
+    "months": 12
+  },
+  "spending": {
+    "user_id": "u003",
+    "period_start": "2026-09-01",
+    "period_end": "2026-11-30",
+    "monthly_income": 1800000,
+    "monthly_spending": 1333083,
+    "savings_capacity": 466917,
+    "category_breakdown": [
+      {
+        "category": "쇼핑",
+        "monthly_amount": 521600,
+        "share": 0.3913
+      },
+      {
+        "category": "가족",
+        "monthly_amount": 200000,
+        "share": 0.15
+      },
+      {
+        "category": "교육",
+        "monthly_amount": 150000,
+        "share": 0.1125
+      },
+      {
+        "category": "식비",
+        "monthly_amount": 145633,
+        "share": 0.1092
+      },
+      {
+        "category": "여가",
+        "monthly_amount": 102900,
+        "share": 0.0772
+      },
+      {
+        "category": "카페",
+        "monthly_amount": 62033,
+        "share": 0.0465
+      },
+      {
+        "category": "교통",
+        "monthly_amount": 53617,
+        "share": 0.0402
+      },
+      {
+        "category": "통신",
+        "monthly_amount": 45000,
+        "share": 0.0338
+      },
+      {
+        "category": "생활",
+        "monthly_amount": 37400,
+        "share": 0.0281
+      },
+      {
+        "category": "구독",
+        "monthly_amount": 14900,
+        "share": 0.0112
+      }
+    ],
+    "monthly_card_spending": 1088083,
+    "auto_debit_count": 1,
+    "leaks": [
+      {
+        "leak_type": "late_night",
+        "category": "쇼핑",
+        "subcategory": "온라인",
+        "monthly_amount": 521600,
+        "monthly_count": 6.0,
+        "reducible_amount": 260000,
+        "reason": "밤늦게 온라인으로 물건을 사는 습관 때문에 52만 1,600원이나 지출하셨습니다.",
+        "tip": "장바구니에 담아두고 다음 날 아침에 다시 고민하는 습관을 들이면 매달 26만 원을 아낄 수 있습니다.",
+        "evidence_tx_ids": [
+          "u003-0209",
+          "u003-0206",
+          "u003-0186",
+          "u003-0181",
+          "u003-0175",
+          "u003-0171",
+          "u003-0154",
+          "u003-0138",
+          "u003-0135",
+          "u003-0089",
+          "u003-0086",
+          "u003-0078",
+          "u003-0066",
+          "u003-0063",
+          "u003-0061",
+          "u003-0039",
+          "u003-0031",
+          "u003-0020"
+        ]
+      },
+      {
+        "leak_type": "small_frequent",
+        "category": "카페",
+        "subcategory": "커피",
+        "monthly_amount": 62033,
+        "monthly_count": 11.3,
+        "reducible_amount": 18000,
+        "reason": "자주 마시는 커피와 소액 결제가 쌓여 6만 2,033원의 지출이 발생했습니다.",
+        "tip": "텀블러를 사용하거나 개인 컵 할인 혜택을 챙기면 매달 1만 8,000원을 절약할 수 있습니다.",
+        "evidence_tx_ids": [
+          "u003-0204",
+          "u003-0191",
+          "u003-0184",
+          "u003-0177",
+          "u003-0160",
+          "u003-0155",
+          "u003-0153",
+          "u003-0152",
+          "u003-0151",
+          "u003-0141",
+          "u003-0132",
+          "u003-0127",
+          "u003-0123",
+          "u003-0122",
+          "u003-0118",
+          "u003-0109",
+          "u003-0104",
+          "u003-0103",
+          "u003-0096",
+          "u003-0092"
+        ]
+      }
+    ],
+    "summary": "최근 3개월 동안 매달 180만 원을 벌어 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 남았습니다. 가장 큰 지출 두 가지만 줄여도 매달 27만 8,000원을 더 모을 수 있으니 힘내시기 바랍니다.",
+    "ai_explained": true
+  },
+  "benefits": {
+    "user_id": "u003",
+    "benefits": [
+      {
+        "benefit_id": "20260421005400212780",
+        "name": "청년내일저축계좌사업",
+        "provider": "제주특별자치도 복지가족국 복지정책과",
+        "benefit_type": "asset_matching",
+        "eligibility": "needs_check",
+        "estimated_monthly_value": 300000,
+        "related_categories": [],
+        "conditions": [
+          "만 15세~39세",
+          "기준 중위소득 50% 이하 가구의 일하는 청년",
+          "근로(사업)소득 월 10만원 이상"
+        ],
+        "unmet_conditions": [
+          "가구 기준 중위소득 50% 이하 여부 확인 필요"
+        ],
+        "apply_url": "https://www.bokjiro.go.kr/",
+        "source": "온통청년 정책 20260421005400212780 (제주)"
+      },
+      {
+        "benefit_id": "20250623005400111115",
+        "name": "청년내일저축계좌 운영",
+        "provider": "사회복지정책실",
+        "benefit_type": "asset_matching",
+        "eligibility": "needs_check",
+        "estimated_monthly_value": 300000,
+        "related_categories": [],
+        "conditions": [
+          "기준 중위소득 100% 이하",
+          "월 근로소득 250만원 이하"
+        ],
+        "unmet_conditions": [
+          "가구 기준 중위소득 100% 이하 여부 확인 필요"
+        ],
+        "apply_url": null,
+        "source": "온통청년 정책 20250623005400111115 (전국)"
+      },
+      {
+        "benefit_id": "20250618005400111001",
+        "name": "청년 자산형성 지원(청년도약계좌)",
+        "provider": "금융위원회",
+        "benefit_type": "asset_matching",
+        "eligibility": "needs_check",
+        "estimated_monthly_value": 0,
+        "related_categories": [],
+        "conditions": [
+          "개인소득 총급여액 7,500만원 이하",
+          "가구소득 기준 중위소득 250% 이하",
+          "금융소득종합과세 대상자 제외"
+        ],
+        "unmet_conditions": [
+          "가구소득 기준 중위소득 250% 이하 여부 확인 필요",
+          "금융소득종합과세 대상 여부 확인 필요",
+          "청년희망적금 가입 유지 여부 확인 필요"
+        ],
+        "apply_url": null,
+        "source": "온통청년 정책 20250618005400111001 (전국)"
+      },
+      {
+        "benefit_id": "20260605005400113228",
+        "name": "청년미래적금",
+        "provider": "금융위원회",
+        "benefit_type": "asset_matching",
+        "eligibility": "needs_check",
+        "estimated_monthly_value": 0,
+        "related_categories": [],
+        "conditions": [
+          "총급여 7,500만원 이하",
+          "가구 중위소득 200% 이하"
+        ],
+        "unmet_conditions": [
+          "가구 중위소득 200% 이하 여부 확인 필요"
+        ],
+        "apply_url": null,
+        "source": "온통청년 정책 20260605005400113228 (전국)"
+      },
+      {
+        "benefit_id": "20260421005400212786",
+        "name": "일하는 청년 보금자리 지원 사업",
+        "provider": "제주특별자치도청",
+        "benefit_type": "housing",
+        "eligibility": "needs_check",
+        "estimated_monthly_value": 0,
+        "related_categories": [
+          "주거"
+        ],
+        "conditions": [
+          "만 15세~39세 청년 노동자",
+          "월급여 382만원 미만",
+          "도내 중소기업 재직 및 기업이 숙소 임차 또는 주거지원비 지급"
+        ],
+        "unmet_conditions": [
+          "소속 기관이 도내 중소기업에 해당하는지 여부 확인 필요",
+          "기업이 숙소를 임차하여 제공하거나 주거지원비를 지급하는지 여부 확인 필요"
+        ],
+        "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
+        "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)"
+      },
+      {
+        "benefit_id": "20260421005400212785",
+        "name": "제주청년 희망사다리 재형저축 사업",
+        "provider": "제주특별자치도청",
+        "benefit_type": "asset_matching",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 250000,
+        "related_categories": [],
+        "conditions": [
+          "만 15세~39세 정규직 노동자",
+          "직전 3개월 평균 임금총액이 5인 이상 사업체 평균 임금 미만"
+        ],
+        "unmet_conditions": [
+          "정규직 노동자 조건 미충족 (현재 계약직 인턴)"
+        ],
+        "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
+        "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)"
+      },
+      {
+        "benefit_id": "20260421005400212801",
+        "name": "청년월세 지원",
+        "provider": "제주특별자치도",
+        "benefit_type": "housing",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 200000,
+        "related_categories": [
+          "주거"
+        ],
+        "conditions": [
+          "만 19세~34세 이하",
+          "부모와 별도 거주하는 무주택 청년 세대주",
+          "기준 중위소득 60% 이하"
+        ],
+        "unmet_conditions": [
+          "부모와 별도 거주하는 무주택 청년 세대주 조건 미충족 (현재 본가 거주)"
+        ],
+        "apply_url": "https://www.jeju.go.kr/city/welfare/monthlyrent.htm",
+        "source": "온통청년 정책 20260421005400212801 (제주)"
+      },
+      {
+        "benefit_id": "20250716005400111306",
+        "name": "청년월세 한시 특별지원",
+        "provider": "주택토지실",
+        "benefit_type": "housing",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 200000,
+        "related_categories": [
+          "주거"
+        ],
+        "conditions": [
+          "청년가구 중위소득 60% 이하 및 원가구 중위소득 100% 이하",
+          "재산기준 충족",
+          "부모와 별도 거주하는 무주택 청년"
+        ],
+        "unmet_conditions": [
+          "부모와 별도 거주하는 무주택 청년 조건 미충족 (현재 본가 거주)"
+        ],
+        "apply_url": "https://www.bokjiro.go.kr/",
+        "source": "온통청년 정책 20250716005400111306 (제주, 사업 종료 2027-12-31)"
+      },
+      {
+        "benefit_id": "20260422005400212846",
+        "name": "제주 청년 희망충전 월세 지원",
+        "provider": "제주특별자치도",
+        "benefit_type": "housing",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 0,
+        "related_categories": [],
+        "conditions": [
+          "만 35~39세 대상"
+        ],
+        "unmet_conditions": [
+          "나이 조건(만 35~39세) 밖"
+        ],
+        "apply_url": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2130316&bnefType=all&svcId=650000001119",
+        "source": "온통청년 정책 20260422005400212846 (제주, 사업 종료 2026-12-31)"
+      }
+    ],
+    "query": "제주 제주시 아라동 거주 24세 계약직 공공기관 청년 인턴 (계약직) 청년, 월 소득 180만 원, 본가 거주 / 청년 첫 적금 시작 (월 30만 원) 지원 (주거비·보증금·대출 이자) / 제주 청년 자산형성 적금 저축 정부 매칭 지원 (재형저축, 도약계좌, 내일저축계좌)",
+    "ai_explained": true
+  },
+  "products": {
+    "monthly_deposit": 300000,
+    "term_months": 12,
+    "candidates": [
+      {
+        "fin_co_no": "0010024",
+        "product_code": "21001292",
+        "bank_name": "경남은행",
+        "product_name": "오면우대! 하면우대! 정기적금",
+        "save_term_months": 12,
+        "reserve_type": "정액적립식",
+        "rate_type": "단리",
+        "base_rate": 1.9,
+        "max_rate": 7.0,
+        "expected_rate": 4.0,
+        "monthly_deposit": 300000,
+        "max_monthly_limit": 500000,
+        "expected_after_tax_interest": 65988,
+        "expected_maturity_amount": 3665988,
+        "preferential_conditions": [
+          {
+            "condition_type": "first_customer",
+            "text": "신규고객 적금 가입 시",
+            "rate_bonus": 3.0,
+            "achievable": null,
+            "note": "이 은행과의 기존 거래 여부를 알 수 없어 확인 필요"
+          },
+          {
+            "condition_type": "marketing_consent",
+            "text": "신규고객 상품 가입 전 마케팅 동의 시",
+            "rate_bonus": 0.1,
+            "achievable": true,
+            "note": "가입할 때 마케팅 동의만 하면 충족"
+          },
+          {
+            "condition_type": "card_usage",
+            "text": "신규고객 이 적금 신규월 포함 3개월 동안 10만원 이상 경남은행 카드 대금결제 시",
+            "rate_bonus": 2.0,
+            "achievable": true,
+            "note": "지금 카드 사용(월 108만 8,083원)을 이 은행 카드로 옮기면 충족"
+          },
+          {
+            "condition_type": "salary_transfer",
+            "text": "기존고객 급여 또는 연금 입금 시",
+            "rate_bonus": 1.5,
+            "achievable": true,
+            "note": "월 급여 180만 원 이체 계좌를 이 은행으로 옮기면 충족"
+          },
+          {
+            "condition_type": "utility_auto_debit",
+            "text": "기존고객 공과금 자동이체 시",
+            "rate_bonus": 2.0,
+            "achievable": true,
+            "note": "지금 자동이체 1건을 이 은행으로 옮기면 충족"
+          },
+          {
+            "condition_type": "card_usage",
+            "text": "기존고객 경남은행 카드 이용 시 (8회 이상 & 10만원 이상 카드대금 결제 보유)",
+            "rate_bonus": 1.5,
+            "achievable": true,
+            "note": "지금 카드 사용(월 108만 8,083원)을 이 은행 카드로 옮기면 충족"
+          },
+          {
+            "condition_type": "marketing_consent",
+            "text": "기존고객 상품 가입 전 마케팅 동의 시",
+            "rate_bonus": 0.1,
+            "achievable": true,
+            "note": "가입할 때 마케팅 동의만 하면 충족"
+          }
+        ]
+      },
+      {
+        "fin_co_no": "0013175",
+        "product_code": "10-047-1365-0001",
+        "bank_name": "농협은행주식회사",
+        "product_name": "NH1934월복리적금",
+        "save_term_months": 12,
+        "reserve_type": "자유적립식",
+        "rate_type": "복리",
+        "base_rate": 2.75,
+        "max_rate": 6.25,
+        "expected_rate": 4.25,
+        "monthly_deposit": 300000,
+        "max_monthly_limit": 500000,
+        "expected_after_tax_interest": 71031,
+        "expected_maturity_amount": 3671031,
+        "preferential_conditions": [
+          {
+            "condition_type": "salary_transfer",
+            "text": "급여이체 실적 (가입기간 12개월 이하 3개월 이상, 24개월 이하 12개월 이상)",
+            "rate_bonus": 1.0,
+            "achievable": true,
+            "note": "월 급여 180만 원 이체 계좌를 이 은행으로 옮기면 충족"
+          },
+          {
+            "condition_type": "other",
+            "text": "개인사업자 계좌 실적",
+            "rate_bonus": 1.0,
+            "achievable": null,
+            "note": "조건을 데이터로 판단할 수 없어 확인 필요"
+          },
+          {
+            "condition_type": "non_face_to_face",
+            "text": "비대면 채널 이체 실적",
+            "rate_bonus": 0.3,
+            "achievable": true,
+            "note": "앱(비대면)으로 가입하면 충족"
+          },
+          {
+            "condition_type": "marketing_consent",
+            "text": "마케팅 동의",
+            "rate_bonus": 0.2,
+            "achievable": true,
+            "note": "가입할 때 마케팅 동의만 하면 충족"
+          },
+          {
+            "condition_type": "other",
+            "text": "농업계고 및 청년농부사관학교 졸업자",
+            "rate_bonus": 2.0,
+            "achievable": null,
+            "note": "조건을 데이터로 판단할 수 없어 확인 필요"
+          }
+        ]
+      },
+      {
+        "fin_co_no": "0015130",
+        "product_code": "10-01-30-355-0009",
+        "bank_name": "주식회사 카카오뱅크",
+        "product_name": "카카오뱅크 AI 목표적금",
+        "save_term_months": 12,
+        "reserve_type": "자유적립식",
+        "rate_type": "단리",
+        "base_rate": 3.0,
+        "max_rate": 5.0,
+        "expected_rate": 5.0,
+        "monthly_deposit": 300000,
+        "max_monthly_limit": 1000000,
+        "expected_after_tax_interest": 82485,
+        "expected_maturity_amount": 3682485,
+        "preferential_conditions": [
+          {
+            "condition_type": "deposit_keeping",
+            "text": "매월저축 우대금리 : 만기 전월까지 매월 1회 이상 납입하는 경우",
+            "rate_bonus": 1.0,
+            "achievable": true,
+            "note": "계획대로 매달 넣고 만기까지 유지하면 충족"
+          },
+          {
+            "condition_type": "deposit_keeping",
+            "text": "목표금액 우대금리 : 만기일에 목표금액 이상으로 잔액을 유지하는 경우",
+            "rate_bonus": 1.0,
+            "achievable": true,
+            "note": "계획대로 매달 넣고 만기까지 유지하면 충족"
+          }
+        ]
+      },
+      {
+        "fin_co_no": "0010020",
+        "product_code": "220002501",
+        "bank_name": "제주은행",
+        "product_name": "MZ 플랜적금",
+        "save_term_months": 12,
+        "reserve_type": "자유적립식",
+        "rate_type": "단리",
+        "base_rate": 2.95,
+        "max_rate": 4.95,
+        "expected_rate": 4.45,
+        "monthly_deposit": 300000,
+        "max_monthly_limit": 300000,
+        "expected_after_tax_interest": 73412,
+        "expected_maturity_amount": 3673412,
+        "preferential_conditions": [
+          {
+            "condition_type": "deposit_keeping",
+            "text": "매월 1회이상 지속적 납입시 (1년제 기준)",
+            "rate_bonus": 0.5,
+            "achievable": true,
+            "note": "계획대로 매달 넣고 만기까지 유지하면 충족"
+          },
+          {
+            "condition_type": "deposit_keeping",
+            "text": "목표 금액 달성",
+            "rate_bonus": 0.5,
+            "achievable": true,
+            "note": "계획대로 매달 넣고 만기까지 유지하면 충족"
+          },
+          {
+            "condition_type": "card_usage",
+            "text": "신용카드, 체크카드 합산 사용액 월 10만원 이상 사용",
+            "rate_bonus": 0.5,
+            "achievable": true,
+            "note": "지금 카드 사용(월 108만 8,083원)을 이 은행 카드로 옮기면 충족"
+          },
+          {
+            "condition_type": "event",
+            "text": "청년이니까응원합니다 이벤트",
+            "rate_bonus": 0.5,
+            "achievable": null,
+            "note": "이벤트·기간 한정 조건이라 확인 필요"
+          }
+        ]
+      },
+      {
+        "fin_co_no": "0010017",
+        "product_code": "01020400660001",
+        "bank_name": "부산은행",
+        "product_name": "부산이라 좋다 Big적금",
+        "save_term_months": 12,
+        "reserve_type": "자유적립식",
+        "rate_type": "단리",
+        "base_rate": 2.6,
+        "max_rate": 4.8,
+        "expected_rate": 2.6,
+        "monthly_deposit": 300000,
+        "max_monthly_limit": 1000000,
+        "expected_after_tax_interest": 42893,
+        "expected_maturity_amount": 3642893,
+        "preferential_conditions": [
+          {
+            "condition_type": "other",
+            "text": "우대이율 6개월 미만 최대 2.00%, 6개월 이상 2.20%",
+            "rate_bonus": 2.2,
+            "achievable": null,
+            "note": "조건을 데이터로 판단할 수 없어 확인 필요"
+          }
+        ]
+      }
+    ],
+    "recommended_product_code": "10-01-30-355-0009",
+    "recommendation_reason": "제주 청년의 든든한 첫걸음을 위해 매월 30만 원씩 12개월 동안 꾸준히 모아 연 5%의 혜택과 함께 368만 2,485원의 목돈을 만드는 기쁨을 누려보세요. 계획대로 매달 납입하고 목표를 달성하면 매월저축 우대금리와 목표금액 우대금리를 모두 챙겨 가장 높은 혜택을 온전히 가져가실 수 있습니다.",
+    "ai_explained": true
+  },
+  "plan": {
+    "user_id": "u003",
+    "goal": {
+      "description": "첫 적금 시작 (월 30만 원)",
+      "target_amount": 3600000,
+      "months": 12
+    },
+    "monthly_saving_target": 300000,
+    "actions": [
+      {
+        "order": 1,
+        "action_type": "open_product",
+        "title": "주식회사 카카오뱅크 카카오뱅크 AI 목표적금 가입하기",
+        "detail": "다가오는 월급날인 12월 20일에 맞춰 주식회사 카카오뱅크 모바일 앱을 통해 카카오뱅크 AI 목표적금에 가입하고 매달 30만 원씩 자동이체를 설정합니다. 만기 전월까지 매달 거르지 않고 납입하여 우대금리 혜택을 꼭 챙기세요.",
+        "monthly_impact": 300000,
+        "ref_id": "10-01-30-355-0009"
+      },
+      {
+        "order": 2,
+        "action_type": "apply_benefit",
+        "title": "청년내일저축계좌사업 자격 확인 및 신청",
+        "detail": "정부에서 지원하는 청년내일저축계좌사업의 가입 자격을 먼저 확인하고, 조건에 맞다면 신청하여 매달 30만 원의 추가 지원 혜택을 받을 수 있도록 준비합니다.",
+        "monthly_impact": 300000,
+        "ref_id": "20260421005400212780"
+      },
+      {
+        "order": 3,
+        "action_type": "apply_benefit",
+        "title": "청년내일저축계좌 운영 지원 자격 조회",
+        "detail": "제주 청년을 위한 청년내일저축계좌 운영의 상세 자격 요건을 꼼꼼히 확인한 뒤, 대상자에 해당한다면 지체 없이 신청하여 매달 30만 원의 혜택을 확보하세요.",
+        "monthly_impact": 300000,
+        "ref_id": "20250623005400111115"
+      },
+      {
+        "order": 4,
+        "action_type": "cut_spending",
+        "title": "심야 쇼핑 줄이기",
+        "detail": "밤늦은 시간 구매 욕구가 생길 때는 상품을 장바구니에만 담아두고 다음 날 아침에 다시 고민하는 습관을 들여 매달 26만 원을 아껴봅니다.",
+        "monthly_impact": 260000,
+        "ref_id": "late_night"
+      },
+      {
+        "order": 5,
+        "action_type": "cut_spending",
+        "title": "소액 결제 줄이기",
+        "detail": "외출 시 개인 텀블러를 지참하여 카페 할인 혜택을 챙기는 방식으로 일상 속 불필요한 지출을 막아 매달 1만 8,000원을 절약합니다.",
+        "monthly_impact": 18000,
+        "ref_id": "small_frequent"
+      }
+    ],
+    "projected_amount": 3682485,
+    "achieves_goal": true,
+    "months_to_goal": 12,
+    "summary": "바다 님의 목표인 첫 적금 시작 (월 30만 원)를 달성하기 위해 이번 달부터 매달 30만 원씩 저축을 시작합니다. 계획대로 실행하면 만기 시 368만 2,485원을 모을 수 있어 목표를 충분히 달성하게 됩니다. 불필요한 지출을 줄여 저축 여력을 확보하고 첫 적금을 성공적으로 완주해 봅시다.",
+    "ai_explained": true
+  },
+  "guardrail": {
+    "verdict": "pass",
+    "issues": [],
+    "disclaimers": [
+      "금리는 금융감독원 공시 기준이며 가입 시점에 달라질 수 있어요.",
+      "우대 금리는 조건을 채웠을 때만 적용돼요.",
+      "혜택 자격과 금액은 운영 기관에서 최종 확인해 주세요.",
+      "분석·비교 정보이며 특정 금융상품 가입이나 투자를 권유하지 않아요."
+    ]
+  },
+  "revisions": 0,
+  "steps": [
+    {
+      "agent": "data",
+      "step": "데이터 조회 (MCP 4개 병렬)",
+      "started_at": 0.0,
+      "seconds": 1.28,
+      "fallback": false
+    },
+    {
+      "agent": "products",
+      "step": "상품 비교",
+      "started_at": 1.29,
+      "seconds": 7.48,
+      "fallback": false
+    },
+    {
+      "agent": "spending",
+      "step": "지출 분석",
+      "started_at": 1.29,
+      "seconds": 10.44,
+      "fallback": false
+    },
+    {
+      "agent": "benefits",
+      "step": "혜택 탐색",
+      "started_at": 1.29,
+      "seconds": 12.01,
+      "fallback": false
+    },
+    {
+      "agent": "planner",
+      "step": "플래너",
+      "started_at": 13.3,
+      "seconds": 3.97,
+      "fallback": false
+    },
+    {
+      "agent": "guardrail",
+      "step": "가드레일",
+      "started_at": 17.26,
+      "seconds": 7.25,
+      "fallback": false
+    }
+  ],
+  "tool_calls": [
+    "get_user_profile",
+    "get_savings_goal",
+    "get_monthly_spending",
+    "find_leaks",
+    "search_savings",
+    "search_policies",
+    "search_policies",
+    "search_policies",
+    "get_saving_conditions"
+  ],
+  "total_seconds": 24.51,
+  "degraded": [],
+  "source": "live"
+}
