@@ -60,6 +60,12 @@ def judge(
             )
         return Judgement(True, f"월 급여 {won(income)} 이체 계좌를 이 은행으로 옮기면 충족")
 
+    if not spending.transactions_known and kind in (
+        ConditionType.CARD_USAGE,
+        ConditionType.UTILITY_AUTO_DEBIT,
+    ):
+        return Judgement(None, "거래 내역이 없어 카드 실적·자동이체를 알 수 없어 확인 필요")
+
     if kind == ConditionType.CARD_USAGE:
         card = spending.monthly_card_spending
         if condition.required_amount is None:

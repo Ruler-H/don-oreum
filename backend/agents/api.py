@@ -1,14 +1,13 @@
-from django.core.handlers.asgi import ASGIRequest
-from django.http import StreamingHttpResponse
 from google.api_core.exceptions import GoogleAPIError
 from ninja import Field, Query, Router, Schema
 from ninja.errors import HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 from pydantic import ValidationError
 
-from agents import resilience, services, streaming
+from agents import quick, resilience, services, streaming
 from agents.mcp_client import ToolCallError, ToolNotFound
 from agents.orchestrator import UserPlan
+from agents.quick import QuickPlan, QuickPlanRequest
 from agents.services import UserAnalysis
 
 router = Router(tags=["agents"])
@@ -122,15 +121,49 @@ def user_plan_stream(request, user_id: str, filters: Query[AnalysisQuery]):
         "goal_amount": filters.goal_amount,
         "goal_months": filters.goal_months,
     }
-    content = (
-        streaming.stream_async(user_id, **options)
-        if isinstance(request, ASGIRequest)
-        else streaming.stream_sync(user_id, **options)
-    )
-    response = StreamingHttpResponse(content, content_type="text/event-stream; charset=utf-8")
-    response["Cache-Control"] = "no-cache"
-    response["X-Accel-Buffering"] = "no"  # 프록시 버퍼링 끄기
-    return response
+    return streaming.response(request, streaming.plan_maker(user_id, **options))
+
+
+# ---------------------------------------------------------------------------
+# 직접 입력 모드 (거래 내역 없이 혜택 탐색 + 적금 추천)
+# ---------------------------------------------------------------------------
+
+SSE_RESPONSE = {
+    200: {
+        "description": (
+            "SSE. `step`·`tool` 이벤트가 이어지고, 마지막에 `result`(QuickPlan) 또는 "
+            "`error`({status, message})."
+        ),
+        "content": {"text/event-stream": {"schema": {"type": "string"}}},
+    }
+}
+
+
+@router.post("/quick-plan", response=QuickPlan, auth=None, url_name="quick-plan")
+async def quick_plan(request, payload: QuickPlanRequest):
+    """나이·지역·월 소득·저축 목표만으로 혜택 탐색과 적금 추천 (두 에이전트 병렬, MCP 도구)."""
+    try:
+        return await quick.run_quick(payload)
+    except (ToolCallError, GoogleAPIError) as exc:
+        raise HttpError(502, "추천을 만들지 못했습니다.") from exc
+
+
+@router.get(
+    "/quick-plan/stream",
+    auth=None,
+    url_name="quick-plan-stream",
+    openapi_extra={"responses": SSE_RESPONSE},
+)
+def quick_plan_stream(request, payload: Query[QuickPlanRequest]):
+    """직접 입력 모드를 만들며 에이전트 진행 상황을 SSE 로 보낸다.
+
+    결과는 POST /quick-plan 과 같다.
+    """
+
+    def make(on_event, on_tool):
+        return quick.run_quick(payload, on_event=on_event, on_tool=on_tool)
+
+    return streaming.response(request, make)
 
 
 def _plan_request(request) -> PlanRequest:

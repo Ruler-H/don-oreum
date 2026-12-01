@@ -20,7 +20,7 @@ import json
 import logging
 import queue
 import threading
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from typing import Any
 
 from google.api_core.exceptions import GoogleAPIError
@@ -39,16 +39,21 @@ def sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-async def _produce(emit: Callable[[str | None], None], user_id: str, **options: Any) -> None:
-    """계획을 만들며 이벤트를 emit 한다. 끝나면 _DONE."""
+# make(on_event, on_tool) → 결과 계약. 실행 계획(serve_plan)과 직접 입력(run_quick)이 같이 쓴다
+Make = Callable[[Callable[[dict], None], Callable[[dict], None]], Awaitable[Any]]
+
+
+def plan_maker(user_id: str, **options: Any) -> Make:
+    return lambda on_event, on_tool: resilience.serve_plan(
+        user_id, on_event=on_event, on_tool=on_tool, **options
+    )
+
+
+async def _produce(emit: Callable[[str | None], None], make: Make) -> None:
+    """결과를 만들며 이벤트를 emit 한다. 끝나면 _DONE."""
     try:
-        plan = await resilience.serve_plan(
-            user_id,
-            on_event=lambda e: emit(sse("step", e)),
-            on_tool=lambda e: emit(sse("tool", e)),
-            **options,
-        )
-        emit(sse("result", plan.model_dump(mode="json")))
+        result = await make(lambda e: emit(sse("step", e)), lambda e: emit(sse("tool", e)))
+        emit(sse("result", result.model_dump(mode="json")))
     except ToolNotFound:
         emit(sse("error", {"status": 404, "message": "사용자를 찾을 수 없습니다."}))
     except (ToolCallError, GoogleAPIError):
@@ -64,10 +69,10 @@ async def _produce(emit: Callable[[str | None], None], user_id: str, **options: 
         emit(_DONE)
 
 
-async def stream_async(user_id: str, **options: Any) -> AsyncIterator[str]:
-    """ASGI 용: 같은 이벤트 루프에서 계획을 만들며 이벤트가 생기는 대로 보낸다."""
+async def stream_async(make: Make) -> AsyncIterator[str]:
+    """ASGI 용: 같은 이벤트 루프에서 결과를 만들며 이벤트가 생기는 대로 보낸다."""
     events: asyncio.Queue[str | None] = asyncio.Queue()
-    task = asyncio.create_task(_produce(events.put_nowait, user_id, **options))
+    task = asyncio.create_task(_produce(events.put_nowait, make))
     try:
         while True:
             try:
@@ -83,12 +88,12 @@ async def stream_async(user_id: str, **options: Any) -> AsyncIterator[str]:
             task.cancel()  # 브라우저가 연결을 끊으면 작업도 멈춘다
 
 
-def stream_sync(user_id: str, **options: Any) -> Iterator[str]:
-    """WSGI(개발 서버) 용: 별도 스레드의 이벤트 루프에서 계획을 만든다."""
+def stream_sync(make: Make) -> Iterator[str]:
+    """WSGI(개발 서버) 용: 별도 스레드의 이벤트 루프에서 결과를 만든다."""
     events: queue.Queue[str | None] = queue.Queue()
     threading.Thread(
-        target=lambda: asyncio.run(_produce(events.put, user_id, **options)),
-        name=f"plan-stream-{user_id}",
+        target=lambda: asyncio.run(_produce(events.put, make)),
+        name="plan-stream",
         daemon=True,
     ).start()
     while True:
@@ -100,3 +105,15 @@ def stream_sync(user_id: str, **options: Any) -> Iterator[str]:
         if item is _DONE:
             return
         yield item
+
+
+def response(request, make: Make):
+    """서버 방식(ASGI/WSGI)에 맞는 SSE 응답."""
+    from django.core.handlers.asgi import ASGIRequest
+    from django.http import StreamingHttpResponse
+
+    content = stream_async(make) if isinstance(request, ASGIRequest) else stream_sync(make)
+    res = StreamingHttpResponse(content, content_type="text/event-stream; charset=utf-8")
+    res["Cache-Control"] = "no-cache"
+    res["X-Accel-Buffering"] = "no"  # 프록시 버퍼링 끄기
+    return res

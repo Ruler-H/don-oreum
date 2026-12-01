@@ -189,6 +189,10 @@ class SpendingAnalysis(Contract):
     local_currency: LocalCurrencySaving | None = Field(
         default=None, description="탐나는전 결제로 돌려받을 수 있는 금액 (제주)"
     )
+    transactions_known: bool = Field(
+        default=True,
+        description="거래 내역으로 만든 분석인지 (False: 직접 입력, 카드 실적·자동이체 모름)",
+    )
     summary: str = Field(default="", description="지출 분석 요약 (사용자에게 보여줄 문장)")
     ai_explained: bool = Field(
         default=False, description="설명 문장을 Gemini 가 썼는지 (False 면 템플릿 문장)"
