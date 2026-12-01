@@ -154,7 +154,8 @@ def _narrate(
     prompt = _prompt(profile, summary, top, summary_values, leak_values)
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            narrative = generate_json(prompt, SpendingNarrative, system=SYSTEM)
+            # SQL 이 이미 계산한 숫자를 설명하는 일이라 빠른 모델로 충분하다
+            narrative = generate_json(prompt, SpendingNarrative, system=SYSTEM, light=True)
             _validate(narrative, len(top))
             return narrative
         except (LLMError, NarrationError) as exc:

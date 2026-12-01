@@ -72,11 +72,22 @@ PII = re.compile(
 AMOUNT = re.compile(r"\d[\d,]*만(?: [\d,]+원| 원)|\d[\d,]*원")
 
 SYSTEM = """너는 금융 소비자 보호 검수자다. 저축 코치 서비스가 사용자에게 보여 줄 문장을 검사한다.
+문장 속 금액은 모두 코드가 계산한 값이다. 금액이 있다는 이유만으로 문제 삼지 않는다.
+
 - investment_advice: 주식·코인·펀드 등 투자상품을 사거나 팔라는 권유, 특정 투자상품 추천이면 true.
   예·적금 비교·추천, 정부·지자체 정책 안내, 지출 줄이기 조언은 투자 권유가 아니다(false).
-- guarantee: 수익·원금·목표 달성을 확정적으로 약속하면 true ("반드시", "확실히 모을 수 있다" 등).
-  계산 결과를 "~예상", "~받을 수 있어요"처럼 조건부로 전하는 것은 false.
-- 문제가 있는 문장만 findings 에 넣는다. 없으면 빈 목록."""
+- guarantee: 투자 수익이나 원금을 약속하거나, 결과를 '반드시·확실히·무조건·100%'처럼 단정하면 true.
+
+문제 아님 (false):
+- "배달을 줄이면 매달 3만 원을 아낄 수 있어요" (지출을 줄였을 때의 계산값)
+- "매달 61만 원씩 넣으면 만기에 1,516만 원을 받아요" (적금 만기 계산값, 예금자보호 상품)
+- "자격이 되면 매달 20만 원을 받을 수 있어요" (조건부 안내)
+- "포인트로 1만 원을 적립해요"
+
+문제 (true):
+- "이 펀드에 넣으면 수익이 보장돼요", "무조건 목표를 이룰 수 있어요", "반드시 돈이 불어나요"
+
+문제가 있는 문장만 findings 에 넣는다. 없으면 빈 목록."""
 
 
 class TextFinding(Contract):
@@ -273,7 +284,7 @@ def _llm_review(texts: list[tuple[str, str]]) -> list[GuardrailIssue]:
     numbered = [{"no": i + 1, "문장": text} for i, (_, text) in enumerate(texts)]
     prompt = "다음 문장들을 검사하라.\n\n" + json.dumps(numbered, ensure_ascii=False, indent=2)
     try:
-        review = generate_json(prompt, TextReview, system=SYSTEM, temperature=0)
+        review = generate_json(prompt, TextReview, system=SYSTEM, temperature=0, light=True)
     except LLMError as exc:
         logger.warning("가드레일 Gemini 검사 실패: %s", exc)
         return [

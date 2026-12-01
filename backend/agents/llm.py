@@ -52,22 +52,30 @@ def _create_client() -> genai.Client:
 
 
 def generate_json[T: BaseModel](
-    prompt: str, schema: type[T], *, system: str, temperature: float = 0.3
+    prompt: str,
+    schema: type[T],
+    *,
+    system: str,
+    temperature: float = 0.3,
+    light: bool = False,
 ) -> T:
-    """prompt 에 대한 Gemini 응답을 schema 로 검증해 돌려준다. 실패하면 LLMError."""
+    """prompt 에 대한 Gemini 응답을 schema 로 검증해 돌려준다. 실패하면 LLMError.
+
+    light=True 면 빠른 모델(VERTEX_MODEL_LIGHT)을 쓴다: 이미 계산된 숫자를 해석하거나
+    문장을 분류하는 가벼운 일용.
+    """
+    model = settings.VERTEX_MODEL_LIGHT if light else settings.VERTEX_MODEL
     config = types.GenerateContentConfig(
         system_instruction=system,
         response_mime_type="application/json",
         response_json_schema=schema.model_json_schema(),
         temperature=temperature,
     )
-    if settings.VERTEX_MODEL.startswith("gemini-3"):
+    if model.startswith("gemini-3"):
         # 설명 문장만 쓰는 작업이라 깊은 추론이 필요 없다. 지연을 줄인다
         config.thinking_config = types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
     try:
-        response = get_client().models.generate_content(
-            model=settings.VERTEX_MODEL, contents=prompt, config=config
-        )
+        response = get_client().models.generate_content(model=model, contents=prompt, config=config)
         return schema.model_validate_json(response.text or "")
     except ValidationError as exc:
         raise LLMError(f"응답이 {schema.__name__} 계약과 맞지 않습니다: {exc}") from exc

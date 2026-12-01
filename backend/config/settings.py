@@ -191,6 +191,8 @@ BQ_DATASET = os.environ.get("BQ_DATASET", "don_oreum")
 VERTEX_LOCATION = os.environ.get("VERTEX_LOCATION", "global")
 # 에이전트가 쓰는 Gemini 모델 (Vertex AI). 지연·비용을 보고 바꾼다
 VERTEX_MODEL = os.environ.get("VERTEX_MODEL", "gemini-3.5-flash")
+# 해석·분류처럼 가벼운 일(지출 설명 문장, 가드레일 문장 검사)에 쓰는 빠른 모델
+VERTEX_MODEL_LIGHT = os.environ.get("VERTEX_MODEL_LIGHT", "gemini-3.5-flash-lite")
 # 혜택 탐색 RAG 용 임베딩 모델 (Vertex AI). 바꾸면 embed_youth_policies 를 다시 돌린다
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
 
