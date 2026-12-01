@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # third-party
     "corsheaders",
+    "ninja",  # export_openapi_schema 명령 (프론트 타입 생성: frontend npm run api:types)
     # local
     "core",
     "savings",
@@ -130,6 +131,12 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic 결과, whitenoise 가 서빙
+
+# React 빌드 결과(frontend `npm run build` 의 dist).
+# Docker 이미지에서는 /app/frontend_dist 에 들어간다. 있으면 정적 파일로 모으고(/static/assets/...),
+# 그 밖의 경로는 core.views.spa 가 index.html 을 돌려준다.
+FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", BASE_DIR / "frontend_dist"))
+STATICFILES_DIRS = [FRONTEND_DIST] if FRONTEND_DIST.is_dir() else []
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
