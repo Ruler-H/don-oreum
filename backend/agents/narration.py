@@ -42,10 +42,14 @@ def render(text: str, values: Mapping[str, str]) -> str:
 
     rendered = _PLACEHOLDER.sub(replace, text)
     # 값이 '최근 3개월'인데 문장이 '최근 {period}'면 '최근 최근 3개월'이 된다. 겹친 첫 단어를 지운다
+    # 값이 '청년월세 한시 특별지원'인데 문장이 '{benefit} 특별지원'이면 끝 단어가 겹친다
     for value in values.values():
         first = value.split(" ", 1)[0]
         if first and " " in value:
             rendered = rendered.replace(f"{first} {value}", value)
+        last = value.rsplit(" ", 1)[-1]
+        if len(last) >= 2 and not any(ch.isdigit() for ch in last):
+            rendered = rendered.replace(f"{value} {last}", value)
     # 값이 '2회'인데 문장이 '{count}번'이면 '2회번'이 된다
     return _COUNT_DOUBLED.sub(r"\1회", rendered)
 

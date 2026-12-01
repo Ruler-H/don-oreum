@@ -95,7 +95,12 @@ def search_queries(inp: BenefitInput) -> tuple[str, str, str]:
     profile_query = (
         f"제주 {p.region} 거주 {p.age}세 {p.employment_type} {p.job} 청년, "
         f"월 소득 {won(p.monthly_net_income)}, {p.housing_type}"
-        + (f" 월세 {won(p.monthly_rent)}" if p.monthly_rent else "")
+        # 주거가 '원룸 월세'면 '월세'를 다시 붙이지 않는다
+        + (
+            f"{'' if p.housing_type.endswith('월세') else ' 월세'} {won(p.monthly_rent)}"
+            if p.monthly_rent
+            else ""
+        )
     )
     goal_query = f"청년 {inp.query or '저축'} 지원 (주거비·보증금·대출 이자)"
     return profile_query, goal_query, ASSET_QUERY

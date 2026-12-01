@@ -89,3 +89,12 @@ def test_횟수_값_뒤에_번을_붙여도_한_번만_센다():
 def test_조사를_둘_다_쓰면_값에_맞는_하나로(text, expected):
     values = {"maturity": "368만 2,490원", "bank": "카카오뱅크"}
     assert render(text, values) == expected
+
+
+def test_값의_끝_단어를_문장이_다시_쓰면_한_번만():
+    values = {"benefit": "청년월세 한시 특별지원", "amount": "20만 원"}
+    assert (
+        render("{benefit} 특별지원 자격 확인하기", values) == "청년월세 한시 특별지원 자격 확인하기"
+    )
+    # 숫자가 들어간 끝 단어(금액)는 건드리지 않는다
+    assert render("{amount} 원 단위", values) == "20만 원 원 단위"
