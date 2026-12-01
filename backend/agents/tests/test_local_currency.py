@@ -58,6 +58,9 @@ def test_대상_지출을_월평균으로_모아_적립액을_계산한다():
     assert "12월" in saving.policy_note
     assert saving.included_merchants == ["노형동 국밥집", "연동 카페"]
     assert saving.excluded_merchants == ["노형 대형마트", "노형 프랜차이즈 카페"]
+    # 근거 기사 링크 (12월 한도 2배: 제주의소리·뉴스1, 연매출 10억 원 기준: 경향신문)
+    hosts = [link.url.host for link in saving.source_links]
+    assert hosts == ["www.jejusori.net", "www.news1.kr", "www.khan.co.kr"]
 
 
 def test_조회는_외식_카페_장보기만_보고_대형마트_프랜차이즈는_뺀_곳으로_표시한다():

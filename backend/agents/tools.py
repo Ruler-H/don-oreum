@@ -28,6 +28,7 @@ from agents.schemas import (
     SavingConditions,
     SavingsGoal,
     SavingsOffer,
+    SourceLink,
     SpendingSummary,
     UserProfile,
 )
@@ -242,6 +243,9 @@ def local_currency_saving(
         monthly_saving=local_currency.monthly_reward(eligible, policy),
         policy_note=policy.note,
         source=local_currency.SOURCE,
+        source_links=[
+            SourceLink(title=title, date=day, url=url) for title, day, url in local_currency.SOURCES
+        ],
         included_merchants=sorted({r["merchant"] for r in included}),
         excluded_merchants=sorted({r["merchant"] for r in rows if r.get("excluded")}),
     )

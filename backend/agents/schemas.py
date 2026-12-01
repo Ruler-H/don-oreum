@@ -157,6 +157,12 @@ class LocalCurrencyItem(Contract):
     monthly_amount: NonNegWon
 
 
+class SourceLink(Contract):
+    title: str
+    date: str = Field(description="발표·보도 날짜 (YYYY-MM-DD)")
+    url: HttpUrl
+
+
 class LocalCurrencySaving(Contract):
     """제주 지역화폐(탐나는전)로 결제하면 돌려받는 금액 (규칙 계산, agents.local_currency)."""
 
@@ -168,6 +174,7 @@ class LocalCurrencySaving(Contract):
     monthly_saving: NonNegWon = Field(description="월 적립액 = min(대상 지출, 한도) × 적립률")
     policy_note: str = Field(description="적용한 정책 (기간·한도)")
     source: str = Field(description="정책 출처")
+    source_links: list[SourceLink] = Field(default_factory=list, description="정책 발표·보도 링크")
     included_merchants: list[str] = Field(default_factory=list, description="계산에 넣은 가맹점")
     excluded_merchants: list[str] = Field(
         default_factory=list, description="외식·카페·장보기지만 뺀 가맹점 (대형마트·프랜차이즈 등)"
