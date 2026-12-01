@@ -40,7 +40,20 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY 환경변수가 필요합니다 (.env 확인).")
 
+# 운영은 Cloud Run 주소 하나만 둔다 (DJANGO_ALLOWED_HOSTS, 배포 설정은 cloudbuild.yaml)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+
+# HTTPS (운영 기본값). Cloud Run 은 TLS 를 앞단에서 끝내고 X-Forwarded-Proto 로 알려 준다.
+# 로컬에서 운영 이미지를 http 로 띄울 때는 DJANGO_SECURE_SSL=False.
+SECURE_SSL = env_bool("DJANGO_SECURE_SSL", default=not DEBUG)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = SECURE_SSL
+SESSION_COOKIE_SECURE = SECURE_SSL
+CSRF_COOKIE_SECURE = SECURE_SSL
+# run.app 하위 주소라 하위 도메인은 포함하지 않고, 해커톤 기간에 맞춰 짧게 (1일)
+SECURE_HSTS_SECONDS = 86_400 if SECURE_SSL else 0
+# run.app 은 우리 도메인이 아니라 하위 도메인 포함·preload 목록 등록을 하지 않는다
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
 
 # --- 앱 -----------------------------------------------------------------
@@ -145,9 +158,14 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
+# 메일을 보내지 않는다. 개발은 콘솔, 운영은 Django 기본(SMTP, 설정 없음 → 보내려 하면 실패)
 MAILERS = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": (
+            "django.core.mail.backends.console.EmailBackend"
+            if DEBUG
+            else "django.core.mail.backends.smtp.EmailBackend"
+        ),
     },
 }
 
@@ -159,7 +177,9 @@ MAILERS = {
 CORS_ALLOWED_ORIGINS = env_list(
     "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 )
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+# 운영은 같은 출처라 CORS 가 필요 없지만,
+# HTTPS POST(admin 로그인)의 Origin 검사에 운영 주소가 필요하다
+CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", ",".join(CORS_ALLOWED_ORIGINS))
 CORS_ALLOW_CREDENTIALS = True
 
 
