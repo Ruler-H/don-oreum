@@ -62,3 +62,12 @@ def test_필수_자리표시자가_없으면_거부한다():
 )
 def test_자리표시자_뒤_조사를_값에_맞춘다(template, value, expected):
     assert render(template, {"x": value}) == expected
+
+
+def test_값의_첫_단어가_문장에_한_번_더_있으면_지운다():
+    values = {"period": "최근 3개월", "saving": "8만 7,000원"}
+
+    assert render("최근 {period} 동안 {saving}을 아꼈어요", values) == (
+        "최근 3개월 동안 8만 7,000원을 아꼈어요"
+    )
+    assert render("{period} 동안", values) == "최근 3개월 동안"
