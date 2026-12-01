@@ -29,8 +29,8 @@
   | POST   | `/api/users/{id}/plan`                                                          | 이번 달 실행 계획 (진행 상황 없이 결과만)                | 20~30초 (캐시 시 0.2초)       |
   | GET    | `/api/users/{id}/analysis`                                                      | 지출 분석 + 적금 추천                                    | 5~14초                        |
   | GET    | `/api/savings?months=12`                                                        | 적금 목록                                                | 1~2초                         |
-- 계획 스트림 이벤트: `step`(ProgressEvent: 에이전트 `start`/`done`/`fallback`/`error`)·`tool`(ToolEvent: 에이전트가 부른 MCP 도구) 여러 개 → 마지막에 `result`(UserPlan) 또는 `error`({status, message}).
-  `src/api/plan.ts` `streamPlan` 이 읽는다 (EventSource 대신 fetch: 취소·상태 코드 처리). ProgressEvent·ToolEvent 타입은 OpenAPI 에 없어 `src/api/types.ts` 에서 직접 맞춘다.
+- 계획 스트림 이벤트: `step`(ProgressEvent: 에이전트 `start`/`done`/`fallback`/`error`)·`tool`(ToolEvent: 에이전트가 부른 MCP 도구)·`partial`(PartialResult: 먼저 끝난 지출·혜택·적금 결과) 여러 개 → 마지막에 `result`(UserPlan) 또는 `error`({status, message}).
+  `src/api/plan.ts` `streamPlan` 이 읽는다 (EventSource 대신 fetch: 취소·상태 코드 처리). ProgressEvent·ToolEvent·PartialResult 타입은 OpenAPI 에 없어 `src/api/types.ts` 에서 직접 맞춘다.
 - 계획 API 는 느리다. 로딩 상태(에이전트 진행 상황)를 반드시 보여 주고, 요청 중 중복 클릭을 막고, 타임아웃(스트림 120초, 그 밖 60초)과 오류 화면(404·422·502)을 둔다.
 
 ## 화면 규칙
