@@ -3,8 +3,9 @@
 제주 청년의 거래 내역에서 새는 돈을 찾고, 놓치고 있던 청년 혜택과 맞는 적금을 골라 목표까지의 저축 계획을 짜 준다.
 5개 에이전트가 Pydantic 계약으로 데이터를 주고받고, 가드레일을 통과한 계획만 사용자에게 나간다.
 
-![돈오름 에이전트 아키텍처](architecture-flow.png)
+![돈오름 에이전트 아키텍처 (개념도)](architecture-flow.png)
 
+- 위 그림은 에이전트 역할을 보여 주는 개념도(슬라이드용)다. 실제 실행 순서는 아래 흐름처럼 세 에이전트가 동시에 돌고, 도구는 MCP 로 부른다.
 - 흐름도 원본: [`architecture-flow.svg`](architecture-flow.svg) (1600×900, PNG는 슬라이드용 2배 해상도)
 - 계약 코드: [`backend/agents/schemas.py`](../backend/agents/schemas.py), 도구 함수: [`backend/agents/tools.py`](../backend/agents/tools.py), 테스트: `backend/agents/tests/`
 
@@ -12,25 +13,26 @@
 
 ```mermaid
 flowchart LR
-    REQ["사용자 요청<br/>AdvisorRequest"] --> A1["1 지출 분석<br/>SpendingAnalysis"]
-    REQ --> A2["2 혜택 탐색<br/>BenefitSearchResult"]
-    A1 --> A3["3 상품 비교<br/>ProductComparison"]
-    A3 --> A4["4 플래너<br/>SavingsPlan"]
-    A2 --> A4
-    A4 --> A5{"5 가드레일<br/>GuardrailResult"}
-    A5 -- pass --> RES["사용자 응답<br/>AdvisorResponse"]
-    A5 -- "revise (최대 1회)" --> A4
-    A5 -- block --> SAFE["안전 응답"]
+    REQ["페르소나 선택<br/>GET /api/users/{id}/plan/stream"] --> D["데이터 조회<br/>MCP 도구 5개 병렬"]
+    D --> S["1 지출 분석<br/>SpendingAnalysis"]
+    D --> B["2 혜택 탐색<br/>BenefitSearchResult"]
+    D --> P["3 상품 비교<br/>ProductComparison"]
+    S --> PL["4 플래너<br/>SavingsPlan"]
+    B --> PL
+    P --> PL
+    PL --> G{"5 가드레일<br/>GuardrailResult"}
+    G -- pass --> RES["UserPlan"]
+    G -- "revise (최대 1회)" --> PL
+    G -- block --> SAFE["시연용 스냅샷 / 안전 안내"]
 ```
 
-1. 오케스트레이터(Django `agents/services.py`, 예정)가 요청을 받아 프로필과 분석 기간을 정한다.
-2. **지출 분석**과 **혜택 탐색**을 동시에 시작한다. 혜택 탐색은 프로필만 있으면 되고, RAG 검색이 가장 느린 단계라 처음부터 병렬로 돌린다.
-3. 지출 분석이 끝나면 저축 여력을 받아 **상품 비교**를 시작한다(혜택 탐색과 겹쳐 실행).
-4. **플래너**가 세 결과를 합쳐 계획을 만든다. 지출이 큰 카테고리와 혜택(`related_categories`)을 여기서 연결한다.
-5. **가드레일** 판정
+1. 오케스트레이터(`agents/orchestrator.py` `run_plan`)가 MCP 도구 5개로 프로필·목표·지출·새는 돈·탐나는전 절약액을 동시에 가져온다.
+2. **지출 분석**·**혜택 탐색**·**상품 비교**를 동시에 돌린다. 상품 비교는 지출 분석의 설명 문장을 기다리지 않고 숫자(`spending.numbers_only`)만 받아 바로 시작한다.
+3. **플래너**가 세 결과를 합쳐 계획을 만든다.
+4. **가드레일** 판정
    - `pass`: 응답으로 내보낸다.
-   - `revise`: 이슈 목록(`revision_feedback`)을 붙여 플래너를 한 번 더 돌린다. 두 번째도 오류면 `block`.
-   - `block`: 계획 대신 상담 안내 같은 안전 응답을 내보낸다.
+   - `revise`: 지적 사항(`revision_feedback`)을 붙여 플래너를 한 번 더 돌린다(지출·추천 문장 문제는 템플릿 문장으로 교체). 다시 검사해 오류가 남으면 `block`.
+   - `block`: 기본 요청이면 시연용 스냅샷(`resilience.serve_plan`), 아니면 화면에서 안전 안내.
 
 ### 구현: MCP 도구 + 병렬 실행 (`POST /api/users/{user_id}/plan`)
 
@@ -43,11 +45,11 @@ flowchart LR
 | 3 계획 | 플래너 (`agents/planner.py`) |
 
 - 상품 비교·플래너는 숫자만 쓰므로 지출 분석의 설명 문장을 기다리지 않는다(`spending.numbers_only`로 바로 시작).
-- 응답의 `steps`에 단계별 시작 시각·소요 시간, `tool_calls`에 호출한 MCP 도구가 남는다. 하늘 기준 총 9.6초(지출 분석 2.9초와 상품 비교 5.7초가 겹침), 순서대로 돌리면 약 12.5초.
+- 응답의 `steps`에 단계별 시작 시각·소요 시간, `tool_calls`에 호출한 MCP 도구가 남는다.
 - MCP 서버 도구 9개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `estimate_local_currency`, `search_savings`, `get_saving_conditions`, `search_policies`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
 - 같은 서버를 외부 AI 도구에도 연다: 배포 서버 `/mcp` (Streamable HTTP, stateless, Host 검사) 또는 `pdm run mcp` (stdio). `MCP_SERVER_URL`을 주면 오케스트레이터가 원격 MCP 서버를 쓴다.
 - 루트 `.mcp.json` 으로 Claude Code 가 같은 도구를 stdio 로 쓴다 (프로젝트를 열면 `don-oreum` 서버 사용 여부를 묻는다).
-- 점검: `manage.py mcp_smoke [--url http://…/mcp]` — MCP 클라이언트로 붙어 도구 8개 목록, `calculate_savings`·`get_user_profile` 호출을 확인한다 (12/1: 인메모리·HTTP·stdio 모두 통과).
+- 점검: `manage.py mcp_smoke [--url http://…/mcp]` — MCP 클라이언트로 붙어 도구 9개 목록, `calculate_savings`·`get_user_profile` 호출을 확인한다 (12/1: 인메모리·HTTP·stdio 모두 통과).
 - 화면에서 보이게: 에이전트가 도구를 부를 때마다 SSE `tool` 이벤트(`agent`, `tool`, `status`, `seconds`)를 보내고, 진행 목록의 각 에이전트 아래에 부른 도구 이름이 나타난다. 결과 요약에 "MCP 도구를 N번 부르며"가 붙는다.
 
 오케스트레이터는 LLM 라우터가 아니라 순서가 정해진 파이프라인이다. 단계가 고정돼 있어 테스트·비용·지연을 예측할 수 있고, 데모에서 같은 입력이면 같은 경로를 탄다.
@@ -183,7 +185,7 @@ Gemini 응답이 가끔 수십 초 늦어(측정 중 병렬 1회가 73초) 평�
 
 | 계약 | 만드는 곳 → 쓰는 곳 | 주요 필드 |
 |---|---|---|
-| `AdvisorRequest` | API → 오케스트레이터 | `user_id`, `goal`(설명·목표 금액·기간), `analysis_months` |
+| 요청 | API → 오케스트레이터 | 경로의 `user_id`, 쿼리·본문의 `months`·`goal_amount`·`goal_months` (`PlanRequest`). 직접 입력은 `QuickPlanRequest`(나이·지역·월 소득·목표) |
 | `UserProfile` | 오케스트레이터 → 전체 | 나이, 거주지, 고용형태, 월 실수령, 월세, 차량 |
 | `SpendingAnalysis` | 1 → 3·4·5 | `monthly_income`, `monthly_spending`, `savings_capacity`, `category_breakdown`, `leaks[]` |
 | `Leak` | 1 | `leak_type`, `category`, `monthly_amount`, `reducible_amount`, `reason`, `evidence_tx_ids` |
@@ -191,7 +193,7 @@ Gemini 응답이 가끔 수십 초 늦어(측정 중 병렬 1회가 73초) 평�
 | `ProductComparison` / `ProductCandidate` | 3 → 4·5 | `base_rate`, `max_rate`, `expected_rate`, `monthly_deposit`, `expected_maturity_amount`, `preferential_conditions[]` |
 | `SavingsPlan` / `PlanAction` | 4 → 5 | `monthly_saving_target`, `actions[]`(순서·유형·월 효과·`ref_id`), `projected_amount`, `achieves_goal`, `summary` |
 | `GuardrailResult` / `GuardrailIssue` | 5 → 오케스트레이터, 4(재작성) | `verdict`, `issues[]`(규칙 ID·심각도·위치), `disclaimers` |
-| `AdvisorResponse` | 오케스트레이터 → API | 위 결과 전체 + 재작성 횟수. `pass`가 아니면 만들 수 없음 |
+| `UserPlan` | 오케스트레이터 → API | 위 결과 전체 + `guardrail`·`revisions`·`steps`·`tool_calls`·`degraded`·`source`(live/cache/snapshot). 직접 입력은 `QuickPlan`(혜택·적금·가정) |
 
 예: 합성 페르소나 하늘(u001)의 지출 분석 결과
 
@@ -216,7 +218,7 @@ Gemini 응답이 가끔 수십 초 늦어(측정 중 병렬 1회가 73초) 평�
 |---|---|
 | 혜택 RAG | 정책 데이터 준비 완료 (12/1): `manage.py ingest_youth_policies` → BigQuery `youth_policies` 307개 (제주 202, 전국 금융·주거 105, 진행 중 219). `--export-dir ../data/policies`로 정책별 마크다운 문서 307개 생성 (git 미추적). BigQuery 벡터 검색으로 구현 완료(12/1, `youth_policy_embeddings` 307개). 12/3 Vertex AI RAG Engine 으로 바꾸려면 `tools.search_policies` 만 교체하면 된다(MCP 도구 이름·계약 유지). 알려진 한계: 행복주택 거주자의 월세 지원 판정이 공고마다 다르게 나올 수 있다(Gemini 판정). |
 | 우대조건 구조화 | 완료 (60개, 조건 163개, 53초). 추출 검증: 모든 조건 충족 시 우대 합 = 공시 (최고−기본) 금리 차가 57/60 일치. 불일치 3개는 원문에 금리 없음(아동 상품)·이벤트·기간별 차등으로 실제 금리 계산에는 영향 없음. 기간별 차등 우대는 최댓값으로 뽑혀 '기타'로 분류되면 계산에서 빠진다. 공시월이 바뀌면 배치를 다시 돌린다. |
-| Gemini 모델 | `VERTEX_MODEL` 기본 `gemini-3.5-flash` (호출당 3~7초, thinking low). 연속 호출 시 429(쿼터)가 나와 SDK 지수 백오프 재시도를 건다. 데모 전 쿼터 확인 필요. |
-| 오케스트레이터·API | 1단계 구현: `GET /api/users/{user_id}/analysis` → `agents/services.py` `analyze_user` (BigQuery 4개 병렬 조회 → 지출 분석 → 상품 비교, 결과 10분 캐시). 혜택 탐색·플래너·가드레일을 붙이면 `POST /api/advisor`로 확장. 지금은 합성 데이터라 로그인 없이 공개. |
+| Gemini 모델 | `VERTEX_MODEL` 기본 `gemini-3.5-flash` (호출당 3~7초, thinking low). 요청 한도 20초·재시도 2회, 에이전트별 시간 한도와 대체 결과가 있다. 12/1 오후 429·504 가 자주 나와 데모 전 쿼터 증설 권장. |
+| 오케스트레이터·API | 완료: `GET /api/users/{id}/plan/stream`(SSE)·`POST /api/users/{id}/plan`(5개 에이전트), `POST /api/quick-plan`(직접 입력). 결과 10분 캐시(대체 결과가 섞이면 캐시 안 함). 합성 데이터라 로그인 없이 공개. 스키마의 `AdvisorRequest`·`AdvisorResponse`는 초기 설계 계약으로 지금 API 는 쓰지 않는다. |
 | 지연 | Cloud Run(서울) ↔ BigQuery(US) 왕복이 요청당 수백 ms씩 쌓인다. 적금 목록은 공시월 단위로 캐시 가능. |
 | 개인 데이터 | 지금은 합성 데이터. 실서비스는 마이데이터 연동 후 같은 `UserProfile`·거래 형식으로 맞춘다. |
