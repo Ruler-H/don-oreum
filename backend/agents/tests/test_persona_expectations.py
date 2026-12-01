@@ -19,7 +19,14 @@ from agents import conditions, guardrail, orchestrator, products, tools
 from agents.calculator import after_tax, savings_interest
 from agents.narration import won
 from agents.orchestrator import UserPlan
-from agents.schemas import ActionType, GuardrailInput, LeakType, PlannerInput
+from agents.schemas import (
+    ActionType,
+    BenefitType,
+    Eligibility,
+    GuardrailInput,
+    LeakType,
+    PlannerInput,
+)
 from agents.tools import parse_age_range
 from core import bigquery as core_bigquery
 from savings.services import list_savings_by_term
@@ -232,7 +239,11 @@ def test_C3_월_목표_저축액은_가능한_금액을_넘지_않는다(results
 @pytest.mark.parametrize("uid", PERSONAS)
 def test_C4_먼저_저축하고_절감액_큰_순으로_줄인다(results, uid):
     r = results[uid]
-    first, *rest = r.plan.actions
+    actions = r.plan.actions
+    # 자격이 확인된 정부 매칭 저축(금액 0)은 적금보다 앞에 올 수 있다 (예: 바다의 청년미래적금)
+    if actions[0].action_type == ActionType.APPLY_BENEFIT and actions[0].monthly_impact == 0:
+        actions = actions[1:]
+    first, *rest = actions
 
     assert first.action_type == ActionType.OPEN_PRODUCT
     assert first.ref_id == r.products.recommended_product_code
@@ -360,3 +371,18 @@ def test_M4_계획의_예상_금액은_추천_상품_만기액과_같은_계산�
     assert r.plan.monthly_saving_target == r.products.monthly_deposit == pick.monthly_deposit
     if r.goal.months == pick.save_term_months:
         assert r.plan.projected_amount == pick.expected_maturity_amount
+
+
+def test_B6_바다는_가구_소득으로_정부_매칭_적금_자격이_확인되고_계획_첫_행동이다(results):
+    r = results["u003"]
+    matching = [
+        b
+        for b in r.benefits.benefits
+        if b.benefit_type == BenefitType.ASSET_MATCHING and b.eligibility == Eligibility.ELIGIBLE
+    ]
+
+    assert matching, "4인 가구·가구 소득 약 100% 인데 정부 매칭 적금이 받을 수 있음으로 나오지 않음"
+    first = r.plan.actions[0]
+    assert first.action_type == ActionType.APPLY_BENEFIT
+    assert first.ref_id in {b.benefit_id for b in matching}
+    assert first.monthly_impact == 0

@@ -43,6 +43,13 @@ SYSTEM = """너는 청년정책 자격 심사관이다. 정책 원문과 사용�
   (소득 기준 중위소득 %, 무주택 여부, 혼인 여부 등)
 - ineligible: 사용자 정보로 명백히 충족하지 못함
   (예: 신혼부부 전용인데 미혼, 대학생 전용인데 직장인)
+- 소득 기준(중위소득 N% 이하)은 사용자 정보의 '가구 소득 ÷ 기준 중위소득' 비율로 판정하고,
+  그 N 을 median_income_limit 에 적는다 (코드가 비율과 다시 비교한다).
+  비율이 기준보다 10%p 넘게 낮으면 충족, 10%p 넘게 높으면 미충족,
+  그 사이거나 비율이 없으면 확인 필요.
+  원가구(부모) 소득처럼 사용자 정보에 없는 소득 기준은 확인 필요.
+- 개인 소득 상한(예: 총급여 얼마 이하)은 '본인 연 소득(추정)'으로 판정한다.
+  상한의 절반보다 낮으면 충족으로 본다 (실수령액 기준이라 세전 총급여는 조금 더 많다).
 - conditions: 핵심 자격 조건 요약 2~4개.
 - unmet_conditions: 못 채웠거나 확인이 필요한 조건 (eligible 이면 빈 목록)
 - estimated_monthly_value: 원문에 월 단위 지원 금액이 적혀 있을 때만 원 단위로
@@ -58,6 +65,15 @@ class PolicyJudgement(Contract):
     related_categories: list[str] = Field(default_factory=list)
     conditions: list[str] = Field(description="핵심 자격 조건 요약")
     unmet_conditions: list[str] = Field(default_factory=list)
+    median_income_limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=500,
+        description=(
+            "원문의 소득 조건이 '(청년 본인) 가구 기준 중위소득 N% 이하'면 N. "
+            "없거나 원가구(부모)·도시근로자 월평균 소득 기준이면 null"
+        ),
+    )
 
 
 class BenefitJudgements(Contract):
@@ -100,19 +116,32 @@ def merge(*results: list[PolicyDoc]) -> list[PolicyDoc]:
     return merged
 
 
+# 온통청년 데이터에는 진행 중으로 남아 있지만 신규 가입이 끝난 정책 (정책 ID → 이유).
+# 청년도약계좌: 2025-12-31 신규 가입 종료, 후속 상품 청년미래적금 (2026-06 출시)
+# https://www.tossbank.com/articles/41039
+CLOSED_TO_NEW = {
+    "20250618005400111001": "2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)",
+}
+
+
 def judge(inp: BenefitInput, docs: list[PolicyDoc], query: str = "") -> BenefitSearchResult:
     """찾은 정책의 자격을 판정한다. 나이는 코드, 나머지는 Gemini (실패하면 모두 '확인 필요')."""
     docs = docs[:MAX_JUDGED]
     age_failed = {d.policy_id for d in docs if not _age_ok(d, inp.profile.age)}
-    to_judge = [d for d in docs if d.policy_id not in age_failed]
+    to_judge = [
+        d for d in docs if d.policy_id not in age_failed and d.policy_id not in CLOSED_TO_NEW
+    ]
 
     judgements = _judge_with_gemini(inp.profile, to_judge) if to_judge else {}
+    ratio = income_ratio(inp.profile)
     benefits = []
     for doc in docs:
-        if doc.policy_id in age_failed:
+        if doc.policy_id in CLOSED_TO_NEW:
+            benefits.append(_closed(doc))
+        elif doc.policy_id in age_failed:
             benefits.append(_age_ineligible(doc))
         elif doc.policy_id in judgements:
-            benefits.append(_from_judgement(doc, judgements[doc.policy_id]))
+            benefits.append(_from_judgement(doc, _income_rule(judgements[doc.policy_id], ratio)))
         else:
             benefits.append(_needs_check(doc))
     benefits.sort(key=lambda b: (ORDER[b.eligibility], -b.estimated_monthly_value))
@@ -142,19 +171,85 @@ MEDIAN_INCOME_2026 = {
 }
 
 
+def _household_income(profile: UserProfile) -> tuple[int, str] | None:
+    """(가구 월 소득, 근거). 가구 월 소득이 있으면 그것, 1인 가구면 본인 실수령액.
+
+    여러 명이 사는데 가구 월 소득을 모르면 None.
+    """
+    if profile.household_size not in MEDIAN_INCOME_2026:
+        return None
+    if profile.household_income is not None:
+        return profile.household_income, "가구 월 소득"
+    if profile.household_size == 1:
+        return profile.monthly_net_income, "1인 가구라 본인 실수령액"
+    return None
+
+
+def income_ratio(profile: UserProfile) -> int | None:
+    """가구 소득 ÷ 가구원 수별 기준 중위소득 (%, 반올림). 알 수 없으면 None."""
+    found = _household_income(profile)
+    if found is None:
+        return None
+    return round(found[0] / MEDIAN_INCOME_2026[profile.household_size] * 100)
+
+
+# 비율이 기준과 이만큼(%p) 안으로 가까우면 확인 필요 (실수령액 추정이라 오차가 있다)
+INCOME_MARGIN = 10
+
+
+def _income_rule(j: PolicyJudgement, ratio: int | None) -> PolicyJudgement:
+    """중위소득 기준을 코드로 다시 판정한다 (Gemini 판정이 매번 흔들리지 않게).
+
+    - 비율이 기준보다 INCOME_MARGIN 넘게 높으면 해당 없음
+    - 넘게 낮으면 소득 조건은 충족: 남은 미충족 조건이 없으면 받을 수 있음
+    - 그 사이면 확인 필요
+    """
+    limit = j.median_income_limit
+    if limit is None or ratio is None:
+        return j
+    others = [u for u in j.unmet_conditions if "중위소득" not in u or "원가구" in u]
+    label = f"가구 기준 중위소득 {limit}% 이하 (현재 약 {ratio}%)"
+    if ratio > limit + INCOME_MARGIN:
+        eligibility, unmet = Eligibility.INELIGIBLE, [label, *others]
+    elif ratio < limit - INCOME_MARGIN:
+        # 남은 미충족 조건이 소득뿐이었으면 받을 수 있음. 다른 조건이 남았으면 원래 판정 유지
+        income_only = bool(j.unmet_conditions) and not others
+        if j.eligibility == Eligibility.ELIGIBLE:
+            eligibility = Eligibility.NEEDS_CHECK if others else Eligibility.ELIGIBLE
+        else:
+            eligibility = Eligibility.ELIGIBLE if income_only else j.eligibility
+        unmet = others
+    else:
+        eligibility = (
+            j.eligibility if j.eligibility == Eligibility.INELIGIBLE else Eligibility.NEEDS_CHECK
+        )
+        unmet = [*others, f"{label}: 기준과 가까워 확인 필요"]
+    return j.model_copy(update={"eligibility": eligibility, "unmet_conditions": unmet})
+
+
 def _income_facts(profile: UserProfile) -> dict[str, str]:
-    """가구원 수를 알면 기준 중위소득과 월 소득 비율(코드 계산)을 준다. 모르면 '정보 없음'."""
+    """가구원 수를 알면 기준 중위소득과 가구 소득 비율(코드 계산)을 준다. 모르면 '정보 없음'.
+
+    가구 소득 = 가구 월 소득이 있으면 그것, 1인 가구면 본인 실수령액.
+    여러 명이 사는데 가구 소득을 모르면 비율을 주지 않는다
+    (본인 소득만으로는 가구 기준을 알 수 없다).
+    """
     size = profile.household_size
     if not size or size not in MEDIAN_INCOME_2026:
         return {"소득 분위": "정보 없음"}
     median = MEDIAN_INCOME_2026[size]
-    ratio = round(profile.monthly_net_income / median * 100)
-    return {
-        "가구 기준 중위소득(2026)": f"{size}인 가구 월 {won(median)}",
-        "월 소득 ÷ 기준 중위소득": (
-            f"약 {ratio}% (본인 실수령액 기준 추정. 기준과 10%p 안으로 가까우면 확인 필요로 판정)"
-        ),
-    }
+    facts = {"가구 기준 중위소득(2026)": f"{size}인 가구 월 {won(median)}"}
+    if profile.household_income is not None:
+        facts["가구 월 소득"] = won(profile.household_income)
+    found, ratio = _household_income(profile), income_ratio(profile)
+    if found is None or ratio is None:
+        facts["가구 소득 ÷ 기준 중위소득"] = "정보 없음 (다른 가구원 소득을 모름)"
+        return facts
+    basis = found[1]
+    facts["가구 소득 ÷ 기준 중위소득"] = (
+        f"약 {ratio}% ({basis} 기준 추정. 기준과 10%p 안으로 가까우면 확인 필요로 판정)"
+    )
+    return facts
 
 
 def _homeless(housing: str) -> str:
@@ -174,6 +269,7 @@ def _judge_with_gemini(profile: UserProfile, docs: list[PolicyDoc]) -> dict[str,
             "직업": profile.job,
             "고용형태": profile.employment_type,
             "월 실수령액": won(profile.monthly_net_income),
+            "본인 연 소득(추정)": f"{won(profile.monthly_net_income * 12)} (월 실수령액 × 12)",
             "주거": profile.housing_type,
             "월세": won(profile.monthly_rent) if profile.monthly_rent else "정보 없음",
             "자가용": profile.has_car,
@@ -238,6 +334,18 @@ def _age_ineligible(doc: PolicyDoc) -> Benefit:
         related=[],
         conditions=[f"{age} 대상"],
         unmet=[f"나이 조건({age}) 밖"],
+    )
+
+
+def _closed(doc: PolicyDoc) -> Benefit:
+    return _benefit(
+        doc,
+        eligibility=Eligibility.INELIGIBLE,
+        benefit_type=_type_of(doc),
+        value=0,
+        related=[],
+        conditions=[c for c in (doc.income_condition, doc.extra_qualification) if c][:2],
+        unmet=[CLOSED_TO_NEW[doc.policy_id]],
     )
 
 

@@ -19,6 +19,8 @@ from agents.llm import LLMError, generate_json
 from agents.narration import NarrationError, check_template, percent, render, times, won
 from agents.schemas import (
     ActionType,
+    Benefit,
+    BenefitType,
     Contract,
     Eligibility,
     PlanAction,
@@ -199,6 +201,18 @@ def _months_to(
     return None
 
 
+def _matching_savings(benefit: Benefit) -> bool:
+    """자격이 확인된 정부 매칭 저축 (월 금액이 원문에 없는 것만).
+
+    금액이 있으면 일반 혜택 행동으로 넣는다.
+    """
+    return (
+        benefit.eligibility == Eligibility.ELIGIBLE
+        and benefit.benefit_type == BenefitType.ASSET_MATCHING
+        and benefit.estimated_monthly_value <= 0
+    )
+
+
 def next_payday(pay_day: int, today: date | None = None) -> date:
     """오늘 이후 가장 가까운 급여일 (그 달에 없는 날이면 말일)."""
     today = today or date.today()
@@ -215,6 +229,34 @@ def next_payday(pay_day: int, today: date | None = None) -> date:
 def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Draft]:
     drafts: list[_Draft] = []
     payday = next_payday(inp.profile.pay_day)
+
+    # 자격이 확인된 정부 매칭 저축(청년미래적금 등)은 첫 행동으로:
+    # "첫 적금은 정부가 보태 주는 상품부터".
+    # 기여금은 납입액·소득에 따라 달라 원문에 월 금액이 없다.
+    # 그래서 금액(monthly_impact)은 0 이고 합계에 넣지 않는다
+    # 정부 매칭 저축은 보통 중복 가입이 안 되므로 하나만 (자격 판정 순서상 첫 번째)
+    for benefit in [b for b in inp.benefits.benefits if _matching_savings(b)][:1]:
+        v = {"benefit": benefit.name}
+        drafts.append(
+            _Draft(
+                ActionType.APPLY_BENEFIT,
+                0,
+                benefit.benefit_id,
+                v,
+                set(),
+                f"{benefit.name}부터 가입 신청하기",
+                "내가 넣는 돈에 정부가 기여금을 더해 주는 청년 적금이에요. "
+                "소득 조건을 충족하는 것으로 보여, 일반 적금보다 먼저 가입을 알아보세요. "
+                "기여금 비율과 신청 기간은 공고에서 확인해요.",
+                {
+                    "종류": "정부 매칭 저축 가입 신청",
+                    "꼭 쓸 점": "내가 넣는 돈에 정부가 기여금을 더해 준다. "
+                    "그래서 일반 적금보다 먼저 가입을 알아보라고 권한다",
+                    "자격": "충족 (" + ", ".join(benefit.conditions) + ")",
+                    "금액": "기여금은 공고 기준이라 금액을 쓰지 않는다",
+                },
+            )
+        )
 
     if recommended:
         v = {
@@ -242,6 +284,8 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
 
     for benefit in inp.benefits.benefits:
         if benefit.eligibility == Eligibility.INELIGIBLE or benefit.estimated_monthly_value <= 0:
+            continue
+        if _matching_savings(benefit):
             continue
         v = {"benefit": benefit.name, "value": won(benefit.estimated_monthly_value)}
         needs_check = benefit.eligibility == Eligibility.NEEDS_CHECK

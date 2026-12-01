@@ -49,6 +49,10 @@ class UserProfile(Contract):
     has_car: bool
     marital_status: str | None = Field(default=None, description="미혼 / 기혼 (모르면 None)")
     household_size: int | None = Field(default=None, ge=1, le=10, description="가구원 수")
+    household_income: NonNegWon | None = Field(
+        default=None,
+        description="가구 월 소득 (가구원 소득 합계). 1인 가구거나 모르면 None",
+    )
 
 
 class SavingsGoal(Contract):

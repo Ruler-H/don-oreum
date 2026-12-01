@@ -209,6 +209,46 @@ def test_혜택은_적금_다음_순서로_넣고_미충족_혜택은_뺀다():
     assert "no" not in [a.ref_id for a in plan.actions]
 
 
+def test_자격이_확인된_정부_매칭_적금은_금액_없이_첫_행동으로_넣는다():
+    def matching(bid, eligibility):
+        return Benefit(
+            benefit_id=bid,
+            name="청년미래적금",
+            provider="금융위원회",
+            benefit_type=BenefitType.ASSET_MATCHING,
+            eligibility=eligibility,
+            estimated_monthly_value=0,
+            conditions=["총급여 7,500만원 이하", "가구 중위소득 200% 이하"],
+            unmet_conditions=[] if eligibility == Eligibility.ELIGIBLE else ["소득 확인"],
+            source="테스트",
+        )
+
+    inp = planner_input(
+        benefits=[
+            matching("future", Eligibility.ELIGIBLE),
+            matching("leap", Eligibility.ELIGIBLE),
+            matching("maybe", Eligibility.NEEDS_CHECK),
+        ]
+    )
+
+    plan, _ = run(inp, LLMError("x"), LLMError("x"))
+
+    first = plan.actions[0]
+    assert (first.action_type, first.ref_id, first.monthly_impact) == (
+        ActionType.APPLY_BENEFIT,
+        "future",
+        0,
+    )
+    assert first.title == "청년미래적금부터 가입 신청하기"
+    assert plan.actions[1].action_type == ActionType.OPEN_PRODUCT
+    # 매칭 저축은 하나만, 자격 확인 전이고 금액도 없는 매칭 상품은 넣지 않는다
+    refs = [a.ref_id for a in plan.actions]
+    assert "leap" not in refs and "maybe" not in refs
+    # 금액이 없으므로 예상 금액은 그대로
+    baseline, _ = run(planner_input(), LLMError("x"), LLMError("x"))
+    assert plan.projected_amount == baseline.projected_amount
+
+
 def test_추천_상품이_없으면_적금_행동_없이_지출만_줄인다():
     plan, _ = run(planner_input(deposit=0), LLMError("x"), LLMError("x"))
 

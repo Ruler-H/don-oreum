@@ -65,7 +65,8 @@ def _found[T](fn: Callable[..., T], *args: object) -> T:
 
 @server.tool()
 def get_user_profile(user_id: str) -> UserProfile:
-    """사용자 프로필: 나이, 거주지, 직업·고용형태, 월 실수령액, 급여일, 주거, 월세, 차량."""
+    """사용자 프로필: 나이, 거주지, 직업·고용형태, 월 실수령액, 급여일, 주거, 월세, 차량,
+    혼인 여부, 가구원 수, 가구 월 소득."""
     return _found(tools.get_user_profile, user_id)
 
 

@@ -1,7 +1,7 @@
 """혜택 탐색 에이전트 테스트. Gemini 와 벡터 검색은 mock 한다."""
 
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -155,7 +155,140 @@ def test_가구원_수를_알면_기준_중위소득과_소득_비율을_판정�
     facts = _income_facts(p)
 
     assert facts["가구 기준 중위소득(2026)"] == "1인 가구 월 256만 4,238원"
-    assert facts["월 소득 ÷ 기준 중위소득"].startswith("약 90%")
+    assert facts["가구 소득 ÷ 기준 중위소득"].startswith("약 90% (1인 가구라 본인 실수령액")
     assert _income_facts(PROFILE.model_copy(update={"household_size": None})) == {
         "소득 분위": "정보 없음"
     }
+
+
+def test_여러_명이_사는_가구는_가구_월_소득으로_비율을_구하고_모르면_비율을_주지_않는다():
+    from agents.benefits import _income_facts
+    from agents.tests.test_spending import PROFILE
+
+    # 바다: 부모·동생과 사는 4인 가구, 가구 월 소득 650만 원
+    with_family = PROFILE.model_copy(
+        update={"household_size": 4, "monthly_net_income": 1_800_000, "household_income": 6_500_000}
+    )
+    facts = _income_facts(with_family)
+    assert facts["가구 기준 중위소득(2026)"] == "4인 가구 월 649만 4,738원"
+    assert facts["가구 월 소득"] == "650만 원"
+    assert facts["가구 소득 ÷ 기준 중위소득"].startswith("약 100% (가구 월 소득")
+
+    # 본인 소득만으로 4인 가구 중위소득과 비교하면 소득이 낮아 보이므로 비율을 주지 않는다
+    unknown = _income_facts(with_family.model_copy(update={"household_income": None}))
+    assert unknown["가구 소득 ÷ 기준 중위소득"].startswith("정보 없음")
+
+
+def test_페르소나_프로필도_혼인_가구원_가구_소득을_판정_프롬프트에_넣는다():
+    profile = INPUT.profile.model_copy(
+        update={"marital_status": "미혼", "household_size": 4, "household_income": 6_500_000}
+    )
+    llm = MagicMock(side_effect=LLMError("x"))
+    with patch.object(benefits, "generate_json", llm):
+        benefits.judge(INPUT.model_copy(update={"profile": profile}), [doc("p1", "a")])
+
+    prompt = llm.call_args.args[0]
+    assert '"혼인": "미혼"' in prompt
+    assert '"가구원 수": "4명"' in prompt
+    assert "약 100% (가구 월 소득" in prompt
+    assert '"본인 연 소득(추정)": ' in prompt
+
+
+def _judgement(eligibility, unmet, limit):
+    return PolicyJudgement(
+        policy_no=1,
+        eligibility=eligibility,
+        benefit_type=BenefitType.HOUSING,
+        estimated_monthly_value=200_000,
+        conditions=["중위소득 기준"],
+        unmet_conditions=unmet,
+        median_income_limit=limit,
+    )
+
+
+@pytest.mark.parametrize(
+    ("eligibility", "unmet", "limit", "ratio", "expected", "expected_unmet"),
+    [
+        # 하늘(약 90%)·청년월세(60% 이하): Gemini 가 확인 필요라 해도 코드가 해당 없음
+        (
+            Eligibility.NEEDS_CHECK,
+            ["기준 중위소득 60% 이하 여부 확인 필요", "세대주 여부 확인 필요"],
+            60,
+            90,
+            Eligibility.INELIGIBLE,
+            ["가구 기준 중위소득 60% 이하 (현재 약 90%)", "세대주 여부 확인 필요"],
+        ),
+        # 바다(약 100%)·청년미래적금(200% 이하): 소득만 남았으면 받을 수 있음
+        (
+            Eligibility.NEEDS_CHECK,
+            ["가구 중위소득 200% 이하 여부 확인 필요"],
+            200,
+            100,
+            Eligibility.ELIGIBLE,
+            [],
+        ),
+        # 소득은 충족해도 다른 조건이 남으면 확인 필요 그대로
+        (
+            Eligibility.NEEDS_CHECK,
+            ["중위소득 250% 이하 확인", "청년희망적금 가입 유지 여부"],
+            250,
+            100,
+            Eligibility.NEEDS_CHECK,
+            ["청년희망적금 가입 유지 여부"],
+        ),
+        # 기준과 10%p 안: 받을 수 있다고 했어도 확인 필요
+        (
+            Eligibility.ELIGIBLE,
+            [],
+            100,
+            95,
+            Eligibility.NEEDS_CHECK,
+            ["가구 기준 중위소득 100% 이하 (현재 약 95%): 기준과 가까워 확인 필요"],
+        ),
+        # 원가구(부모) 소득 조건은 코드가 판정하지 않는다
+        (
+            Eligibility.NEEDS_CHECK,
+            ["원가구 소득 기준 중위소득 100% 이하 여부 미확인"],
+            200,
+            100,
+            Eligibility.NEEDS_CHECK,
+            ["원가구 소득 기준 중위소득 100% 이하 여부 미확인"],
+        ),
+        # 기준이 없거나 비율을 모르면 Gemini 판정 그대로
+        (Eligibility.NEEDS_CHECK, ["소득 확인"], None, 90, Eligibility.NEEDS_CHECK, ["소득 확인"]),
+        (Eligibility.NEEDS_CHECK, ["소득 확인"], 60, None, Eligibility.NEEDS_CHECK, ["소득 확인"]),
+    ],
+)
+def test_중위소득_기준은_코드가_비율과_비교해_판정한다(
+    eligibility, unmet, limit, ratio, expected, expected_unmet
+):
+    judged = benefits._income_rule(_judgement(eligibility, unmet, limit), ratio)
+
+    assert judged.eligibility == expected
+    assert judged.unmet_conditions == expected_unmet
+
+
+def test_판정에_가구_소득_비율을_적용한다():
+    profile = INPUT.profile.model_copy(
+        update={"household_size": 1, "monthly_net_income": 2_300_000}
+    )
+    inp = INPUT.model_copy(update={"profile": profile})
+    result = BenefitJudgements(
+        policies=[_judgement(Eligibility.NEEDS_CHECK, ["중위소득 60% 이하 확인"], 60)]
+    )
+    with patch.object(benefits, "generate_json", return_value=result):
+        [b] = benefits.judge(inp, [doc("p1", "a")]).benefits
+
+    assert b.eligibility == Eligibility.INELIGIBLE
+    assert b.unmet_conditions == ["가구 기준 중위소득 60% 이하 (현재 약 90%)"]
+
+
+def test_신규_가입이_끝난_정책은_판정하지_않고_해당_없음과_이유를_보여_준다():
+    closed = doc("20250618005400111001", "청년 자산형성 지원(청년도약계좌)")
+    llm = MagicMock(side_effect=LLMError("x"))
+    with patch.object(benefits, "generate_json", llm):
+        [b] = benefits.judge(INPUT, [closed]).benefits
+
+    llm.assert_not_called()
+    assert b.eligibility == Eligibility.INELIGIBLE
+    assert b.unmet_conditions == ["2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)"]
