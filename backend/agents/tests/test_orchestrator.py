@@ -301,12 +301,28 @@ def test_지출_분석_문장이_걸리면_템플릿_문장으로_바꾼다(mock
 def test_단계마다_시작과_끝_이벤트를_보내고_2단계는_모두_시작한_뒤_끝난다(mocked):
     events = []
 
-    result = asyncio.run(orchestrator.run_plan("u001", on_event=events.append))
+    def slowly(value):
+        def run(*args, **kwargs):
+            time.sleep(0.2)  # mock 이 너무 빨라 다른 에이전트가 시작하기 전에 끝나는 일을 막는다
+            return value
+
+        return run
+
+    mocked["spending_llm"].side_effect = slowly(GOOD)
+    with (
+        patch("agents.products.generate_json", side_effect=slowly(PITCH)),
+        patch("agents.benefits.generate_json", side_effect=slowly(JUDGED)),
+    ):
+        result = asyncio.run(orchestrator.run_plan("u001", on_event=events.append))
 
     pairs = [(e["status"], e["agent"]) for e in events]
     assert pairs[:2] == [("start", "data"), ("done", "data")]
-    # 지출 분석·혜택 탐색·상품 비교가 하나도 끝나기 전에 셋 다 시작했다 (병렬)
-    assert pairs[2:5] == [("start", "spending"), ("start", "benefits"), ("start", "products")]
+    # 지출 분석·혜택 탐색·상품 비교가 하나도 끝나기 전에 셋 다 시작했다 (병렬).
+    # 시작 순서는 기계 속도에 따라 바뀔 수 있어 묻지 않는다
+    stage2 = {"spending", "benefits", "products"}
+    starts = [i for i, (st, a) in enumerate(pairs) if st == "start" and a in stage2]
+    first_done = min(i for i, (st, a) in enumerate(pairs) if st == "done" and a in stage2)
+    assert len(starts) == 3 and max(starts) < first_done
     assert pairs[-4:] == [
         ("start", "planner"),
         ("done", "planner"),
