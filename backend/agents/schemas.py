@@ -251,6 +251,9 @@ class PolicyDoc(Contract):
     excluded_target: str | None = None
     apply_period: str | None = None
     apply_url: str | None = None
+    ref_url: str | None = Field(
+        default=None, description="참고 사이트 (신청 URL 이 없을 때 링크로)"
+    )
     biz_end: date | None = None
     distance: float = Field(description="쿼리와의 코사인 거리 (작을수록 가깝다)")
 
@@ -269,6 +272,7 @@ class BenefitType(StrEnum):
     TRANSPORT = "transport"  # 교통비 지원
     HOUSING = "housing"  # 월세·주거 지원
     ASSET_MATCHING = "asset_matching"  # 자산형성 매칭 (정부 기여금 등)
+    LOAN = "loan"  # 대출·보증 (자격이 맞아도 금융기관 심사를 거쳐 결정)
     TAX = "tax"  # 세제 혜택
     OTHER = "other"
 

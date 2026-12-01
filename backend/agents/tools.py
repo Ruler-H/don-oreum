@@ -476,7 +476,7 @@ def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
         SELECT p.policy_id, p.name, p.scope, p.category, p.subcategory, p.supervising_org,
                p.min_age, p.max_age, p.income_condition, p.description, p.support,
                p.extra_qualification, p.excluded_target, p.apply_period, p.apply_url,
-               p.biz_end, v.distance
+               p.ref_url, p.biz_end, v.distance
         FROM VECTOR_SEARCH(
             TABLE `{embeddings}`,
             'embedding',

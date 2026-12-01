@@ -321,3 +321,40 @@ def test_같은_사업은_하나로_합치고_가장_최근_공고를_남긴다(
 
     # 순위대로 번갈아: old(→new 로 바뀜), new, jeju, b(먼저 나옴), a(같은 사업이라 빠짐)
     assert [d.policy_id for d in merged] == ["new", "jeju", "b"]
+
+
+def _eligible(benefit_type=BenefitType.HOUSING):
+    return BenefitJudgements(
+        policies=[
+            PolicyJudgement(
+                policy_no=1,
+                eligibility=Eligibility.ELIGIBLE,
+                benefit_type=benefit_type,
+                estimated_monthly_value=0,
+                conditions=["만 19~34세"],
+            )
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("청년 전월세 대출보증", BenefitType.LOAN),
+        ("청년전용 보증부 월세대출", BenefitType.LOAN),
+        ("청년 전세 보증금 이자 지원", BenefitType.HOUSING),  # 보증금 지원은 대출이 아니다
+    ],
+)
+def test_대출_보증은_Gemini_분류와_상관없이_loan(name, expected):
+    with patch.object(benefits, "generate_json", return_value=_eligible()):
+        [b] = benefits.judge(INPUT, [doc("p1", name)]).benefits
+
+    assert b.benefit_type == expected
+
+
+def test_신청_URL_이_없으면_참고_사이트를_scheme_붙여_링크로():
+    loan = doc("p1", "청년 전월세 대출보증").model_copy(update={"ref_url": "www.hf.go.kr"})
+    with patch.object(benefits, "generate_json", return_value=_eligible()):
+        [b] = benefits.judge(INPUT, [loan]).benefits
+
+    assert str(b.apply_url) == "https://www.hf.go.kr/"

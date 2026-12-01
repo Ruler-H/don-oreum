@@ -49,6 +49,8 @@ SYSTEM = """너는 청년정책 자격 심사관이다. 정책 원문과 사용�
   비율이 기준보다 10%p 넘게 낮으면 충족, 10%p 넘게 높으면 미충족,
   그 사이거나 비율이 없으면 확인 필요.
   원가구(부모) 소득처럼 사용자 정보에 없는 소득 기준은 확인 필요.
+- benefit_type: 대출·보증 상품(전세자금 대출, 월세 대출, 대출 보증 등)은 loan.
+  loan 의 eligible 은 '신청 자격이 맞음'이라는 뜻이다 (대출 여부는 금융기관 심사).
 - 개인 소득 상한(예: 총급여 얼마 이하)은 '본인 연 소득(추정)'으로 판정한다.
   상한의 절반보다 낮으면 충족으로 본다 (실수령액 기준이라 세전 총급여는 조금 더 많다).
 - conditions: 핵심 자격 조건 요약 2~4개.
@@ -345,7 +347,7 @@ def _from_judgement(doc: PolicyDoc, j: PolicyJudgement) -> Benefit:
     return _benefit(
         doc,
         eligibility=j.eligibility,
-        benefit_type=j.benefit_type,
+        benefit_type=BenefitType.LOAN if _is_loan(doc) else j.benefit_type,
         value=min(j.estimated_monthly_value, MAX_MONTHLY_VALUE),
         related=j.related_categories,
         conditions=j.conditions,
@@ -410,20 +412,40 @@ def _benefit(
         related_categories=related,
         conditions=conditions or ["원문 확인 필요"],
         unmet_conditions=unmet,
-        apply_url=_url(doc.apply_url),
+        # 신청 URL 이 없으면 참고 사이트 (예: 청년 전월세 대출보증 → 주택금융공사)
+        apply_url=_url(doc.apply_url) or _url(_with_scheme(doc.ref_url)),
         source=f"온통청년 정책 {doc.policy_id} ({'제주' if doc.scope == 'jeju' else '전국'}"
         + (f", 사업 종료 {doc.biz_end}" if doc.biz_end else "")
         + ")",
     )
 
 
+# '보증금'(전세 보증금 지원 등)은 대출이 아니다
+_LOAN = re.compile(r"대출|보증(?!금)")
+
+
+def _is_loan(doc: PolicyDoc) -> bool:
+    """대출·보증 상품인지 (이름으로 판단. 자격이 맞아도 금융기관 심사가 있어 따로 보여 준다)."""
+    return bool(_LOAN.search(doc.name))
+
+
 def _type_of(doc: PolicyDoc) -> BenefitType:
+    if _is_loan(doc):
+        return BenefitType.LOAN
     text = f"{doc.category} {doc.subcategory} {doc.name}"
     if "주거" in text or "월세" in text or "전세" in text:
         return BenefitType.HOUSING
     if any(k in text for k in ("적금", "저축", "자산", "도약", "계좌")):
         return BenefitType.ASSET_MATCHING
     return BenefitType.OTHER
+
+
+def _with_scheme(value: str | None) -> str | None:
+    """'www.hf.go.kr' 처럼 scheme 없이 적힌 주소에 https:// 를 붙인다."""
+    if not value or not value.strip():
+        return None
+    value = value.strip()
+    return value if "://" in value else f"https://{value}"
 
 
 def _url(value: str | None) -> HttpUrl | None:
