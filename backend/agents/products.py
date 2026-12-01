@@ -19,6 +19,7 @@ from agents.llm import LLMError, generate_json
 from agents.narration import NarrationError, check_template, percent, render, won
 from agents.schemas import (
     Contract,
+    DepositBasis,
     PreferentialCondition,
     ProductCandidate,
     ProductComparison,
@@ -84,9 +85,23 @@ def monthly_deposit(spending: SpendingAnalysis, goal: SavingsGoal) -> int:
 
     목표에 필요한 금액과 (저축 여력 + 새는 돈 TOP 3 절감액) 중 작은 쪽.
     """
-    possible = max(0, spending.savings_capacity) + spending.top_reducible_total
+    return deposit_basis(spending, goal).deposit
+
+
+def deposit_basis(spending: SpendingAnalysis, goal: SavingsGoal) -> DepositBasis:
+    """월 납입액과 그 근거 (화면에 '저축 여력 + 새는 돈 절감 → 만 원 단위'로 보여 준다)."""
+    reducible = spending.top_reducible_total
+    possible = max(0, spending.savings_capacity) + reducible
     needed = math.ceil(goal.target_amount / goal.months / DEPOSIT_UNIT) * DEPOSIT_UNIT
-    return min(possible, needed) // DEPOSIT_UNIT * DEPOSIT_UNIT
+    return DepositBasis(
+        capacity_label="저축 여력" if spending.transactions_known else "월 소득의 절반 (가정)",
+        savings_capacity=spending.savings_capacity,
+        reducible=reducible,
+        possible=possible,
+        needed=needed,
+        deposit=min(possible, needed) // DEPOSIT_UNIT * DEPOSIT_UNIT,
+        limited_by="goal" if needed <= possible else "capacity",
+    )
 
 
 def saving_term(goal_months: int) -> int:

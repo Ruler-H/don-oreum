@@ -269,6 +269,10 @@ async def run_plan(
             ),
         )
         tool_calls = list(t.calls)
+    # 월 납입액 근거 (저축 여력 + 새는 돈 절감 → 만 원 단위) 를 화면에 보여 주려고 붙인다
+    comparison = comparison.model_copy(
+        update={"deposit_basis": products.deposit_basis(numbers, goal)}
+    )
 
     # 3단계: 플래너
     planner_input = PlannerInput(

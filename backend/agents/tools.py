@@ -186,14 +186,14 @@ def estimate_local_currency(
     rows = query(
         f"""
         WITH {_PERIOD_CTE.format(transactions=transactions)}
-        SELECT t.subcategory, -SUM(t.amount) AS total
+        SELECT t.subcategory, t.merchant, -SUM(t.amount) AS total,
+               REGEXP_CONTAINS(t.merchant, @excluded) AS excluded
         FROM `{transactions}` AS t
         JOIN period AS p ON t.tx_date BETWEEN p.start_date AND p.end_date
         WHERE t.user_id = @user_id
           AND t.direction = '출금'
           AND t.subcategory IN UNNEST(@subcategories)
-          AND NOT REGEXP_CONTAINS(t.merchant, @excluded)
-        GROUP BY t.subcategory
+        GROUP BY t.subcategory, t.merchant, excluded
         """,
         {
             "user_id": user_id,
@@ -208,14 +208,17 @@ def estimate_local_currency(
 def local_currency_saving(
     rows: Iterable[Mapping[str, Any]], months: int, today: date
 ) -> LocalCurrencySaving:
+    """(subcategory, merchant, total, excluded) 행 → 월평균 대상 지출과 적립액."""
     policy = local_currency.policy_on(today)
+    rows = [r for r in rows if r["total"] and r["total"] > 0]
+    included = [r for r in rows if not r.get("excluded")]
+    totals: dict[str, int] = defaultdict(int)
+    for r in included:
+        totals[r["subcategory"]] += r["total"]
     items = sorted(
         (
-            LocalCurrencyItem(
-                subcategory=r["subcategory"], monthly_amount=round(r["total"] / months)
-            )
-            for r in rows
-            if r["total"] and r["total"] > 0
+            LocalCurrencyItem(subcategory=sub, monthly_amount=round(total / months))
+            for sub, total in totals.items()
         ),
         key=lambda i: -i.monthly_amount,
     )
@@ -229,6 +232,8 @@ def local_currency_saving(
         monthly_saving=local_currency.monthly_reward(eligible, policy),
         policy_note=policy.note,
         source=local_currency.SOURCE,
+        included_merchants=sorted({r["merchant"] for r in included}),
+        excluded_merchants=sorted({r["merchant"] for r in rows if r.get("excluded")}),
     )
 
 

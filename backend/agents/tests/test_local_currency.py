@@ -39,7 +39,12 @@ def test_적립액은_한도까지의_결제액에_10퍼센트():
 
 
 def test_대상_지출을_월평균으로_모아_적립액을_계산한다():
-    rows = [{"subcategory": "외식", "total": 412_200}, {"subcategory": "커피", "total": 136_200}]
+    rows = [
+        {"subcategory": "외식", "merchant": "노형동 국밥집", "total": 412_200, "excluded": False},
+        {"subcategory": "커피", "merchant": "연동 카페", "total": 136_200, "excluded": False},
+        {"subcategory": "커피", "merchant": "노형 프랜차이즈 카페", "total": 9, "excluded": True},
+        {"subcategory": "장보기", "merchant": "노형 대형마트", "total": 150_000, "excluded": True},
+    ]
 
     saving = tools.local_currency_saving(rows, months=3, today=date(2026, 12, 7))
 
@@ -51,16 +56,18 @@ def test_대상_지출을_월평균으로_모아_적립액을_계산한다():
     assert saving.monthly_saving == 18_280
     assert saving.monthly_payment_cap == 2_000_000
     assert "12월" in saving.policy_note
+    assert saving.included_merchants == ["노형동 국밥집", "연동 카페"]
+    assert saving.excluded_merchants == ["노형 대형마트", "노형 프랜차이즈 카페"]
 
 
-def test_조회는_대형마트_하나로마트를_빼고_외식_카페_장보기만():
+def test_조회는_외식_카페_장보기만_보고_대형마트_프랜차이즈는_뺀_곳으로_표시한다():
     with patch.object(tools, "query", return_value=[]) as query:
         saving = tools.estimate_local_currency("u001", 3, today=date(2026, 12, 7))
 
     sql, params = query.call_args.args
-    assert "NOT REGEXP_CONTAINS(t.merchant, @excluded)" in sql
+    assert "REGEXP_CONTAINS(t.merchant, @excluded) AS excluded" in sql
     assert params["subcategories"] == ["외식", "커피", "장보기"]
-    assert params["excluded"] == "대형마트|하나로마트"
+    assert params["excluded"] == "대형마트|하나로마트|프랜차이즈"
     assert saving.monthly_saving == 0
 
 

@@ -249,3 +249,17 @@ def test_연_이_겹치지_않게_정리한다():
 
     assert "연 연" not in result.recommendation_reason
     assert "연 4%로" in result.recommendation_reason
+
+
+def test_월_납입액_근거는_저축_여력과_새는_돈_절감을_보여_준다():
+    # 저축 여력 53만 2,800원 + 새는 돈 8만 7,000원 = 61만 9,800원 → 만 원 단위 61만 원
+    spending = analysis(532_800, reducibles=(50_000, 25_000, 12_000))
+    goal = SavingsGoal(description="2년 3,000만 원", target_amount=30_000_000, months=24)
+
+    basis = products.deposit_basis(spending, goal)
+
+    assert (basis.savings_capacity, basis.reducible, basis.possible) == (532_800, 87_000, 619_800)
+    assert basis.needed == 1_250_000
+    assert basis.deposit == products.monthly_deposit(spending, goal) == 610_000
+    assert basis.limited_by == "capacity"
+    assert basis.capacity_label == "저축 여력"

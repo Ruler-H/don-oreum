@@ -124,7 +124,8 @@ def test_규칙을_어기면_다시_쓰게_하고_그래도_틀리면_템플릿(
     assert "규칙을 어겼다" in llm.call_args_list[1].args[0]
     assert plan.ai_explained is False
     assert plan.actions[0].title.endswith("자동이체 걸기")
-    assert "목표까지 275만 7,770원이 부족해서, 이대로면 17개월이 걸려요." in plan.summary
+    expected = "목표까지 275만 7,770원이 부족해서, 이대로면 목표 금액까지 총 17개월이 걸려요."
+    assert expected in plan.summary
 
 
 @pytest.mark.parametrize(
@@ -231,3 +232,52 @@ def test_목표_기간이_적금_기간보다_길면_만기_뒤_돈은_이자_�
     assert longer < planner._saved(500_000, 48, 4.0, "단리")  # 48개월 상품인 척하면 더 많아 보임
     # 만기 전에는 원금만 (중도해지 이자는 세지 않는다)
     assert planner._saved(500_000, 11, 4.0, "단리", term=12) == 500_000 * 11
+
+
+def _benefit(bid, eligibility):
+    return Benefit(
+        benefit_id=bid,
+        name=f"{bid} 지원",
+        provider="제주특별자치도",
+        benefit_type=BenefitType.HOUSING,
+        eligibility=eligibility,
+        estimated_monthly_value=300_000,
+        conditions=["제주 거주"],
+        unmet_conditions=[] if eligibility == Eligibility.ELIGIBLE else ["소득 확인"],
+        source="테스트",
+    )
+
+
+def test_자격_확인_필요_혜택은_조건부_금액으로_표시한다():
+    inp = planner_input(
+        benefits=[
+            _benefit("sure", Eligibility.ELIGIBLE),
+            _benefit("maybe", Eligibility.NEEDS_CHECK),
+        ]
+    )
+
+    plan, _ = run(inp, LLMError("x"), LLMError("x"))
+
+    by_ref = {a.ref_id: a for a in plan.actions}
+    assert by_ref["sure"].conditional is False
+    assert by_ref["maybe"].conditional is True
+    assert "자격이 될 때" in by_ref["maybe"].detail
+    # 저축 목표는 혜택을 더하지 않는다 (확정 금액이 아니므로)
+    assert plan.monthly_saving_target == 590_000
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        "매달 {target} 모으면 {projected}. 목표까지 {months_to_goal}이 더 걸려요.",
+        "매달 {target} 모으면 {projected}. 완전히 이루려면 {months_to_goal}이 더 필요해요.",
+    ],
+)
+def test_목표까지_개월을_추가_기간처럼_쓰면_다시_쓰게_한다(summary):
+    good = narrative(4, "매달 {target} 모으면 {projected}. 목표까지 총 {months_to_goal}이 걸려요.")
+
+    plan, llm = run(planner_input(), narrative(4, summary), good)
+
+    assert llm.call_count == 2
+    assert "{months_to_goal} 은 목표까지 걸리는 전체 기간" in llm.call_args.args[0]
+    assert "총 17개월" in plan.summary

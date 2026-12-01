@@ -13,7 +13,7 @@
 
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
@@ -159,6 +159,10 @@ class LocalCurrencySaving(Contract):
     monthly_saving: NonNegWon = Field(description="월 적립액 = min(대상 지출, 한도) × 적립률")
     policy_note: str = Field(description="적용한 정책 (기간·한도)")
     source: str = Field(description="정책 출처")
+    included_merchants: list[str] = Field(default_factory=list, description="계산에 넣은 가맹점")
+    excluded_merchants: list[str] = Field(
+        default_factory=list, description="외식·카페·장보기지만 뺀 가맹점 (대형마트·프랜차이즈 등)"
+    )
 
     @model_validator(mode="after")
     def _saving(self) -> Self:
@@ -433,12 +437,35 @@ class ProductCandidate(Contract):
         return self
 
 
+class DepositBasis(Contract):
+    """월 납입액을 어떻게 정했는지 (화면에 근거로 보여 줌)."""
+
+    capacity_label: str = Field(description="저축 여력 / 월 소득의 절반(직접 입력 가정)")
+    savings_capacity: Won
+    reducible: NonNegWon = Field(description="새는 돈 TOP 3 를 줄이면 아끼는 월 금액")
+    possible: NonNegWon = Field(description="max(0, 저축 여력) + 새는 돈 절감액")
+    needed: NonNegWon = Field(description="목표 금액 ÷ 기간 (만 원 단위 올림)")
+    deposit: NonNegWon = Field(description="min(possible, needed) 의 만 원 단위 버림")
+    limited_by: Literal["goal", "capacity"] = Field(
+        description="goal: 목표에 필요한 만큼, capacity: 모을 수 있는 만큼"
+    )
+
+    @model_validator(mode="after")
+    def _deposit(self) -> Self:
+        if self.possible != max(0, self.savings_capacity) + self.reducible:
+            raise ValueError("possible 은 max(0, 저축 여력) + 새는 돈 절감액이어야 합니다")
+        if self.deposit != min(self.possible, self.needed) // 10_000 * 10_000:
+            raise ValueError("deposit 은 min(possible, needed) 의 만 원 단위 버림이어야 합니다")
+        return self
+
+
 class ProductComparison(Contract):
     monthly_deposit: NonNegWon = Field(description="비교 기준 월 납입액")
     term_months: int = Field(ge=1)
     candidates: list[ProductCandidate] = Field(max_length=5)
     recommended_product_code: str | None = None
     recommendation_reason: str = Field(default="", description="추천 이유 (사용자에게 보여줄 문장)")
+    deposit_basis: DepositBasis | None = Field(default=None, description="월 납입액 근거")
     ai_explained: bool = Field(
         default=False, description="우대 조건 판정·추천 이유를 Gemini 가 했는지"
     )
@@ -494,6 +521,10 @@ class PlanAction(Contract):
     monthly_impact: NonNegWon = Field(description="월 절감액·혜택액·납입액")
     ref_id: str | None = Field(
         default=None, description="근거 ID: leak_type / benefit_id / product_code"
+    )
+    conditional: bool = Field(
+        default=False,
+        description="자격 확인 전이라 확정되지 않은 금액 (needs_check 혜택). 화면에 '자격 충족 시'",
     )
 
 

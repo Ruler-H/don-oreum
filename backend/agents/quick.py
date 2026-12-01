@@ -151,8 +151,9 @@ async def run_quick(
         )
         tool_calls = list(t.calls)
 
-    comparison = _safe_reason(comparison)
-    deposit = products.monthly_deposit(numbers, goal)
+    basis = products.deposit_basis(numbers, goal)
+    comparison = _safe_reason(comparison).model_copy(update={"deposit_basis": basis})
+    deposit = basis.deposit
     result = QuickPlan(
         profile=profile,
         goal=goal,

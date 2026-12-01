@@ -8,6 +8,7 @@
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -39,7 +40,10 @@ SYSTEM = """너는 제주 청년의 '이번 달 실행 계획'을 쓰는 머니 
 - 숫자(0~9)를 절대 쓰지 말고, 행동마다 주어진 자리표시자만 쓴다.
 - 이번 달에 바로 할 수 있게 구체적으로 쓴다 (언제, 무엇을, 어떻게).
 - 목표를 못 이루면 숨기지 말고 부족한 금액과 걸리는 기간을 알려 준다.
-- 자격이 needs_check 인 혜택 행동은 '자격을 확인하고'처럼 확인이 필요하다고 꼭 밝힌다.
+- 자격이 needs_check 인 혜택 행동은 '자격을 확인하고'처럼 확인이 필요하다고 꼭 밝히고,
+  금액은 '자격이 되면 매달 {value}'처럼 조건부로 쓴다 (확정된 돈처럼 쓰지 않는다).
+- {months_to_goal} 은 지금부터 목표까지 걸리는 전체 기간이다.
+  '총 {months_to_goal}이 걸려요'처럼 쓴다.
 - 투자 권유나 수익 보장 표현은 쓰지 않는다."""
 
 
@@ -66,6 +70,23 @@ class _Draft:
     fallback_title: str
     fallback_detail: str
     facts: dict[str, str] = field(default_factory=dict)
+    conditional: bool = False  # 자격 확인 전 혜택: 화면에 '자격 충족 시', 합계에 넣지 않음
+
+
+# summary 자리표시자의 뜻 (값과 함께 Gemini 에 준다).
+# 특히 months_to_goal 은 '추가'가 아니라 '전체' 기간
+SUMMARY_MEANINGS = {
+    "goal": "사용자가 정한 목표",
+    "goal_amount": "목표 금액",
+    "goal_months": "목표 기간",
+    "target": "매달 모을 금액",
+    "projected": "목표 기간이 끝났을 때 모이는 금액",
+    "shortfall": "목표 금액까지 모자라는 금액",
+    "months_to_goal": "지금부터 목표 금액에 닿기까지 걸리는 전체 기간 ('더 걸린다'고 쓰지 않는다)",
+    "cut_total": "새는 돈을 줄여 아끼는 월 금액 합계",
+}
+# '{months_to_goal}이 더 걸린다'처럼 전체 기간을 추가 기간으로 쓰면 거부한다
+MONTHS_AS_EXTRA = re.compile(r"\{months_to_goal\}[^.!?\n]{0,8}더|더[^.!?\n]{0,4}\{months_to_goal\}")
 
 
 # 탐나는전 결제 행동의 ref_id (가드레일 REF_EXISTS 가 spending.local_currency 로 확인)
@@ -122,6 +143,7 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
                 detail=detail,
                 monthly_impact=d.monthly_impact,
                 ref_id=d.ref_id,
+                conditional=d.conditional,
             )
             for i, (d, (title, detail)) in enumerate(zip(drafts, texts, strict=True))
         ],
@@ -214,6 +236,7 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
         if benefit.eligibility == Eligibility.INELIGIBLE or benefit.estimated_monthly_value <= 0:
             continue
         v = {"benefit": benefit.name, "value": won(benefit.estimated_monthly_value)}
+        needs_check = benefit.eligibility == Eligibility.NEEDS_CHECK
         drafts.append(
             _Draft(
                 ActionType.APPLY_BENEFIT,
@@ -222,10 +245,19 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
                 v,
                 {"value"},
                 f"{benefit.name} 자격 확인하고 신청하기"
-                if benefit.eligibility == Eligibility.NEEDS_CHECK
+                if needs_check
                 else f"{benefit.name} 신청하기",
-                f"자격을 확인하고 신청하면 매달 {v['value']} 아낄 수 있어요.",
-                {"종류": "혜택 신청", "자격": benefit.eligibility.value},
+                f"자격을 확인하고 신청하면, 자격이 될 때 매달 {v['value']}을 받을 수 있어요."
+                if needs_check
+                else f"신청하면 매달 {v['value']}을 받을 수 있어요.",
+                {
+                    "종류": "혜택 신청",
+                    "자격": benefit.eligibility.value,
+                    "금액 성격": "자격이 확인되면 받는 금액 (아직 확정 아님)"
+                    if needs_check
+                    else "자격 충족",
+                },
+                conditional=needs_check,
             )
         )
 
@@ -235,6 +267,7 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
             "eligible": won(local.eligible_monthly_spending),
             "saving": won(local.monthly_saving),
             "rate": f"{local.reward_rate * 100:g}%",
+            "merchants": "연매출 10억 원 이하 가맹점",
         }
         drafts.append(
             _Draft(
@@ -248,7 +281,9 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
                 f"{v['rate']}를 포인트로 돌려받아 매달 {v['saving']}을 아낄 수 있어요.",
                 {
                     "종류": "제주 지역화폐 결제",
-                    "조건": "연매출 10억 원 이하 가맹점 결제액 포인트 적립",
+                    "조건": "{merchants} 에서 결제한 금액에 {rate} 포인트 적립",
+                    "표현": "캐시백·현금이 아니라 포인트 적립이다. "
+                    "포인트는 가맹점에서 현금처럼 쓴다",
                     "정책": local.policy_note,
                 },
             )
@@ -325,7 +360,9 @@ def _narrate(
             }
             for i, d in enumerate(drafts)
         ],
-        "summary 자리표시자": {f"{{{k}}}": v for k, v in summary_values.items()},
+        "summary 자리표시자": {
+            f"{{{k}}}": f"{v} ({SUMMARY_MEANINGS[k]})" for k, v in summary_values.items()
+        },
     }
     prompt = (
         "아래 실행 계획의 문장을 써라.\n"
@@ -359,10 +396,18 @@ def _validate(
         check_template(text.title, set(d.values))
         check_template(text.detail, set(d.values), required=d.required)
     check_template(narrative.summary, set(summary_values), required=SUMMARY_REQUIRED)
+    if MONTHS_AS_EXTRA.search(narrative.summary):
+        raise NarrationError(
+            "{months_to_goal} 은 목표까지 걸리는 전체 기간이다. "
+            "'더 걸린다'가 아니라 '총 … 걸린다'로 써라"
+        )
 
 
 def _fallback_summary(v: dict[str, str], achieves: bool) -> str:
     head = f"매달 {v['target']}씩 모으면 {v['goal_months']} 뒤 {v['projected']}이 모여요."
     if achieves:
         return head + f" 목표 {v['goal_amount']}을 이룰 수 있어요."
-    return head + f" 목표까지 {v['shortfall']}이 부족해서, 이대로면 {v['months_to_goal']}이 걸려요."
+    return head + (
+        f" 목표까지 {v['shortfall']}이 부족해서, "
+        f"이대로면 목표 금액까지 총 {v['months_to_goal']}이 걸려요."
+    )
