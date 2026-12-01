@@ -1,24 +1,27 @@
-# main 에 backend 변경이 push 되면 검사 → 이미지 빌드 → Cloud Run 배포
-name: deploy-backend
+# main 에 backend·frontend 변경이 push 되면 검사 → 이미지 빌드(React + Django) → Cloud Run 배포
+name: deploy
 
 on:
   push:
     branches: [main]
     paths:
       - "backend/**"
-      - ".github/workflows/deploy-backend.yml"
+      - "frontend/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 # 배포가 겹치지 않게 하나씩 실행하고, 진행 중인 배포는 끊지 않는다
 concurrency:
-  group: deploy-backend
+  group: deploy
   cancel-in-progress: false
 
 env:
   PROJECT_ID: iceu-546
   REGION: asia-northeast3
   SERVICE: don-oreum
-  IMAGE: asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend
+  IMAGE: asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/app
   # 키 파일 없이 GitHub OIDC 로 인증 (main 브랜치의 Ruler-H/don-oreum 만 허용)
   WIF_PROVIDER: projects/1027844336031/locations/global/workloadIdentityPools/github/providers/don-oreum
   DEPLOYER_SA: don-oreum-deployer@iceu-546.iam.gserviceaccount.com
@@ -40,8 +43,25 @@ jobs:
       # 린트 + Django 체크 + 마이그레이션 누락 + 테스트 (BigQuery 는 mock)
       - run: pdm run check
 
+  check-frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
   deploy:
-    needs: check
+    needs: [check, check-frontend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -59,7 +79,7 @@ jobs:
       - name: 이미지 빌드·푸시
         run: |
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-          docker build -t "${IMAGE}:${GITHUB_SHA::7}" backend
+          docker build -t "${IMAGE}:${GITHUB_SHA::7}" .
           docker push "${IMAGE}:${GITHUB_SHA::7}"
 
       # 환경변수·비밀값·서비스 계정 등은 이전 리비전 설정을 그대로 이어받는다
@@ -73,3 +93,4 @@ jobs:
         run: |
           url=$(gcloud run services describe "$SERVICE" --project="$PROJECT_ID" --region="$REGION" --format='value(status.url)')
           curl --fail --silent --show-error --retry 5 --retry-delay 3 "$url/api/health"
+          curl --fail --silent --show-error "$url/" | grep -q '<div id="root">'

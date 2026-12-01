@@ -1,0 +1,38 @@
+# 비밀값·자격증명은 이미지에 넣지 않는다 (런타임 환경변수로 주입)
+**/.env
+**/.env.*
+**/credentials/
+**/*.pem
+**/*.key
+**/*service-account*.json
+**/*-credentials.json
+**/gcp-key*.json
+
+# 이미지에 필요 없는 폴더
+.git
+.github
+.claude
+.githooks
+data
+docs
+
+# 로컬 산출물
+**/node_modules
+**/dist
+backend/.venv
+backend/.pdm-python
+backend/.pdm-build
+**/__pycache__
+**/*.py[cod]
+backend/db.sqlite3
+backend/media
+backend/staticfiles
+backend/frontend_dist
+**/.pytest_cache
+**/.ruff_cache
+
+# 백엔드 테스트·문서 (프론트 테스트는 tsc 빌드에 포함되므로 둔다)
+backend/**/tests
+**/CLAUDE.md
+Dockerfile
+.dockerignore

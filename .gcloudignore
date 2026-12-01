@@ -1,0 +1,25 @@
+# gcloud builds submit 업로드 제외 목록 (이미지 내용은 .dockerignore 가 결정)
+.gcloudignore
+.git
+.github
+.claude
+data
+docs
+**/.env
+**/.env.*
+**/credentials/
+**/*.pem
+**/*.key
+**/*service-account*.json
+**/*-credentials.json
+**/gcp-key*.json
+**/node_modules
+**/dist
+backend/.venv
+backend/.pdm-python
+**/__pycache__
+**/*.py[cod]
+backend/db.sqlite3
+backend/staticfiles
+**/.pytest_cache
+**/.ruff_cache

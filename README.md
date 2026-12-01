@@ -61,47 +61,47 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-### Docker (백엔드)
+### Docker (React + Django 한 이미지)
 
 ```bash
-docker build -t don-oreum-backend backend
+docker build -t don-oreum .          # 저장소 루트에서
 docker run --rm -p 8000:8000 -e PORT=8000 \
   -e DJANGO_SECRET_KEY=... -e DJANGO_ALLOWED_HOSTS=localhost \
   -e GCP_PROJECT_ID=... -e DATABASE_URL=... \
-  don-oreum-backend
+  don-oreum
 ```
 
-- 빌드 중 `collectstatic`을 실행하고, 정적 파일은 WhiteNoise가 `/static/`에서 서빙한다.
+- 1단계에서 React를 빌드(`frontend/dist`)하고, Django 이미지에 넣어 `collectstatic`으로 모은다. 정적 파일은 WhiteNoise가 `/static/`에서, React 화면은 `/`(그 밖의 경로 포함)에서 나온다.
 - 컨테이너는 `uvicorn config.asgi:application --host 0.0.0.0 --port $PORT`로 실행된다(`PORT` 기본 8000).
 - `.env`와 자격증명 파일은 이미지에 포함되지 않는다. 설정은 실행 시 환경변수로 넣는다.
 - 마이그레이션은 이미지가 자동 실행하지 않는다. 배포 시 `docker run ... python manage.py migrate`로 별도 실행한다.
 
-### Cloud Run 배포 (백엔드)
+### Cloud Run 배포
 
 | 항목 | 값 |
 |---|---|
 | 서비스 | `don-oreum` (프로젝트 `iceu-546`, 리전 `asia-northeast3`) |
 | URL | https://don-oreum-1027844336031.asia-northeast3.run.app |
-| 이미지 | `asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:<git 커밋>` |
+| 이미지 | `asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/app:<git 커밋>` (React + Django) |
 | 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery `jobUser`: 프로젝트, 읽기: `don_oreum` 데이터셋만, Vertex AI `aiplatform.user`) |
 | 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` |
 | 공개 | 인증 없이 호출 가능, 최대 인스턴스 3 |
 | 주요 API | `GET /api/savings?months=12` 적금 목록, `GET /api/users/{user_id}/analysis` 지출 분석 + 적금 추천, `POST /api/users/{user_id}/plan` 이번 달 실행 계획 (u001~u003) |
 | MCP 서버 | `/mcp` (Streamable HTTP). 로컬 stdio: `cd backend && pdm run mcp` |
 
-**자동 배포**: `main`에 `backend/**` 변경이 push 되면 GitHub Actions(`.github/workflows/deploy-backend.yml`)가 `pdm run check` → 이미지 빌드·푸시 → Cloud Run 배포 → `/api/health` 확인 순으로 실행한다. 인증은 키 파일 없이 Workload Identity Federation(풀 `github`, 공급자 `don-oreum`, `main` 브랜치만 허용)으로 배포 계정 `don-oreum-deployer`를 사용한다. Actions 탭에서 수동 실행(`workflow_dispatch`)도 가능하다.
+**자동 배포**: `main`에 `backend/**`·`frontend/**`(또는 `Dockerfile`) 변경이 push 되면 GitHub Actions(`.github/workflows/deploy.yml`)가 백엔드 `pdm run check`와 프론트 lint·typecheck·test → 이미지 빌드·푸시 → Cloud Run 배포 → `/api/health`·`/` 확인 순으로 실행한다. 인증은 키 파일 없이 Workload Identity Federation(풀 `github`, 공급자 `don-oreum`, `main` 브랜치만 허용)으로 배포 계정 `don-oreum-deployer`를 사용한다. Actions 탭에서 수동 실행(`workflow_dispatch`)도 가능하다.
 
-수동 재배포 (커밋한 뒤 `backend/`에서):
+수동 재배포 (커밋한 뒤 저장소 루트에서):
 
 ```bash
 TAG=$(git rev-parse --short HEAD)
-IMG=asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:$TAG
+IMG=asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/app:$TAG
 gcloud builds submit . --region=asia-northeast3 --tag=$IMG
 gcloud run deploy don-oreum --region=asia-northeast3 --image=$IMG
 ```
 
 - 환경변수·비밀값·서비스 계정 설정은 이전 리비전 값을 그대로 이어받는다. 바꿀 때만 `--update-env-vars` 등을 붙인다.
-- `.gcloudignore`가 `.venv`·`.env`·자격증명을 업로드에서 제외한다.
+- `.gcloudignore`가 `node_modules`·`.venv`·`.env`·자격증명을 업로드에서 제외한다.
 - 현재 Django DB는 컨테이너 안 SQLite라 재시작하면 사라진다. 사용자·세션 데이터가 필요해지면 Cloud SQL을 붙인다.
 
 ### 검사
