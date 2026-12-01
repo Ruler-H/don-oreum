@@ -1,4 +1,4 @@
-import type { ProductComparison } from '../api/types';
+import type { DepositBasis, ProductComparison } from '../api/types';
 import { formatRate, formatWon } from '../lib/format';
 
 type Props = { products: ProductComparison; title?: string };
@@ -23,6 +23,7 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
             매달 {formatWon(products.monthly_deposit)} · {products.term_months}
             개월
           </p>
+          {products.deposit_basis && <DepositBasisNote basis={products.deposit_basis} />}
           <p className="savings__name">
             {recommended.bank_name} {recommended.product_name}
           </p>
@@ -83,5 +84,23 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
         </>
       )}
     </section>
+  );
+}
+
+/** 월 납입액을 어떻게 정했는지 (숫자는 백엔드 계산값 그대로) */
+function DepositBasisNote({ basis }: { basis: DepositBasis }) {
+  if (basis.limited_by === 'goal') {
+    return (
+      <p className="savings__basis num">
+        목표에 필요한 금액 월 {formatWon(basis.needed)} (만 원 단위 올림)
+      </p>
+    );
+  }
+  return (
+    <p className="savings__basis num">
+      {basis.capacity_label} {formatWon(basis.savings_capacity)}
+      {basis.reducible > 0 && <> + 새는 돈 줄이면 {formatWon(basis.reducible)}</>} ={' '}
+      {formatWon(basis.possible)} → 만 원 단위로 {formatWon(basis.deposit)}
+    </p>
   );
 }

@@ -319,4 +319,52 @@ describe('App', () => {
     expect(screen.getByText(/외식 13만 7,400원 · 카페 4만 5,400원/)).toBeInTheDocument();
     expect(screen.getByText(/12월 한 달 월 결제 200만 원까지/)).toBeInTheDocument();
   });
+
+  it('적금 월 납입액의 근거, 계획의 목표 금액·총 개월, 자격 확인 전 혜택은 조건부로 보여 준다', async () => {
+    const plan: UserPlan = {
+      ...PLAN,
+      products: {
+        ...PLAN.products,
+        deposit_basis: {
+          capacity_label: '저축 여력',
+          savings_capacity: 532_800,
+          reducible: 87_000,
+          possible: 619_800,
+          needed: 1_250_000,
+          deposit: 610_000,
+          limited_by: 'capacity',
+        },
+      },
+      plan: {
+        ...PLAN.plan,
+        goal: { description: '2년 뒤 전세 보증금', target_amount: 30_000_000, months: 24 },
+        achieves_goal: false,
+        months_to_goal: 49,
+        actions: [
+          {
+            order: 1,
+            action_type: 'apply_benefit',
+            title: '청년월세 지원 자격 확인하고 신청하기',
+            detail: '자격을 확인하고 신청하세요.',
+            monthly_impact: 200_000,
+            ref_id: 'b1',
+            conditional: true,
+          },
+        ],
+      },
+    };
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(plan);
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(
+      await screen.findByText(
+        /저축 여력 53만 2,800원 \+ 새는 돈 줄이면 8만 7,000원 = 61만 9,800원 → 만 원 단위로 61만 원/,
+      ),
+    ).toBeInTheDocument();
+    const planSection = screen.getByRole('region', { name: '4. 이번 달 계획' });
+    expect(within(planSection).getByText('3,000만 원')).toBeInTheDocument();
+    expect(within(planSection).getByText('총 49개월')).toBeInTheDocument();
+    expect(within(planSection).getByText('자격 충족 시 매달 20만 원')).toBeInTheDocument();
+  });
 });

@@ -290,6 +290,48 @@ export interface components {
       | 'event'
       | 'other';
     /**
+     * DepositBasis
+     * @description 월 납입액을 어떻게 정했는지 (화면에 근거로 보여 줌).
+     */
+    DepositBasis: {
+      /**
+       * Capacity Label
+       * @description 저축 여력 / 월 소득의 절반(직접 입력 가정)
+       */
+      capacity_label: string;
+      /**
+       * Savings Capacity
+       * @description 원 단위 금액
+       */
+      savings_capacity: number;
+      /**
+       * Reducible
+       * @description 새는 돈 TOP 3 를 줄이면 아끼는 월 금액
+       */
+      reducible: number;
+      /**
+       * Possible
+       * @description max(0, 저축 여력) + 새는 돈 절감액
+       */
+      possible: number;
+      /**
+       * Needed
+       * @description 목표 금액 ÷ 기간 (만 원 단위 올림)
+       */
+      needed: number;
+      /**
+       * Deposit
+       * @description min(possible, needed) 의 만 원 단위 버림
+       */
+      deposit: number;
+      /**
+       * Limited By
+       * @description goal: 목표에 필요한 만큼, capacity: 모을 수 있는 만큼
+       * @enum {string}
+       */
+      limited_by: 'goal' | 'capacity';
+    };
+    /**
      * Leak
      * @description 새는 돈 한 항목.
      */
@@ -401,6 +443,16 @@ export interface components {
        * @description 정책 출처
        */
       source: string;
+      /**
+       * Included Merchants
+       * @description 계산에 넣은 가맹점
+       */
+      included_merchants?: string[];
+      /**
+       * Excluded Merchants
+       * @description 외식·카페·장보기지만 뺀 가맹점 (대형마트·프랜차이즈 등)
+       */
+      excluded_merchants?: string[];
     };
     /** PreferentialCondition */
     PreferentialCondition: {
@@ -502,6 +554,8 @@ export interface components {
        * @default
        */
       recommendation_reason: string;
+      /** @description 월 납입액 근거 */
+      deposit_basis?: components['schemas']['DepositBasis'] | null;
       /**
        * Ai Explained
        * @description 우대 조건 판정·추천 이유를 Gemini 가 했는지
@@ -770,6 +824,12 @@ export interface components {
        * @description 근거 ID: leak_type / benefit_id / product_code
        */
       ref_id?: string | null;
+      /**
+       * Conditional
+       * @description 자격 확인 전이라 확정되지 않은 금액 (needs_check 혜택). 화면에 '자격 충족 시'
+       * @default false
+       */
+      conditional: boolean;
     };
     /** SavingsPlan */
     SavingsPlan: {

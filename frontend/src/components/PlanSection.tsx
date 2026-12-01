@@ -18,23 +18,30 @@ export function PlanSection({ plan }: Props) {
       </h2>
       <p className="lead">{plan.summary}</p>
 
-      <dl className="figures">
+      <dl className="figures figures--four">
+        <div>
+          <dt>목표</dt>
+          <dd className="num">
+            {formatWon(plan.goal.target_amount)}
+            <span className="figures__sub">{plan.goal.months}개월</span>
+          </dd>
+        </div>
         <div>
           <dt>매달 모을 돈</dt>
           <dd className="num">{formatWon(plan.monthly_saving_target)}</dd>
         </div>
         <div>
-          <dt>{plan.goal.months}개월 뒤</dt>
+          <dt>{plan.goal.months}개월 뒤 예상</dt>
           <dd className="num">{formatWon(plan.projected_amount)}</dd>
         </div>
         <div>
-          <dt>목표</dt>
+          <dt>목표 금액까지</dt>
           <dd className="num">
             {plan.achieves_goal
-              ? '달성'
+              ? '기간 안에 달성'
               : plan.months_to_goal
-                ? `${plan.months_to_goal}개월 걸림`
-                : '기간 안에 어려움'}
+                ? `총 ${plan.months_to_goal}개월`
+                : '10년 넘게'}
           </dd>
         </div>
       </dl>
@@ -48,7 +55,9 @@ export function PlanSection({ plan }: Props) {
             </p>
             <p>{a.detail}</p>
             {a.monthly_impact > 0 && (
-              <p className="muted num">매달 {formatWon(a.monthly_impact)}</p>
+              <p className="muted num">
+                {a.conditional ? '자격 충족 시 ' : ''}매달 {formatWon(a.monthly_impact)}
+              </p>
             )}
           </li>
         ))}

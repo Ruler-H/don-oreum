@@ -87,8 +87,22 @@ function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
         {Math.round(saving.reward_rate * 100)}%를 포인트로 적립
       </p>
       <p className="muted local__note">
-        {saving.policy_note}. 연매출 10억 원 이하 가맹점 기준이라 대형마트·배달앱 결제는 뺐어요.
+        {saving.policy_note}. 적립은 연매출 10억 원 이하 가맹점 결제만 돼요.
       </p>
+      {(saving.included_merchants?.length ?? 0) > 0 && (
+        <p className="local__merchants">
+          <span className="muted">넣은 곳</span> {saving.included_merchants!.join(', ')}
+        </p>
+      )}
+      {(saving.excluded_merchants?.length ?? 0) > 0 && (
+        <p className="local__merchants">
+          <span className="muted">뺀 곳</span> {saving.excluded_merchants!.join(', ')}{' '}
+          <span className="muted">
+            (대형마트·프랜차이즈는 매출 기준을 넘거나 직영점일 수 있어요)
+          </span>
+        </p>
+      )}
+      <p className="muted local__note">근거: {saving.source}</p>
     </div>
   );
 }

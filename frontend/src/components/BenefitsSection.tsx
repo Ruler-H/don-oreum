@@ -30,7 +30,10 @@ export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props)
                   <p className="benefits__head">
                     <span>{b.name}</span>
                     {b.estimated_monthly_value > 0 && (
-                      <span className="num">월 {formatWon(b.estimated_monthly_value)}</span>
+                      <span className="num">
+                        {b.eligibility === 'eligible' ? '' : '자격 충족 시 '}월{' '}
+                        {formatWon(b.estimated_monthly_value)}
+                      </span>
                     )}
                   </p>
                   <p className="muted">{b.provider}</p>
