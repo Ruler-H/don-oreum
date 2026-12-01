@@ -689,3 +689,7 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+
+.benefits__note {
+  margin-bottom: var(--space-2);
+}

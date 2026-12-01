@@ -77,6 +77,37 @@ describe('App', () => {
     expect(within(benefits).getByText('청년 전월세 대출보증')).toBeInTheDocument();
   });
 
+  it('대출·보증은 받을 수 있어요와 나눠 심사가 있다고 알린다', async () => {
+    const [first] = PLAN.benefits.benefits;
+    const item = (
+      id: string,
+      eligibility: typeof first.eligibility,
+      type: typeof first.benefit_type,
+    ) => ({ ...first, benefit_id: id, name: id, eligibility, benefit_type: type });
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      benefits: {
+        ...PLAN.benefits,
+        benefits: [
+          item('청년미래적금', 'eligible', 'asset_matching'),
+          item('청년 전월세 대출보증', 'eligible', 'loan'),
+          item('청년전용 보증부 월세대출', 'needs_check', 'loan'),
+        ],
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const benefits = await screen.findByRole('region', { name: '2. 혜택 찾기' });
+    const group = (title: RegExp) =>
+      within(benefits).getByRole('heading', { name: title }).closest('div')!;
+    expect(group(/받을 수 있어요/)).toHaveTextContent('청년미래적금');
+    expect(group(/받을 수 있어요/)).not.toHaveTextContent('대출보증');
+    expect(group(/신청할 수 있는 대출·보증/)).toHaveTextContent('청년 전월세 대출보증');
+    expect(group(/신청할 수 있는 대출·보증/)).toHaveTextContent('금융기관 심사');
+    expect(group(/확인이 필요해요/)).toHaveTextContent('청년전용 보증부 월세대출대출·보증');
+  });
+
   it('해당하지 않는 혜택에는 금액을 보이지 않는다', async () => {
     const [first] = PLAN.benefits.benefits;
     const benefit = (id: string, eligibility: typeof first.eligibility) => ({

@@ -1,11 +1,24 @@
 import type { Benefit, BenefitSearchResult } from '../api/types';
 import { formatWon } from '../lib/format';
 
-const GROUPS: { eligibility: Benefit['eligibility']; title: string }[] = [
-  { eligibility: 'eligible', title: '받을 수 있어요' },
-  { eligibility: 'needs_check', title: '확인이 필요해요' },
-  { eligibility: 'ineligible', title: '해당하지 않아요' },
+type Group = 'eligible' | 'loan' | 'needs_check' | 'ineligible';
+
+const GROUPS: { group: Group; title: string; note?: string }[] = [
+  { group: 'eligible', title: '받을 수 있어요' },
+  {
+    group: 'loan',
+    title: '신청할 수 있는 대출·보증',
+    note: '신청 자격은 맞아 보여요. 대출·보증은 금융기관 심사를 거쳐 결정돼요.',
+  },
+  { group: 'needs_check', title: '확인이 필요해요' },
+  { group: 'ineligible', title: '해당하지 않아요' },
 ];
+
+/** 대출·보증은 자격이 맞아도 심사가 있어 '받을 수 있어요'와 나눠 보여 준다 */
+function groupOf(b: Benefit): Group {
+  if (b.eligibility === 'eligible' && b.benefit_type === 'loan') return 'loan';
+  return b.eligibility;
+}
 
 type Props = { benefits: BenefitSearchResult; title?: string };
 
@@ -16,19 +29,25 @@ export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props)
         {title}
       </h2>
       {benefits.benefits.length === 0 && <p className="muted">찾은 청년 정책이 없어요.</p>}
-      {GROUPS.map(({ eligibility, title }) => {
-        const items = benefits.benefits.filter((b) => b.eligibility === eligibility);
+      {GROUPS.map(({ group, title, note }) => {
+        const items = benefits.benefits.filter((b) => groupOf(b) === group);
         if (items.length === 0) return null;
         return (
-          <div key={eligibility} className="benefits__group" data-eligibility={eligibility}>
+          <div key={group} className="benefits__group" data-eligibility={group}>
             <h3 className="subsection-title">
               {title} <span className="muted num">{items.length}</span>
             </h3>
+            {note && <p className="muted benefits__note">{note}</p>}
             <ul className="benefits__list">
               {items.map((b) => (
                 <li key={b.benefit_id} className="benefits__item">
                   <p className="benefits__head">
-                    <span>{b.name}</span>
+                    <span>
+                      {b.name}
+                      {b.benefit_type === 'loan' && group !== 'loan' && (
+                        <span className="badge">대출·보증</span>
+                      )}
+                    </span>
                     {/* 해당 없음은 받을 수 없으니 금액을 보이지 않는다 */}
                     {b.estimated_monthly_value > 0 && b.eligibility !== 'ineligible' && (
                       <span className="num">

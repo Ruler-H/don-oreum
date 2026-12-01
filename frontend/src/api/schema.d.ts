@@ -803,7 +803,7 @@ export interface components {
      * BenefitType
      * @enum {string}
      */
-    BenefitType: 'cash' | 'transport' | 'housing' | 'asset_matching' | 'tax' | 'other';
+    BenefitType: 'cash' | 'transport' | 'housing' | 'asset_matching' | 'loan' | 'tax' | 'other';
     /**
      * Eligibility
      * @enum {string}
