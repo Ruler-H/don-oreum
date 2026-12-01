@@ -313,3 +313,14 @@ def test_세후_이자는_15_4퍼센트를_뗀다():
 )
 def test_입력이_0이면_이자도_0(monthly, months, rate):
     assert savings_interest(monthly, months, rate, "단리") == 0
+
+
+def test_get_savings_goal_은_저축_목표를_계약으로_반환한다():
+    row = {"description": "1년 안에 비상금 1,000만 원", "target_amount": 10_000_000, "months": 12}
+    with patch.object(tools, "query", return_value=[row]) as query:
+        goal = tools.get_savings_goal("u001")
+
+    assert (goal.target_amount, goal.months) == (10_000_000, 12)
+    assert query.call_args.args[1] == {"user_id": "u001"}
+    with patch.object(tools, "query", return_value=[]), pytest.raises(LookupError):
+        tools.get_savings_goal("nobody")

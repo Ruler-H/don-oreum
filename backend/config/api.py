@@ -3,6 +3,7 @@
 from django.conf import settings
 from ninja import NinjaAPI
 
+from agents.api import router as agents_router
 from core.api import router as core_router
 from savings.api import router as savings_router
 
@@ -18,3 +19,4 @@ api = NinjaAPI(
 
 api.add_router("/", core_router)
 api.add_router("/", savings_router)
+api.add_router("/", agents_router)

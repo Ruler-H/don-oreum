@@ -15,6 +15,7 @@ from agents.schemas import (
     CategorySpending,
     Leak,
     LeakType,
+    SavingsGoal,
     SavingsOffer,
     SpendingSummary,
     UserProfile,
@@ -69,6 +70,22 @@ def get_user_profile(user_id: str) -> UserProfile:
     if not rows:
         raise LookupError(f"사용자를 찾을 수 없습니다: {user_id}")
     return UserProfile(**rows[0])
+
+
+def get_savings_goal(user_id: str) -> SavingsGoal:
+    """사용자가 정해 둔 저축 목표(설명, 목표 금액, 기간)를 조회한다."""
+    rows = query(
+        f"""
+        SELECT savings_goal AS description, goal_amount AS target_amount, goal_months AS months
+        FROM `{table_id("synthetic_users")}`
+        WHERE user_id = @user_id
+        LIMIT 1
+        """,
+        {"user_id": user_id},
+    )
+    if not rows:
+        raise LookupError(f"사용자를 찾을 수 없습니다: {user_id}")
+    return SavingsGoal(**rows[0])
 
 
 # ---------------------------------------------------------------------------
