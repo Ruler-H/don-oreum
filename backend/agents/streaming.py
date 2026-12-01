@@ -1,7 +1,8 @@
 """실행 계획 진행 상황을 SSE(Server-Sent Events)로 보낸다.
 
 이벤트
-    step    ProgressEvent — 에이전트 단계가 시작(start)·끝(done/error)
+    step    ProgressEvent — 에이전트 단계가 시작(start)·끝(done/fallback/error)
+    tool    ToolEvent — 에이전트가 MCP 도구를 부름(start)·끝(done/error)
     result  UserPlan — 최종 결과 (마지막 이벤트)
     error   {"status": 404|502|504|500, "message": "..."} (마지막 이벤트)
 
@@ -42,7 +43,10 @@ async def _produce(emit: Callable[[str | None], None], user_id: str, **options: 
     """계획을 만들며 이벤트를 emit 한다. 끝나면 _DONE."""
     try:
         plan = await resilience.serve_plan(
-            user_id, on_event=lambda e: emit(sse("step", e)), **options
+            user_id,
+            on_event=lambda e: emit(sse("step", e)),
+            on_tool=lambda e: emit(sse("tool", e)),
+            **options,
         )
         emit(sse("result", plan.model_dump(mode="json")))
     except ToolNotFound:

@@ -384,8 +384,9 @@ def test_SSE_는_단계_이벤트를_보내고_마지막에_결과를_보낸다(
     events = parse_sse(response.streaming_content)
     kinds = [kind for kind, _ in events]
     assert kinds[-1] == "result"
-    assert set(kinds[:-1]) == {"step"}
-    assert events[0][1] == {
+    assert set(kinds[:-1]) == {"step", "tool"}
+    steps = [e for kind, e in events if kind == "step"]
+    assert steps[0] == {
         "status": "start",
         "agent": "data",
         "step": "데이터 조회 (MCP 4개 병렬)",
@@ -438,3 +439,56 @@ def test_측정_요약은_중앙값이라_한_번_늦은_호출에_흔들리지_
 
     assert s["병렬"]["total"] == 22
     assert gain(s["순차"], s["병렬"], "total") == "31% 단축"
+
+
+def test_에이전트가_부르는_MCP_도구마다_시작과_끝을_알린다(mocked):
+    tools_seen = []
+
+    result = asyncio.run(orchestrator.run_plan("u001", on_tool=tools_seen.append))
+
+    done = [(e["agent"], e["tool"]) for e in tools_seen if e["status"] == "done"]
+    assert sorted(done) == sorted(
+        [
+            ("data", "get_user_profile"),
+            ("data", "get_savings_goal"),
+            ("data", "get_monthly_spending"),
+            ("data", "find_leaks"),
+            ("benefits", "search_policies"),
+            ("benefits", "search_policies"),
+            ("benefits", "search_policies"),
+            ("products", "search_savings"),
+            ("products", "get_saving_conditions"),
+        ]
+    )
+    assert len(tools_seen) == 2 * len(result.tool_calls)
+    assert all(e["seconds"] is not None for e in tools_seen if e["status"] == "done")
+
+
+def test_도구가_대상을_못_찾으면_error_알림(mocked):
+    mocked["get_user_profile"].side_effect = ToolNotFound("없음")
+    tools_seen = []
+
+    with pytest.raises(ToolNotFound):
+        asyncio.run(orchestrator.run_plan("u999", on_tool=tools_seen.append))
+
+    assert ("error", "get_user_profile") in [(e["status"], e["tool"]) for e in tools_seen]
+
+
+def test_SSE_는_MCP_도구_호출도_보낸다(client, mocked):
+    events = parse_sse(client.get(stream_url()).streaming_content)
+
+    tools = [e for kind, e in events if kind == "tool"]
+    first = {k: tools[0][k] for k in ("agent", "tool", "status")}
+    assert first == {"agent": "data", "tool": "get_user_profile", "status": "start"}
+
+
+def test_mcp_smoke_명령은_도구_8개와_호출을_점검한다(mocked):
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    out = StringIO()
+    call_command("mcp_smoke", stdout=out)
+
+    assert "MCP 점검 통과: 도구 8개" in out.getvalue()
+    assert "get_user_profile(u001)" in out.getvalue()

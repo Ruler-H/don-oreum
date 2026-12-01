@@ -85,6 +85,7 @@ async def serve_plan(
     goal_amount: int | None = None,
     goal_months: int | None = None,
     on_event: OnEvent | None = None,
+    on_tool: OnEvent | None = None,
 ) -> UserPlan:
     """실행 계획을 만들고, 실패·시간 초과·block 이면 스냅샷으로 대체한다.
 
@@ -99,6 +100,7 @@ async def serve_plan(
                 goal_amount=goal_amount,
                 goal_months=goal_months,
                 on_event=on_event,
+                on_tool=on_tool,
             ),
             PLAN_DEADLINE_SECONDS,
         )

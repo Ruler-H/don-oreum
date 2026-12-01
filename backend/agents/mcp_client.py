@@ -5,7 +5,9 @@ MCP_SERVER_URL 을 주면 원격 MCP 서버(Streamable HTTP)를 쓴다.
 """
 
 import os
-from typing import Any, Self
+import time
+from collections.abc import Callable
+from typing import Any, Literal, Self
 
 from mcp import Client
 
@@ -37,12 +39,17 @@ class ToolNotFound(ToolCallError, LookupError):
     """도구가 대상(사용자 등)을 찾지 못함."""
 
 
+# on_call(tool, status, seconds): 도구 호출이 시작·끝날 때 (화면에 MCP 호출을 보여 주려고)
+OnCall = Callable[[str, Literal["start", "done", "error"], float | None], None]
+
+
 class DonOreumTools:
     """`async with DonOreumTools() as t: await t.get_user_profile("u001")`"""
 
-    def __init__(self, server: Any = None):
+    def __init__(self, server: Any = None, *, on_call: OnCall | None = None):
         self._client = Client(server or os.environ.get("MCP_SERVER_URL") or local_server)
         self.calls: list[str] = []  # 호출한 도구 이름 (응답의 실행 기록용)
+        self._on_call = on_call
 
     async def __aenter__(self) -> Self:
         await self._client.__aenter__()
@@ -58,12 +65,23 @@ class DonOreumTools:
 
     async def _call(self, name: str, **arguments: Any) -> dict[str, Any]:
         self.calls.append(name)
-        result = await self._client.call_tool(name, arguments)
+        began = time.perf_counter()
+        self._notify(name, "start", None)
+        try:
+            result = await self._client.call_tool(name, arguments)
+        except BaseException:
+            self._notify(name, "error", time.perf_counter() - began)
+            raise
+        self._notify(name, "error" if result.is_error else "done", time.perf_counter() - began)
         if result.is_error:
             message = " ".join(getattr(c, "text", "") for c in result.content)
             error = ToolNotFound if NOT_FOUND in message else ToolCallError
             raise error(f"{name}: {message}")
         return result.structured_content or {}
+
+    def _notify(self, name: str, status, seconds: float | None) -> None:
+        if self._on_call is not None:
+            self._on_call(name, status, None if seconds is None else round(seconds, 2))
 
     async def get_user_profile(self, user_id: str) -> UserProfile:
         return UserProfile(**await self._call("get_user_profile", user_id=user_id))

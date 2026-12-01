@@ -65,7 +65,8 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 pdm install               # 의존성 설치
 pdm run dev               # 개발 서버 (.env 에 DJANGO_SECRET_KEY 또는 DJANGO_DEBUG=True 필요)
 pdm run asgi              # uvicorn ASGI 서버 (배포와 같은 방식, /mcp 포함)
-pdm run mcp               # 에이전트 도구 MCP 서버 (stdio)
+pdm run mcp               # 에이전트 도구 MCP 서버 (stdio, 루트 .mcp.json 이 이것을 쓴다)
+pdm run python manage.py mcp_smoke [--url http://localhost:8000/mcp]   # MCP 클라이언트로 도구 목록·호출 점검
 pdm run test-live         # 페르소나 기대 결과 실데이터 검증 (ADC 로그인 필요)
 pdm run python manage.py bench_plan --runs 2 --json ../data/bench-plan.json   # 순차 vs 병렬 응답 시간 (실제 호출, 수 분)
 pdm run python manage.py snapshot_demo --tries 3   # 시연용 스냅샷 → agents/snapshots/ (데이터·프롬프트를 바꾸면 다시 만들어 커밋)

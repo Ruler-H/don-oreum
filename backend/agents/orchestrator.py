@@ -12,7 +12,8 @@
 상품 비교·플래너는 숫자만 필요하므로, 지출 분석의 설명 문장을 기다리지 않고
 숫자(spending.numbers_only)로 바로 시작한다.
 
-on_event 를 주면 각 단계가 시작·끝날 때 ProgressEvent 를 보낸다
+on_event 를 주면 각 단계가 시작·끝날 때 ProgressEvent 를, on_tool 을 주면 MCP 도구를 부를 때
+ToolEvent 를 보낸다
 (SSE 진행 표시, agents/streaming.py).
 parallel=False 는 같은 일을 순서대로 한다 (병렬 효과 측정용, manage.py bench_plan).
 """
@@ -85,6 +86,29 @@ class ProgressEvent(Contract):
     )
     agent: Agent
     step: str
+    at: float = Field(description="요청 시작 후 몇 초")
+    seconds: float | None = Field(None, description="걸린 시간(초). start 에는 없음")
+
+
+# MCP 도구 → 그 도구를 부르는 에이전트
+TOOL_AGENT: dict[str, str] = {
+    "get_user_profile": "data",
+    "get_savings_goal": "data",
+    "get_monthly_spending": "data",
+    "find_leaks": "data",
+    "search_policies": "benefits",
+    "search_savings": "products",
+    "get_saving_conditions": "products",
+    "calculate_savings": "products",
+}
+
+
+class ToolEvent(Contract):
+    """에이전트가 MCP 도구를 부를 때 보내는 알림 (SSE `tool` 이벤트)."""
+
+    status: Literal["start", "done", "error"]
+    agent: Agent
+    tool: str = Field(description="MCP 도구 이름")
     at: float = Field(description="요청 시작 후 몇 초")
     seconds: float | None = Field(None, description="걸린 시간(초). start 에는 없음")
 
@@ -185,6 +209,7 @@ async def run_plan(
     goal_amount: int | None = None,
     goal_months: int | None = None,
     on_event: OnEvent | None = None,
+    on_tool: OnEvent | None = None,
     parallel: bool = True,
     use_cache: bool = True,
 ) -> UserPlan:
@@ -194,7 +219,19 @@ async def run_plan(
 
     timer = _Timer(on_event)
     run = _gather if parallel else _one_by_one
-    async with DonOreumTools() as t:
+
+    def tool_called(tool: str, status, seconds: float | None) -> None:
+        if on_tool is not None:
+            event = ToolEvent(
+                status=status,
+                agent=TOOL_AGENT[tool],
+                tool=tool,
+                at=timer.elapsed,
+                seconds=seconds,
+            )
+            on_tool(event.model_dump(mode="json"))
+
+    async with DonOreumTools(on_call=tool_called) as t:
         # 1단계: 데이터 — 서로 독립인 MCP 도구 4개를 동시에
         profile, saved_goal, summary, leaks = await timer(
             "데이터 조회 (MCP 4개 병렬)" if parallel else "데이터 조회 (MCP 4개 순서대로)",

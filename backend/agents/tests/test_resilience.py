@@ -242,7 +242,8 @@ def test_SSE_데이터_실패면_단계_오류_뒤_스냅샷_결과(client, snap
 
     events = parse_sse(client.get(stream_url()).streaming_content)
 
-    assert events[1] == ("step", events[1][1]) and events[1][1]["status"] == "error"
+    steps = [e for kind, e in events if kind == "step"]
+    assert (steps[1]["status"], steps[1]["agent"]) == ("error", "data")
     assert events[-1][0] == "result"
     assert events[-1][1]["source"] == "snapshot"
 
