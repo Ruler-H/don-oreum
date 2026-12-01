@@ -46,6 +46,9 @@ flowchart LR
 - 응답의 `steps`에 단계별 시작 시각·소요 시간, `tool_calls`에 호출한 MCP 도구가 남는다. 하늘 기준 총 9.6초(지출 분석 2.9초와 상품 비교 5.7초가 겹침), 순서대로 돌리면 약 12.5초.
 - MCP 서버 도구 8개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `search_savings`, `get_saving_conditions`, `search_policies`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
 - 같은 서버를 외부 AI 도구에도 연다: 배포 서버 `/mcp` (Streamable HTTP, stateless, Host 검사) 또는 `pdm run mcp` (stdio). `MCP_SERVER_URL`을 주면 오케스트레이터가 원격 MCP 서버를 쓴다.
+- 루트 `.mcp.json` 으로 Claude Code 가 같은 도구를 stdio 로 쓴다 (프로젝트를 열면 `don-oreum` 서버 사용 여부를 묻는다).
+- 점검: `manage.py mcp_smoke [--url http://…/mcp]` — MCP 클라이언트로 붙어 도구 8개 목록, `calculate_savings`·`get_user_profile` 호출을 확인한다 (12/1: 인메모리·HTTP·stdio 모두 통과).
+- 화면에서 보이게: 에이전트가 도구를 부를 때마다 SSE `tool` 이벤트(`agent`, `tool`, `status`, `seconds`)를 보내고, 진행 목록의 각 에이전트 아래에 부른 도구 이름이 나타난다. 결과 요약에 "MCP 도구를 N번 부르며"가 붙는다.
 
 오케스트레이터는 LLM 라우터가 아니라 순서가 정해진 파이프라인이다. 단계가 고정돼 있어 테스트·비용·지연을 예측할 수 있고, 데모에서 같은 입력이면 같은 경로를 탄다.
 응답 시간은 `max(지출 분석 + 상품 비교, 혜택 탐색) + 플래너 + 가드레일`이다.
