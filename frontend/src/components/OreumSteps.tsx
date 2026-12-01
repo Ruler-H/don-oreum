@@ -1,18 +1,28 @@
-import type { UserPlan } from '../api/types';
+import type { CSSProperties } from 'react';
+import type { Agent, ProgressEvent, UserPlan } from '../api/types';
+import { agentProgress, type AgentStatus } from '../lib/agents';
 import { formatRate } from '../lib/format';
 
-type Step = { id: string; label: string; detail: (plan: UserPlan) => string };
+type Step = {
+  id: string;
+  label: string;
+  agents: Agent[];
+  detail: (plan: UserPlan) => string;
+};
 
-// 오름을 오르듯: 지출 점검 → 혜택 찾기 → 적금 시작 → 이번 달 계획
+// 오름을 오르듯: 지출 점검 → 혜택 찾기 → 적금 시작 → 이번 달 계획.
+// 각 칸은 그 칸을 맡은 에이전트가 모두 끝나면 오른다.
 const STEPS: Step[] = [
   {
     id: 'spending',
     label: '지출 점검',
+    agents: ['data', 'spending'],
     detail: (plan) => `새는 돈 ${Math.min(plan.spending.leaks.length, 3)}곳`,
   },
   {
     id: 'benefits',
     label: '혜택 찾기',
+    agents: ['benefits'],
     detail: (plan) => {
       const possible = plan.benefits.benefits.filter((b) => b.eligibility !== 'ineligible');
       return `해당될 수 있는 혜택 ${possible.length}개`;
@@ -21,6 +31,7 @@ const STEPS: Step[] = [
   {
     id: 'savings',
     label: '적금 시작',
+    agents: ['products'],
     detail: (plan) => {
       const pick = plan.products.candidates.find(
         (c) => c.product_code === plan.products.recommended_product_code,
@@ -31,31 +42,59 @@ const STEPS: Step[] = [
   {
     id: 'plan',
     label: '이번 달 계획',
+    agents: ['planner', 'guardrail'],
     detail: (plan) => `할 일 ${plan.plan.actions.length}가지`,
   },
 ];
 
-type Props = { plan: UserPlan | null; loading: boolean };
+const LOADING_TEXT: Record<AgentStatus, string> = {
+  waiting: '',
+  running: '살펴보는 중',
+  done: '다 봤어요',
+  error: '문제가 생겼어요',
+};
 
-export function OreumSteps({ plan, loading }: Props) {
+type Props = { plan: UserPlan | null; events: ProgressEvent[] | null };
+
+export function OreumSteps({ plan, events }: Props) {
+  const progress = events ? agentProgress(events) : null;
+
+  function statusOf(step: Step): AgentStatus {
+    if (plan) return 'done';
+    if (!progress) return 'waiting';
+    const statuses = step.agents.map((a) => progress[a].status);
+    if (statuses.includes('error')) return 'error';
+    if (statuses.every((s) => s === 'done')) return 'done';
+    if (statuses.some((s) => s !== 'waiting')) return 'running';
+    return 'waiting';
+  }
+
   return (
     <nav className="steps" aria-label="오름 단계">
       <ol className="steps__list">
-        {STEPS.map((step, i) => (
-          <li key={step.id} className="steps__item" data-done={plan ? 'true' : 'false'}>
-            <span className="steps__index num">{i + 1}</span>
-            {plan ? (
-              <a href={`#${step.id}`} className="steps__label">
-                {step.label}
-              </a>
-            ) : (
-              <span className="steps__label">{step.label}</span>
-            )}
-            <span className="steps__detail">
-              {plan ? step.detail(plan) : loading ? '살펴보는 중' : ''}
-            </span>
-          </li>
-        ))}
+        {STEPS.map((step, i) => {
+          const status = statusOf(step);
+          return (
+            <li
+              key={step.id}
+              className="steps__item"
+              data-status={status}
+              style={{ '--step': i } as CSSProperties}
+            >
+              <span className="steps__index num">{i + 1}</span>
+              {plan ? (
+                <a href={`#${step.id}`} className="steps__label">
+                  {step.label}
+                </a>
+              ) : (
+                <span className="steps__label">{step.label}</span>
+              )}
+              <span className="steps__detail">
+                {plan ? step.detail(plan) : LOADING_TEXT[status]}
+              </span>
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );

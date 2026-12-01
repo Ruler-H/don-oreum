@@ -62,6 +62,13 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --border-width: 1px;
+  --border-strong: 3px; /* 오름 단계 발판 */
+
+  /* 움직임 (prefers-reduced-motion 이면 base.css 가 끈다) */
+  --duration-fast: 150ms;
+  --duration-step: 500ms;
+  --duration-pulse: 1.4s;
+  --ease-climb: cubic-bezier(0.3, 0.7, 0.3, 1);
 
   /* 레이아웃 */
   --content-max: 30rem;

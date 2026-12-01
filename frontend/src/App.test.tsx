@@ -1,10 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { ApiError } from './api/client';
 import * as planApi from './api/plan';
-import type { UserPlan } from './api/types';
+import type { ProgressEvent, UserPlan } from './api/types';
 import fixture from './test/fixtures/plan-u002.json';
 
 const PLAN = fixture as unknown as UserPlan;
@@ -19,15 +19,18 @@ describe('App', () => {
 
   it('페르소나를 고르면 로딩 후 네 단계 결과를 보여 준다', async () => {
     let respond: (plan: UserPlan) => void = () => {};
-    const fetchPlan = vi
-      .spyOn(planApi, 'fetchPlan')
+    const streamPlan = vi
+      .spyOn(planApi, 'streamPlan')
       .mockImplementation(() => new Promise((resolve) => (respond = resolve)));
     render(<App />);
 
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('보통 10~20초');
-    expect(fetchPlan).toHaveBeenCalledWith('u002', expect.any(AbortSignal));
+    expect(screen.getByRole('status')).toHaveTextContent('보통 20~30초');
+    expect(streamPlan).toHaveBeenCalledWith(
+      'u002',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     respond(PLAN);
     for (const name of ['1. 지출 점검', '2. 혜택 찾기', '3. 적금 시작', '4. 이번 달 계획']) {
       expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
@@ -36,7 +39,7 @@ describe('App', () => {
   });
 
   it('숫자는 백엔드 값을 같은 표기로 보여 준다', async () => {
-    vi.spyOn(planApi, 'fetchPlan').mockResolvedValue(PLAN);
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
@@ -46,7 +49,7 @@ describe('App', () => {
   });
 
   it('혜택은 자격별로 나눠 보여 준다', async () => {
-    vi.spyOn(planApi, 'fetchPlan').mockResolvedValue(PLAN);
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
@@ -56,8 +59,8 @@ describe('App', () => {
   });
 
   it('오류가 나면 메시지와 다시 시도 버튼을 보여 준다', async () => {
-    const fetchPlan = vi
-      .spyOn(planApi, 'fetchPlan')
+    const streamPlan = vi
+      .spyOn(planApi, 'streamPlan')
       .mockRejectedValueOnce(new ApiError(502, 'bad gateway'))
       .mockResolvedValueOnce(PLAN);
     render(<App />);
@@ -67,17 +70,20 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
     expect(await screen.findByRole('heading', { name: '1. 지출 점검' })).toBeInTheDocument();
-    expect(fetchPlan).toHaveBeenCalledTimes(2);
+    expect(streamPlan).toHaveBeenCalledTimes(2);
   });
 
   it('?user= 로 열면 그 페르소나를 바로 불러온다', async () => {
     window.history.replaceState(null, '', '/?user=u003');
-    const fetchPlan = vi.spyOn(planApi, 'fetchPlan').mockResolvedValue(PLAN);
+    const streamPlan = vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
     render(<App />);
 
     expect(screen.getByRole('button', { name: /바다/ })).toHaveAttribute('aria-pressed', 'true');
     await screen.findByRole('heading', { name: '1. 지출 점검' });
-    expect(fetchPlan).toHaveBeenCalledWith('u003', expect.any(AbortSignal));
+    expect(streamPlan).toHaveBeenCalledWith(
+      'u003',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
   it('가드레일이 block 하면 계획 대신 안전 안내를 보여 준다', async () => {
@@ -96,7 +102,7 @@ describe('App', () => {
         disclaimers: PLAN.guardrail.disclaimers,
       },
     };
-    vi.spyOn(planApi, 'fetchPlan').mockResolvedValue(blocked);
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(blocked);
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
@@ -105,7 +111,7 @@ describe('App', () => {
   });
 
   it('고지 문구는 가드레일 결과를 쓴다', async () => {
-    vi.spyOn(planApi, 'fetchPlan').mockResolvedValue(PLAN);
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
     await screen.findByRole('heading', { name: '1. 지출 점검' });
@@ -113,5 +119,55 @@ describe('App', () => {
     for (const line of PLAN.guardrail.disclaimers ?? []) {
       expect(screen.getByText(line)).toBeInTheDocument();
     }
+  });
+
+  it('에이전트가 시작·끝날 때마다 진행 상황과 오름 단계를 바꾼다', async () => {
+    let onStep: (e: ProgressEvent) => void = () => {};
+    let respond: (plan: UserPlan) => void = () => {};
+    vi.spyOn(planApi, 'streamPlan').mockImplementation((_id, options) => {
+      onStep = options?.onStep ?? onStep;
+      return new Promise((resolve) => (respond = resolve));
+    });
+    const step = (
+      status: ProgressEvent['status'],
+      agent: ProgressEvent['agent'],
+      seconds: number | null = null,
+    ) => act(() => onStep({ status, agent, step: agent, at: 0, seconds }));
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    const agents = screen.getByRole('list', { name: '에이전트 진행 상황' });
+    const row = (name: string) => within(agents).getByText(name).closest('li')!;
+
+    step('start', 'data');
+    step('done', 'data', 1.2);
+    step('start', 'spending');
+    step('start', 'benefits');
+    step('start', 'products');
+
+    // 세 에이전트가 동시에 일한다
+    for (const name of ['지출 분석', '혜택 탐색', '상품 비교']) {
+      expect(row(name)).toHaveTextContent('일하는 중');
+    }
+    expect(row('데이터 조회')).toHaveTextContent('1.2초');
+    expect(row('플래너')).toHaveTextContent('기다리는 중');
+
+    step('done', 'spending', 2.9);
+    const steps = screen.getByRole('navigation', { name: '오름 단계' });
+    expect(within(steps).getByText('지출 점검').closest('li')).toHaveAttribute(
+      'data-status',
+      'done',
+    );
+    expect(within(steps).getByText('혜택 찾기').closest('li')).toHaveAttribute(
+      'data-status',
+      'running',
+    );
+    expect(within(steps).getByText('이번 달 계획').closest('li')).toHaveAttribute(
+      'data-status',
+      'waiting',
+    );
+
+    respond(PLAN);
+    expect(await screen.findByText(/하나씩 차례로 했다면/)).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '에이전트 진행 상황' })).not.toBeInTheDocument();
   });
 });

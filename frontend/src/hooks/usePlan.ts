@@ -1,28 +1,38 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
-import { fetchPlan } from '../api/plan';
-import type { UserPlan } from '../api/types';
+import { streamPlan } from '../api/plan';
+import type { ProgressEvent, UserPlan } from '../api/types';
 
 export type PlanState =
   | { status: 'idle' }
-  | { status: 'loading' }
+  | { status: 'loading'; events: ProgressEvent[] }
   | { status: 'success'; plan: UserPlan }
   | { status: 'error'; message: string };
 
 type Result = { key: string; plan?: UserPlan; error?: string };
+type Progress = { key: string; events: ProgressEvent[] };
 
 /**
- * userId(또는 attempt)가 바뀌면 계획을 새로 불러온다. 이전 요청은 취소한다.
+ * userId(또는 attempt)가 바뀌면 계획을 SSE 로 새로 불러온다. 이전 요청은 취소한다.
+ * 에이전트 진행 이벤트는 loading 상태의 events 로 쌓인다.
  * 로딩 여부는 "지금 요청의 결과가 아직 없음"으로 계산한다 (effect 안에서 상태를 바로 바꾸지 않는다).
  */
 export function usePlan(userId: string | null, attempt = 0): PlanState {
   const key = userId ? `${userId}:${attempt}` : null;
   const [result, setResult] = useState<Result | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
 
   useEffect(() => {
     if (!key || !userId) return;
     const controller = new AbortController();
-    fetchPlan(userId, controller.signal)
+    streamPlan(userId, {
+      signal: controller.signal,
+      onStep: (event) =>
+        setProgress((prev) => ({
+          key,
+          events: prev?.key === key ? [...prev.events, event] : [event],
+        })),
+    })
       .then((plan) => setResult({ key, plan }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setResult({ key, error: messageOf(error) });
@@ -31,7 +41,9 @@ export function usePlan(userId: string | null, attempt = 0): PlanState {
   }, [key, userId]);
 
   if (!key) return { status: 'idle' };
-  if (result?.key !== key) return { status: 'loading' };
+  if (result?.key !== key) {
+    return { status: 'loading', events: progress?.key === key ? progress.events : [] };
+  }
   if (result.plan) return { status: 'success', plan: result.plan };
   return { status: 'error', message: result.error ?? '알 수 없는 오류가 생겼어요.' };
 }

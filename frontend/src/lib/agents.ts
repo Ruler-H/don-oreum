@@ -1,0 +1,34 @@
+import type { Agent, ProgressEvent, StepTiming } from '../api/types';
+
+// 화면에 보여 주는 에이전트 순서와 이름 (backend STEP_AGENT 의 키)
+export const AGENTS: { id: Agent; label: string; detail: string }[] = [
+  { id: 'data', label: '데이터 조회', detail: 'MCP 도구 4개' },
+  { id: 'spending', label: '지출 분석', detail: '새는 돈 찾기' },
+  { id: 'benefits', label: '혜택 탐색', detail: '청년 정책 검색' },
+  { id: 'products', label: '상품 비교', detail: '적금 금리·우대 조건' },
+  { id: 'planner', label: '플래너', detail: '이번 달 할 일' },
+  { id: 'guardrail', label: '가드레일', detail: '표현·숫자 점검' },
+];
+
+export type AgentStatus = 'waiting' | 'running' | 'done' | 'error';
+export type AgentProgress = Record<Agent, { status: AgentStatus; seconds: number | null }>;
+
+/** 이벤트 목록 → 에이전트별 현재 상태 (같은 에이전트가 다시 시작하면 다시 running) */
+export function agentProgress(events: ProgressEvent[]): AgentProgress {
+  const progress = Object.fromEntries(
+    AGENTS.map((a) => [a.id, { status: 'waiting', seconds: null }]),
+  ) as AgentProgress;
+  for (const e of events) {
+    progress[e.agent] =
+      e.status === 'start'
+        ? { status: 'running', seconds: null }
+        : { status: e.status, seconds: e.seconds };
+  }
+  return progress;
+}
+
+/** 결과의 단계 기록 → 실제 걸린 시간과, 하나씩 차례로 했다면 걸렸을 시간(단계 시간의 합) */
+export function parallelGain(steps: StepTiming[], totalSeconds: number) {
+  const sequential = steps.reduce((sum, s) => sum + s.seconds, 0);
+  return { total: totalSeconds, sequential, agents: new Set(steps.map((s) => s.agent)).size };
+}

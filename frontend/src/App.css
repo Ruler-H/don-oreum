@@ -89,28 +89,62 @@
   color: var(--color-text-muted);
 }
 
-/* 오름 단계 */
+/* 오름 단계: 오른쪽으로 갈수록 한 칸씩 높아진다. 맡은 에이전트가 끝나면 그 칸의 발판이 채워진다 */
 .steps__list {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-2);
+  align-items: start;
+  gap: var(--space-1);
   padding: var(--space-4) 0;
   border-top: var(--border-width) solid var(--color-border);
 }
 
 .steps__item {
+  position: relative;
   display: grid;
   gap: var(--space-1);
+  /* 발판 높이는 글자 양과 상관없이 칸 번호로만 정한다 */
+  margin-top: calc((3 - var(--step)) * var(--space-3));
+  padding-top: var(--space-2);
+  border-top: var(--border-strong) solid var(--color-eoksae-200);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+.steps__item::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--border-strong));
+  left: 0;
+  width: 100%;
+  height: var(--border-strong);
+  background: var(--color-oreum-500);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-step) var(--ease-climb);
+}
+
+.steps__item[data-status='running']::before {
+  transform: scaleX(0.35);
+  animation: pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+.steps__item[data-status='done']::before {
+  transform: scaleX(1);
+}
+
+.steps__item[data-status='error']::before {
+  transform: scaleX(1);
+  background: var(--color-heuk-600);
 }
 
 .steps__index {
   font-weight: var(--weight-bold);
   color: var(--color-basalt-300);
+  transition: color var(--duration-step) var(--ease-climb);
 }
 
-.steps__item[data-done='true'] .steps__index {
+.steps__item[data-status='done'] .steps__index {
   color: var(--color-oreum-500);
 }
 
@@ -291,4 +325,70 @@
   margin-top: var(--space-6);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+/* 에이전트 진행 상황 */
+.agents {
+  margin-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.agents__item {
+  display: grid;
+  grid-template-columns: var(--space-4) auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.agents__mark {
+  font-weight: var(--weight-bold);
+  color: var(--color-oreum-500);
+}
+
+.agents__name {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  transition: color var(--duration-fast);
+}
+
+.agents__item[data-status='waiting'] .agents__name {
+  color: var(--color-basalt-500);
+}
+
+.agents__detail {
+  font-size: var(--text-xs);
+}
+
+.agents__status {
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+.agents__item[data-status='running'] .agents__status {
+  color: var(--color-oreum-700);
+  animation: pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+.agents__item[data-status='error'] .agents__status {
+  color: var(--color-heuk-600);
+}
+
+.agents-summary {
+  padding: var(--space-3) 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.agents-summary strong {
+  color: var(--color-text);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
 }

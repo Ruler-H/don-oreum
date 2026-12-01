@@ -18,3 +18,16 @@ export type SavingsPlan = Schemas['SavingsPlan'];
 export type PlanAction = Schemas['PlanAction'];
 export type StepTiming = Schemas['StepTiming'];
 export type GuardrailResult = Schemas['GuardrailResult'];
+export type Agent = StepTiming['agent'];
+
+/**
+ * SSE `step` 이벤트 (backend agents/orchestrator.py ProgressEvent).
+ * 스트림 이벤트는 OpenAPI 스키마에 나오지 않아 직접 맞춘다.
+ */
+export type ProgressEvent = {
+  status: 'start' | 'done' | 'error';
+  agent: Agent;
+  step: string;
+  at: number;
+  seconds: number | null;
+};

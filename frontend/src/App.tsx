@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AgentActivity, AgentSummary } from './components/AgentActivity';
 import { BenefitsSection } from './components/BenefitsSection';
 import { Disclaimer } from './components/Disclaimer';
 import { OreumSteps } from './components/OreumSteps';
@@ -46,14 +47,17 @@ export function App() {
                   ? state.plan
                   : null
               }
-              loading={state.status === 'loading'}
+              events={state.status === 'loading' ? state.events : null}
             />
 
             {state.status === 'loading' && (
-              <p className="status" role="status">
-                {persona.name}님의 거래 내역과 청년 정책, 적금 상품을 살펴보고 있어요. 보통 10~20초
-                걸려요.
-              </p>
+              <>
+                <p className="status" role="status">
+                  {persona.name}님의 거래 내역과 청년 정책, 적금 상품을 에이전트 여섯이 나눠
+                  살펴보고 있어요. 보통 20~30초 걸려요.
+                </p>
+                <AgentActivity events={state.events} />
+              </>
             )}
 
             {state.status === 'error' && (
@@ -79,6 +83,7 @@ export function App() {
 
             {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
               <>
+                <AgentSummary steps={state.plan.steps} totalSeconds={state.plan.total_seconds} />
                 <SpendingSection spending={state.plan.spending} />
                 <BenefitsSection benefits={state.plan.benefits} />
                 <SavingsSection products={state.plan.products} />

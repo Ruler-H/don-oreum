@@ -84,6 +84,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/users/{user_id}/plan/stream': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * User Plan Stream
+     * @description 이번 달 실행 계획을 만들며 에이전트 진행 상황을 SSE 로 보낸다 (결과는 POST /plan 과 같다).
+     */
+    get: operations['agents_api_user_plan_stream'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -663,6 +683,11 @@ export interface components {
     Severity: 'error' | 'warning';
     /** StepTiming */
     StepTiming: {
+      /**
+       * Agent
+       * @enum {string}
+       */
+      agent: 'data' | 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail';
       /** Step */
       step: string;
       /**
@@ -834,6 +859,35 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['UserPlan'];
+        };
+      };
+    };
+  };
+  agents_api_user_plan_stream: {
+    parameters: {
+      query?: {
+        /** @description 분석할 최근 개월 수 */
+        months?: number;
+        /** @description 목표 금액(원). 없으면 사용자 저축 목표 */
+        goal_amount?: number | null;
+        /** @description 목표 기간(개월) */
+        goal_months?: number | null;
+      };
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SSE. `step`(ProgressEvent: 에이전트 시작·끝) 이벤트가 이어지고, 마지막에 `result`(UserPlan) 또는 `error`({status, message}). */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': string;
         };
       };
     };

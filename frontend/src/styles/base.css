@@ -58,3 +58,12 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

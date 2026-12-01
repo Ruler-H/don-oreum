@@ -1,6 +1,8 @@
 // 백엔드 호출 공통 처리: 기본 URL, 타임아웃, 오류 변환
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 export const DEFAULT_TIMEOUT_MS = 60_000;
+
+export const TIMEOUT_MESSAGE = '응답이 너무 오래 걸려요. 잠시 뒤 다시 시도해 주세요.';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -34,7 +36,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     });
   } catch (error) {
     if (timeout.aborted) {
-      throw new ApiError(408, '응답이 너무 오래 걸려요. 잠시 뒤 다시 시도해 주세요.');
+      throw new ApiError(408, TIMEOUT_MESSAGE);
     }
     throw error;
   }
@@ -45,7 +47,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   return (await response.json()) as T;
 }
 
-async function errorMessage(response: Response): Promise<string> {
+export async function errorMessage(response: Response): Promise<string> {
   try {
     const data: unknown = await response.json();
     if (data && typeof data === 'object' && 'detail' in data && typeof data.detail === 'string') {
