@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "don-oreum": {
+      "command": "sh",
+      "args": ["-c", "cd backend && pdm run mcp"]
+    }
+  }
+}
