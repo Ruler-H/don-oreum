@@ -523,11 +523,6 @@
   font-size: var(--text-xs);
 }
 
-/* 계획 카드는 네 칸 (모바일에서는 두 칸씩 두 줄) */
-.figures--four {
-  grid-template-columns: repeat(2, 1fr);
-}
-
 /* 은행 구분 배지 */
 .badge {
   display: inline-block;
@@ -545,4 +540,152 @@
   color: var(--color-oreum-700);
   border-color: var(--color-oreum-500);
   background: var(--color-oreum-100);
+}
+
+/* 페르소나를 고른 뒤: 작은 칩 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-4) 0 var(--space-2);
+}
+
+.chips__item {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.chips__item[aria-pressed='true'] {
+  border-color: var(--color-oreum-500);
+  background: var(--color-oreum-100);
+  font-weight: var(--weight-semibold);
+}
+
+.chips__item--quick {
+  border-style: dashed;
+}
+
+/* 결과로 스크롤할 때 위에 조금 여유 */
+.result {
+  scroll-margin-top: var(--space-4);
+}
+
+/* 결과 맨 위 한 줄 요약 */
+.headline {
+  padding: var(--space-5) var(--space-4);
+  margin-top: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-left: var(--border-strong) solid var(--color-oreum-500);
+  border-radius: var(--radius-md);
+}
+
+.headline__goal {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.headline__title {
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.pace {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.pace__row dt {
+  font-size: var(--text-sm);
+}
+
+.pace__row dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.pace__bar {
+  display: block;
+  block-size: var(--bar-height-lg);
+  background: var(--color-basalt-300);
+  border-radius: var(--radius-sm);
+}
+
+.pace__row--primary .pace__bar {
+  background: var(--color-oreum-500);
+}
+
+.pace__value {
+  flex: none;
+  font-weight: var(--weight-semibold);
+}
+
+.pace__row--primary .pace__value {
+  color: var(--color-oreum-700);
+}
+
+/* 카테고리별 지출 가로 막대 */
+.bars {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.bars__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.bars__bar {
+  display: block;
+  margin-top: var(--space-1);
+  block-size: var(--bar-height);
+  background: var(--color-oreum-500);
+  border-radius: var(--radius-sm);
+}
+
+/* 목표 달성 막대 */
+.progress {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.progress__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.progress__track {
+  display: block;
+  margin-top: var(--space-1);
+  block-size: var(--bar-height-lg);
+  background: var(--color-eoksae-100);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.progress__fill {
+  display: block;
+  block-size: 100%;
+  background: var(--color-oreum-500);
+}
+
+/* 먼저 끝난 카드: 최종 결과 전이라는 표시 */
+.early-note {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }

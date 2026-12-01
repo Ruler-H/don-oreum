@@ -18,7 +18,7 @@ export function PlanSection({ plan }: Props) {
       </h2>
       <p className="lead">{plan.summary}</p>
 
-      <dl className="figures figures--four">
+      <dl className="figures">
         <div>
           <dt>목표</dt>
           <dd className="num">
@@ -31,10 +31,6 @@ export function PlanSection({ plan }: Props) {
           <dd className="num">{formatWon(plan.monthly_saving_target)}</dd>
         </div>
         <div>
-          <dt>{plan.goal.months}개월 뒤 예상</dt>
-          <dd className="num">{formatWon(plan.projected_amount)}</dd>
-        </div>
-        <div>
           <dt>목표 금액까지</dt>
           <dd className="num">
             {plan.achieves_goal
@@ -45,6 +41,8 @@ export function PlanSection({ plan }: Props) {
           </dd>
         </div>
       </dl>
+
+      <GoalProgress plan={plan} />
 
       <ol className="actions">
         {plan.actions.map((a) => (
@@ -63,5 +61,24 @@ export function PlanSection({ plan }: Props) {
         ))}
       </ol>
     </section>
+  );
+}
+
+/** 목표 달성 막대: 목표 기간이 끝났을 때 예상 금액이 목표의 어디쯤인지 (숫자는 백엔드 값) */
+function GoalProgress({ plan }: Props) {
+  const ratio = Math.min(1, plan.projected_amount / Math.max(1, plan.goal.target_amount));
+  return (
+    <div className="progress">
+      <p className="progress__head">
+        <span>{plan.goal.months}개월 뒤 예상</span>
+        <span className="num">
+          {formatWon(plan.projected_amount)}{' '}
+          <span className="muted">/ 목표 {formatWon(plan.goal.target_amount)}</span>
+        </span>
+      </p>
+      <span className="progress__track" aria-hidden="true">
+        <span className="progress__fill" style={{ inlineSize: `${Math.round(ratio * 100)}%` }} />
+      </span>
+    </div>
   );
 }

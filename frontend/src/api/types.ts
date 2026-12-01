@@ -44,3 +44,19 @@ export type ToolEvent = {
   at: number;
   seconds: number | null;
 };
+
+/**
+ * SSE `partial` 이벤트: 지출·혜택·적금 결과 하나가 먼저 끝남 (backend orchestrator.PartialResult).
+ * 화면은 끝난 카드부터 보여 주고, 마지막 `result` 가 오면 그것으로 바꾼다.
+ */
+export type PartialResult =
+  | { section: 'spending'; data: SpendingAnalysis }
+  | { section: 'benefits'; data: BenefitSearchResult }
+  | { section: 'products'; data: ProductComparison };
+
+/** 지금까지 받은 중간 결과 */
+export type Partials = {
+  spending?: SpendingAnalysis;
+  benefits?: BenefitSearchResult;
+  products?: ProductComparison;
+};

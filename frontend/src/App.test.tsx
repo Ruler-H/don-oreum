@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { ApiError } from './api/client';
 import * as planApi from './api/plan';
-import type { ProgressEvent, QuickPlan, ToolEvent, UserPlan } from './api/types';
+import type { PartialResult, ProgressEvent, QuickPlan, ToolEvent, UserPlan } from './api/types';
 import { REQUIRED_LINES } from './lib/disclaimers';
 import { forgetSnapshots } from './lib/snapshots';
 import fixture from './test/fixtures/plan-u002.json';
@@ -403,5 +403,128 @@ describe('App', () => {
 
     expect(await screen.findByText('제주 지역은행')).toBeInTheDocument();
     expect(screen.getAllByText('지방은행 · 비대면 가입').length).toBeGreaterThan(0);
+  });
+
+  it('페르소나를 고르면 진행 영역으로, 결과가 오면 요약으로 스크롤하고 카드는 칩으로 접는다', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let respond: (plan: UserPlan) => void = () => {};
+    vi.spyOn(planApi, 'streamPlan').mockImplementation(
+      () => new Promise((resolve) => (respond = resolve)),
+    );
+    render(<App />);
+    expect(screen.getByRole('heading', { name: '누구의 한 달을 볼까요' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole('heading', { name: '누구의 한 달을 볼까요' }),
+    ).not.toBeInTheDocument();
+    const chips = screen.getByRole('navigation', { name: '다른 사람 보기' });
+    expect(within(chips).getByRole('button', { name: /은별/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    respond(PLAN);
+    await screen.findByRole('heading', { name: /은별님/ });
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
+
+  it('결과 맨 위에 지금 속도와 계획대로 했을 때 목표까지 개월을 한 줄로 보여 준다', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      plan: {
+        ...PLAN.plan,
+        current_monthly_saving: 532_800,
+        current_pace_months: 57,
+        months_to_goal: 49,
+        achieves_goal: false,
+      },
+    });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: '은별님, 지금 속도면 57개월 → 새는 돈 줄이고 적금 들면 49개월',
+      }),
+    ).toBeInTheDocument();
+    const pace = screen.getByLabelText('목표까지 걸리는 기간 비교');
+    expect(pace).toHaveTextContent('지금 속도 매달 53만 2,800원57개월');
+    expect(pace).toHaveTextContent('49개월');
+  });
+
+  it('지금 속도로 못 닿으면 10년 넘게, 기간 안에 닿으면 달성 예상으로 요약한다', async () => {
+    const stream = vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      plan: { ...PLAN.plan, current_pace_months: null, months_to_goal: 49, achieves_goal: false },
+    });
+    const { unmount } = render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    expect(
+      await screen.findByRole('heading', { name: /지금 속도면 10년 넘게 → .* 49개월/ }),
+    ).toBeInTheDocument();
+    unmount();
+
+    window.history.replaceState(null, '', '/');
+    stream.mockResolvedValue({
+      ...PLAN,
+      plan: {
+        ...PLAN.plan,
+        projected_amount: PLAN.goal.target_amount,
+        achieves_goal: true,
+        months_to_goal: PLAN.goal.months,
+        current_pace_months: 8, // 지금 속도가 더 빠르면 비교하지 않는다
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    expect(
+      await screen.findByRole('heading', {
+        name: `은별님, 계획대로 모으면 ${PLAN.goal.months}개월 안에 목표에 닿을 것으로 예상돼요`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('목표까지 걸리는 기간 비교')).not.toBeInTheDocument();
+  });
+
+  it('지출·혜택·적금은 끝나는 대로 먼저 보여 주고 최종 결과가 오면 바꾼다', async () => {
+    let onPartial: (e: PartialResult) => void = () => {};
+    let respond: (plan: UserPlan) => void = () => {};
+    vi.spyOn(planApi, 'streamPlan').mockImplementation((_id, options) => {
+      onPartial = options?.onPartial ?? onPartial;
+      return new Promise((resolve) => (respond = resolve));
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    expect(screen.queryByRole('heading', { name: '2. 혜택 찾기' })).not.toBeInTheDocument();
+
+    act(() => onPartial({ section: 'benefits', data: PLAN.benefits }));
+    act(() => onPartial({ section: 'products', data: PLAN.products }));
+
+    expect(screen.getByRole('heading', { name: '2. 혜택 찾기' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '3. 적금 시작' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '1. 지출 점검' })).not.toBeInTheDocument();
+    expect(screen.getByText(/끝난 단계부터 먼저 보여 드려요/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument(); // 아직 진행 중
+
+    respond(PLAN);
+    expect(await screen.findByRole('heading', { name: '4. 이번 달 계획' })).toBeInTheDocument();
+    expect(screen.queryByText(/끝난 단계부터 먼저 보여 드려요/)).not.toBeInTheDocument();
+  });
+
+  it('카테고리별 지출은 가로 막대, 계획은 목표 대비 예상 금액 막대로 보여 준다', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const bars = await screen.findByRole('list', { name: '카테고리별 월평균 지출' });
+    const first = PLAN.spending.category_breakdown[0];
+    expect(within(bars).getAllByRole('listitem')).toHaveLength(
+      PLAN.spending.category_breakdown.length,
+    );
+    expect(within(bars).getAllByRole('listitem')[0]).toHaveTextContent(first.category);
+    expect(screen.getByText(`${PLAN.goal.months}개월 뒤 예상`)).toBeInTheDocument();
   });
 });

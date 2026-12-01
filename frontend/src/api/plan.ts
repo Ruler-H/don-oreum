@@ -1,6 +1,13 @@
 import { ApiError, BASE_URL, errorMessage, request, TIMEOUT_MESSAGE } from './client';
 import { readSse } from './sse';
-import type { ProgressEvent, QuickPlan, QuickPlanRequest, ToolEvent, UserPlan } from './types';
+import type {
+  PartialResult,
+  ProgressEvent,
+  QuickPlan,
+  QuickPlanRequest,
+  ToolEvent,
+  UserPlan,
+} from './types';
 
 /** 이번 달 실행 계획 (지출 분석·혜택·적금·계획). 진행 상황 없이 결과만. */
 export function fetchPlan(userId: string, signal?: AbortSignal): Promise<UserPlan> {
@@ -22,6 +29,8 @@ export type StreamOptions = {
   signal?: AbortSignal;
   onStep?: (event: ProgressEvent) => void;
   onTool?: (event: ToolEvent) => void;
+  /** 지출·혜택·적금 결과가 하나 끝날 때마다 (실행 계획 스트림만 보낸다) */
+  onPartial?: (event: PartialResult) => void;
 };
 
 /**
@@ -50,9 +59,9 @@ export function streamQuickPlan(
   return streamResult<QuickPlan>(`/api/quick-plan/stream?${query}`, options);
 }
 
-/** SSE 공통: step·tool 이벤트를 넘기고 result 를 돌려준다. error 이벤트는 ApiError(status). */
+/** SSE 공통: step·tool·partial 이벤트를 넘기고 result 를 돌려준다. error 이벤트는 ApiError(status). */
 async function streamResult<T>(path: string, options: StreamOptions): Promise<T> {
-  const { signal, onStep, onTool } = options;
+  const { signal, onStep, onTool, onPartial } = options;
   const timeout = AbortSignal.timeout(STREAM_TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
@@ -67,6 +76,7 @@ async function streamResult<T>(path: string, options: StreamOptions): Promise<T>
     for await (const { event, data } of readSse(response.body)) {
       if (event === 'step') onStep?.(data as ProgressEvent);
       else if (event === 'tool') onTool?.(data as ToolEvent);
+      else if (event === 'partial') onPartial?.(data as PartialResult);
       else if (event === 'result') return data as T;
       else if (event === 'error') {
         const { status, message } = data as { status: number; message: string };

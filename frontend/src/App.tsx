@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import type { QuickPlanRequest } from './api/types';
+import { useEffect, useRef, useState } from 'react';
+import type { Partials, QuickPlanRequest } from './api/types';
 import { AgentActivity, AgentSummary } from './components/AgentActivity';
 import { BenefitsSection } from './components/BenefitsSection';
 import { Disclaimer } from './components/Disclaimer';
 import { OreumSteps } from './components/OreumSteps';
+import { PlanHeadline } from './components/PlanHeadline';
 import { PlanNotice } from './components/PlanNotice';
 import { PersonaPicker } from './components/PersonaPicker';
 import { PlanSection } from './components/PlanSection';
@@ -52,6 +53,17 @@ export function App() {
   const state = usePlan(quickMode ? null : userId, attempt, demo);
   const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
+  const result = useRef<HTMLDivElement>(null);
+
+  // 페르소나를 고르면 진행 영역으로, 결과가 오면 맨 위 요약으로 화면을 옮긴다
+  // (진행 상황이 화면 아래에서 시작돼 아무 일도 안 일어난 것처럼 보이지 않게)
+  const planStatus = state.status;
+  useEffect(() => {
+    if (!userId || quickMode) return;
+    if (planStatus === 'loading' || planStatus === 'success') {
+      result.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [userId, attempt, quickMode, planStatus]);
 
   // 네트워크가 끊겨도 보여 줄 수 있게 페르소나 스냅샷을 미리 받아 둔다
   useEffect(() => {
@@ -95,7 +107,11 @@ export function App() {
         )}
 
         {persona && (
-          <>
+          <div ref={result} className="result">
+            {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
+              <PlanHeadline name={persona.name} plan={state.plan.plan} />
+            )}
+
             <OreumSteps
               plan={
                 state.status === 'success' && state.plan.guardrail.verdict !== 'block'
@@ -112,6 +128,7 @@ export function App() {
                   살펴보고 있어요. {demo ? '데모 모드라 금방 끝나요.' : '보통 15~20초 걸려요.'}
                 </p>
                 <AgentActivity events={state.events} tools={state.tools} />
+                <EarlyResults partials={state.partials} />
               </>
             )}
 
@@ -152,7 +169,7 @@ export function App() {
                 <PlanSection plan={state.plan.plan} />
               </>
             )}
-          </>
+          </div>
         )}
       </main>
 
@@ -160,5 +177,20 @@ export function App() {
         lines={state.status === 'success' ? state.plan.guardrail.disclaimers : undefined}
       />
     </div>
+  );
+}
+
+/** 먼저 끝난 단계의 카드 (계획·가드레일이 끝나면 최종 결과로 바뀐다) */
+function EarlyResults({ partials }: { partials: Partials }) {
+  if (!partials.spending && !partials.benefits && !partials.products) return null;
+  return (
+    <>
+      <p className="early-note">
+        끝난 단계부터 먼저 보여 드려요. 계획과 자동 점검이 끝나면 전체 결과로 바뀌어요.
+      </p>
+      {partials.spending && <SpendingSection spending={partials.spending} />}
+      {partials.benefits && <BenefitsSection benefits={partials.benefits} />}
+      {partials.products && <SavingsSection products={partials.products} />}
+    </>
   );
 }

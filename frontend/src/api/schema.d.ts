@@ -885,6 +885,17 @@ export interface components {
        */
       months_to_goal?: number | null;
       /**
+       * Current Monthly Saving
+       * @description 지금 속도: 계획 없이 매달 남는 돈 (지출 분석의 저축 여력)
+       * @default 0
+       */
+      current_monthly_saving: number;
+      /**
+       * Current Pace Months
+       * @description 지금 속도(저축 여력만, 이자 없이)로 목표까지 걸리는 개월. 못 닿으면(10년 넘게) None
+       */
+      current_pace_months?: number | null;
+      /**
        * Summary
        * @description 사용자에게 보여줄 3~5문장 요약
        */

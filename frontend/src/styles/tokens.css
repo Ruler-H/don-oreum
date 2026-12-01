@@ -64,6 +64,8 @@
   --radius-md: 8px;
   --border-width: 1px;
   --border-strong: 3px; /* 오름 단계 발판 */
+  --bar-height: 0.5rem; /* 가로 막대 그래프 */
+  --bar-height-lg: 0.875rem; /* 한 줄 요약의 기간 비교 막대 */
 
   /* 움직임 (prefers-reduced-motion 이면 base.css 가 끈다) */
   --duration-fast: 150ms;

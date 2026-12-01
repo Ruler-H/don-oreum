@@ -11,11 +11,22 @@ type Props = { state: StreamState<QuickPlan>; onRetry: () => void };
 /** 직접 입력 모드 결과: 두 에이전트(혜택 탐색 ∥ 상품 비교)만 */
 export function QuickResult({ state, onRetry }: Props) {
   const top = useRef<HTMLDivElement>(null);
-  // 결과가 오면 폼 아래 결과로 화면을 옮긴다 (모바일에서 스크롤하지 않아도 보이게)
+  // 찾기 시작할 때·결과가 왔을 때 폼 아래로 화면을 옮긴다 (모바일에서 스크롤하지 않아도 보이게)
   useEffect(() => {
-    if (state.status === 'success') top.current?.scrollIntoView?.({ behavior: 'smooth' });
+    if (state.status === 'loading' || state.status === 'success') {
+      top.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
   }, [state.status]);
 
+  if (state.status === 'idle') return null;
+  return (
+    <div ref={top} className="result">
+      <Body state={state} onRetry={onRetry} />
+    </div>
+  );
+}
+
+function Body({ state, onRetry }: Props) {
   if (state.status === 'idle') return null;
   if (state.status === 'loading') {
     return (
@@ -39,7 +50,7 @@ export function QuickResult({ state, onRetry }: Props) {
   }
   const plan = state.data;
   return (
-    <div ref={top}>
+    <>
       <PlanNotice plan={{ source: plan.source, degraded: plan.degraded }} />
       <ul className="assumptions" aria-label="직접 입력이라 가정한 것">
         {plan.assumptions.map((a) => (
@@ -48,6 +59,6 @@ export function QuickResult({ state, onRetry }: Props) {
       </ul>
       <BenefitsSection benefits={plan.benefits} title="받을 수 있는 혜택" />
       <SavingsSection products={plan.products} title="맞는 적금" />
-    </div>
+    </>
   );
 }

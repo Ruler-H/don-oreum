@@ -1,4 +1,4 @@
-import type { LocalCurrencySaving, SpendingAnalysis } from '../api/types';
+import type { CategorySpending, LocalCurrencySaving, SpendingAnalysis } from '../api/types';
 import { formatCount, formatShare, formatWon } from '../lib/format';
 
 type Props = { spending: SpendingAnalysis };
@@ -51,18 +51,32 @@ export function SpendingSection({ spending }: Props) {
       {spending.local_currency && <LocalCurrency saving={spending.local_currency} />}
 
       <h3 className="subsection-title">카테고리별 월평균</h3>
-      <table className="table">
-        <tbody>
-          {spending.category_breakdown.map((c) => (
-            <tr key={c.category}>
-              <th scope="row">{c.category}</th>
-              <td className="num">{formatWon(c.monthly_amount)}</td>
-              <td className="num muted">{formatShare(c.share)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <CategoryBars categories={spending.category_breakdown} />
     </section>
+  );
+}
+
+/** 카테고리별 지출 가로 막대 (막대 길이는 가장 큰 카테고리 대비 비중, 숫자는 백엔드 값) */
+function CategoryBars({ categories }: { categories: CategorySpending[] }) {
+  const top = Math.max(...categories.map((c) => c.share), 0.01);
+  return (
+    <ul className="bars" aria-label="카테고리별 월평균 지출">
+      {categories.map((c) => (
+        <li key={c.category} className="bars__item">
+          <p className="bars__head">
+            <span>{c.category}</span>
+            <span className="num">
+              {formatWon(c.monthly_amount)} <span className="muted">{formatShare(c.share)}</span>
+            </span>
+          </p>
+          <span
+            className="bars__bar"
+            style={{ inlineSize: `${Math.max(2, Math.round((c.share / top) * 100))}%` }}
+            aria-hidden="true"
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 

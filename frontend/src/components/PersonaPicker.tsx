@@ -8,7 +8,35 @@ type Props = {
   onQuick?: () => void;
 };
 
+/** 아직 아무도 고르지 않았으면 카드, 고른 뒤에는 결과가 위로 오도록 작은 칩으로 접는다 */
 export function PersonaPicker({ personas, selectedId, onSelect, quickSelected, onQuick }: Props) {
+  if (selectedId || quickSelected) {
+    return (
+      <nav className="chips" aria-label="다른 사람 보기">
+        {personas.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="chips__item"
+            aria-pressed={p.id === selectedId}
+            onClick={() => onSelect(p.id)}
+          >
+            {p.name} <span className="num">{p.age}세</span>
+          </button>
+        ))}
+        {onQuick && (
+          <button
+            type="button"
+            className="chips__item chips__item--quick"
+            aria-pressed={Boolean(quickSelected)}
+            onClick={onQuick}
+          >
+            내 조건으로 해 보기
+          </button>
+        )}
+      </nav>
+    );
+  }
   return (
     <section className="personas" aria-labelledby="personas-title">
       <h2 id="personas-title" className="section-title">

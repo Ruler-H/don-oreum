@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import type { StreamOptions } from '../api/plan';
-import type { ProgressEvent, ToolEvent } from '../api/types';
+import type { Partials, ProgressEvent, ToolEvent } from '../api/types';
 
 export type StreamState<T> =
   | { status: 'idle' }
-  | { status: 'loading'; events: ProgressEvent[]; tools: ToolEvent[] }
+  | { status: 'loading'; events: ProgressEvent[]; tools: ToolEvent[]; partials: Partials }
   | { status: 'success'; data: T }
   | { status: 'error'; message: string };
 
 type Result<T> = { key: string; data?: T; error?: string };
-type Progress = { key: string; events: ProgressEvent[]; tools: ToolEvent[] };
+type Progress = {
+  key: string;
+  events: ProgressEvent[];
+  tools: ToolEvent[];
+  partials: Partials;
+};
 
 /**
- * key 가 바뀌면 start 로 새로 불러온다 (이전 요청은 취소). 진행 이벤트는 loading 상태에 쌓인다.
+ * key 가 바뀌면 start 로 새로 불러온다 (이전 요청은 취소). 진행 이벤트와 먼저 끝난 중간 결과는
+ * loading 상태에 쌓인다.
  * 실패하면 fallback(error) 이 돌려준 값을 결과로 쓰고, 없으면 오류 메시지.
  * 로딩 여부는 "지금 key 의 결과가 아직 없음"으로 계산한다 (effect 안에서 상태를 바로 바꾸지 않는다).
  */
@@ -36,12 +42,16 @@ export function useStreamed<T>(
     if (!key) return;
     const controller = new AbortController();
     const add = (update: (p: Progress) => Progress) =>
-      setProgress((prev) => update(prev?.key === key ? prev : { key, events: [], tools: [] }));
+      setProgress((prev) =>
+        update(prev?.key === key ? prev : { key, events: [], tools: [], partials: {} }),
+      );
     startRef
       .current({
         signal: controller.signal,
         onStep: (event) => add((p) => ({ ...p, events: [...p.events, event] })),
         onTool: (event) => add((p) => ({ ...p, tools: [...p.tools, event] })),
+        onPartial: (event) =>
+          add((p) => ({ ...p, partials: { ...p.partials, [event.section]: event.data } })),
       })
       .then((data) => setResult({ key, data }))
       .catch((error: unknown) => {
@@ -55,7 +65,12 @@ export function useStreamed<T>(
   if (!key) return { status: 'idle' };
   if (result?.key !== key) {
     const current = progress?.key === key ? progress : null;
-    return { status: 'loading', events: current?.events ?? [], tools: current?.tools ?? [] };
+    return {
+      status: 'loading',
+      events: current?.events ?? [],
+      tools: current?.tools ?? [],
+      partials: current?.partials ?? {},
+    };
   }
   if (result.data !== undefined) return { status: 'success', data: result.data };
   return { status: 'error', message: result.error ?? '알 수 없는 오류가 생겼어요.' };

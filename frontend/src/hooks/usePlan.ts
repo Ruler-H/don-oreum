@@ -1,11 +1,11 @@
 import { streamPlan } from '../api/plan';
-import type { ProgressEvent, ToolEvent, UserPlan } from '../api/types';
+import type { Partials, ProgressEvent, ToolEvent, UserPlan } from '../api/types';
 import { getSnapshot } from '../lib/snapshots';
 import { canUseFallback, useStreamed } from './useStreamed';
 
 export type PlanState =
   | { status: 'idle' }
-  | { status: 'loading'; events: ProgressEvent[]; tools: ToolEvent[] }
+  | { status: 'loading'; events: ProgressEvent[]; tools: ToolEvent[]; partials: Partials }
   | { status: 'success'; plan: UserPlan }
   | { status: 'error'; message: string };
 
