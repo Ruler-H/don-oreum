@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | 배포 URL | **https://don-oreum-1027844336031.asia-northeast3.run.app** |
-| 바로 열기 | 페르소나 [`/?user=u002`](https://don-oreum-1027844336031.asia-northeast3.run.app/?user=u002) · 직접 입력 [`/?mode=quick`](https://don-oreum-1027844336031.asia-northeast3.run.app/?mode=quick) |
+| 바로 열기 | 페르소나 [`/?user=u002`](https://don-oreum-1027844336031.asia-northeast3.run.app/?user=u002) · 직접 입력 [`/?mode=quick`](https://don-oreum-1027844336031.asia-northeast3.run.app/?mode=quick) · 데모 모드 [`/?demo=1`](https://don-oreum-1027844336031.asia-northeast3.run.app/?demo=1) |
 | API 문서 | 로컬 `DJANGO_DEBUG=True` 일 때 `http://localhost:8000/api/docs` |
 | MCP 서버 | `https://…/mcp` (Streamable HTTP), 로컬 stdio `cd backend && pdm run mcp` |
 | 상세 설계 | [`docs/architecture.md`](docs/architecture.md) · 기대 결과 [`docs/persona-expectations.md`](docs/persona-expectations.md) |
@@ -27,13 +27,14 @@
 |---|---|---|
 | 1. 지출 점검 | 월 수입·지출·저축 여력, 새는 돈 TOP 3(겹치는 구독·심야 배달·잦은 소액 결제), **탐나는전으로 결제하면 돌려받는 금액** | 최근 3개월 거래 내역 (BigQuery 집계) |
 | 2. 혜택 찾기 | 받을 수 있음 / 확인 필요 / 해당 없음으로 나눈 청년 정책과 월 환산 금액 | 온통청년 청년정책 307개 벡터 검색 + 자격 판정 |
-| 3. 적금 시작 | 최대 5개 비교, **내가 채울 수 있는 우대 조건만 반영한 실제 금리**와 세후 만기 수령액 | 금감원 금융상품한눈에 적금 60개, 우대 조건 구조화 |
+| 3. 적금 시작 | 은행마다 한 상품씩 최대 5개 비교(제주은행은 맨 앞), **내가 채울 수 있는 우대 조건만 반영한 실제 금리**와 세후 만기 수령액, 월 납입액 근거 | 금감원 금융상품한눈에 적금 60개, 우대 조건 구조화 |
 | 4. 이번 달 계획 | 월급날 적금 자동이체 → 혜택 신청 → 탐나는전 결제 → 새는 돈 줄이기, 목표 달성 예측 | 위 세 결과를 합친 플래너 + 가드레일 검사 |
 
 ### 주요 기능
 
 - **페르소나 3명**: 하늘(26, 제주시 IT 신입, 원룸 월세) · 은별(29, 서귀포 호텔 교대 근무, 행복주택) · 바다(24, 공공기관 인턴, 본가 거주)
-- **직접 입력 모드**: 나이·사는 곳·월 소득·목표 금액·기간 다섯 가지만 넣으면 거래 내역 없이 혜택 탐색과 적금 추천을 돌린다 (부스에서 바로 써 보는 용도)
+- **직접 입력 모드**: 나이·사는 곳·월 소득·목표 금액·기간과 주거 형태·혼인 여부·가구원 수만 넣으면 거래 내역 없이 혜택 탐색과 적금 추천을 돌린다 (부스에서 바로 써 보는 용도). 가구원 수로 2026년 기준 중위소득과 비교해 소득 조건을 판정한다
+- **데모 모드** (`?demo=1`): 미리 만든 정상 결과를 원래 진행 과정(에이전트·MCP 도구 이벤트)과 함께 약 8초로 다시 재생한다. 네트워크·쿼터와 무관하고, 화면에 '데모 모드'라고 밝힌다
 - **탐나는전 절약 제안**: 외식·카페·장보기 지출에 제주 지역화폐 적립률(10%, 2026-12 기준 월 결제 200만 원 한도)을 적용해 "매달 O원 돌려받아요"
 - **에이전트가 일하는 모습을 실시간으로**: SSE 로 에이전트별 "일하는 중 / ✓ n초"와 각 에이전트가 부르는 MCP 도구 이름을 보여 주고, 오름 단계가 한 칸씩 채워진다
 - **틀리면 안 되는 숫자는 코드가**: 이자(단리·월복리)·세금(15.4%, 세목별 10원 미만 버림)·만기액·합계는 Python 계산기, Gemini 는 문장만 쓰고 숫자는 자리표시자로
@@ -100,6 +101,8 @@ flowchart LR
 | 지출 분석·혜택 탐색·상품 비교 | 17.3초 | 9.9초 | 43% |
 | 전체 | 31.6초 | 22.3초 | 29% |
 
+12/2 지출 설명·가드레일 문장 검사를 Flash-Lite 로 바꾼 뒤 페르소나 3명 전체 13~19초 (지출 분석 1.6~2.8초, 가드레일 약 1초).
+
 ---
 
 ## 3. 에이전트
@@ -160,7 +163,7 @@ flowchart LR
 | 프론트엔드 | React 19, TypeScript 7, Vite 8, Pretendard · Vitest + Testing Library · oxlint + Prettier (npm, Node 24) |
 | 백엔드 | Python 3.13, Django 6.1, django-ninja, uvicorn(ASGI), whitenoise (pdm) |
 | 에이전트 | Pydantic 계약, MCP Python SDK (서버·클라이언트), asyncio 병렬, SSE |
-| AI | Vertex AI Gemini 3.5 Flash (구조화 출력), gemini-embedding-001 |
+| AI | Vertex AI Gemini 3.5 Flash (혜택 판정·추천 이유·계획), Gemini 3.5 Flash-Lite (지출 설명·가드레일 문장 검사), gemini-embedding-001 |
 | 데이터 | Google BigQuery (`VECTOR_SEARCH` 포함) |
 | 배포 | Cloud Run (asia-northeast3), Cloud Build 트리거, Artifact Registry, Secret Manager |
 | 품질 | ruff, pytest + pytest-django, GitHub Actions(검사) |
