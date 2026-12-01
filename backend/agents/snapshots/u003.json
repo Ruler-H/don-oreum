@@ -90,7 +90,7 @@
         "monthly_amount": 521600,
         "monthly_count": 6.0,
         "reducible_amount": 260000,
-        "reason": "밤늦은 시간부터 새벽 사이에 온라인 쇼핑으로 52만 1,600원을 쓰며 6회 동안 지출이 발생했습니다.",
+        "reason": "밤늦은 시간부터 새벽 사이에 온라인 쇼핑으로 52만 1,600원을 쓰며 6회 동안 지출이 컸습니다.",
         "tip": "밤에는 장바구니에만 담아두고 다음 날 결제하면 26만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0209",
@@ -121,8 +121,8 @@
         "monthly_amount": 62033,
         "monthly_count": 11.3,
         "reducible_amount": 18000,
-        "reason": "카페에서 커피를 마시며 6만 2,033원을 쓰고 11회 동안 소액 결제가 이어졌습니다.",
-        "tip": "텀블러를 들고 다니며 카페 방문 횟수를 줄이면 1만 8,000원을 아낄 수 있습니다.",
+        "reason": "카페에서 커피를 마시며 6만 2,033원을 쓰며 11회 동안 소액 결제가 잦았습니다.",
+        "tip": "텀블러를 챙겨 다니며 카페 방문을 줄이면 1만 8,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0204",
           "u003-0191",
@@ -191,7 +191,7 @@
       "excluded_merchants": []
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 상위 항목들을 줄이면 매달 27만 8,000원을 아껴 저축 여력을 더 키울 수 있습니다. 제주 청년 바다님의 알뜰한 일상을 응원합니다.",
+    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 상위 항목들을 줄여서 매달 27만 8,000원을 아끼고 더 든든한 내일을 만들어봐요.",
     "ai_explained": true
   },
   "benefits": {
@@ -205,7 +205,7 @@
         "eligibility": "eligible",
         "estimated_monthly_value": 0,
         "related_categories": [
-          "other"
+          "금융"
         ],
         "conditions": [
           "총급여 7,500만원 이하",
@@ -223,14 +223,14 @@
         "eligibility": "needs_check",
         "estimated_monthly_value": 0,
         "related_categories": [
-          "other"
+          "금융"
         ],
         "conditions": [
-          "제주 거주 15~39세 정규직 노동자",
+          "제주 거주 만 15세~39세 정규직 노동자",
           "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 평균 임금 미만"
         ],
         "unmet_conditions": [
-          "정규직 노동자 여부 확인 필요 (현재 계약직 인턴)",
+          "정규직 여부 확인 필요 (현재 계약직 인턴)",
           "직전 3개월 평균 임금총액 기준 충족 여부 확인 필요"
         ],
         "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
@@ -247,12 +247,12 @@
           "주거"
         ],
         "conditions": [
-          "제주 소재 중소기업 재직 중인 15~39세 근로자",
+          "제주 소재 중소기업 재직 중인 만 15세~39세 근로자",
           "월급여 382만원 미만",
-          "기업이 숙소를 임차하여 제공하거나 급여에 주거지원비를 포함하여 지급"
+          "기업이 숙소를 임차하여 제공하거나 급여에 주거지원비를 포함하여 지급하는 경우"
         ],
         "unmet_conditions": [
-          "소속 기업이 숙소 임차 제공 또는 주거지원비 지급 중소기업인지 확인 필요"
+          "소속 기업이 숙소 임차료 또는 주거지원비를 지원하는 중소기업인지 확인 필요"
         ],
         "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
         "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)"
@@ -265,13 +265,14 @@
         "eligibility": "needs_check",
         "estimated_monthly_value": 0,
         "related_categories": [
-          "education"
+          "교육"
         ],
         "conditions": [
-          "제주시 거주 청년(19~39세)"
+          "제주시 거주 청년(19~39세)",
+          "미취업 또는 구직활동 중인 청년"
         ],
         "unmet_conditions": [
-          "미취업 여부 및 구직자 자격 확인 필요 (현재 인턴 계약 종료 예정 여부 등)"
+          "현재 계약직 인턴 근무 중으로 미취업 여부 및 구직활동 여부 확인 필요"
         ],
         "apply_url": "https://www.jejusi.go.kr/information/intro/recruit.do",
         "source": "온통청년 정책 20260413005400212720 (제주)"
@@ -324,11 +325,11 @@
         "eligibility": "ineligible",
         "estimated_monthly_value": 0,
         "related_categories": [
-          "education",
-          "housing"
+          "교육",
+          "주거"
         ],
         "conditions": [
-          "15세~39세 일하는 청년",
+          "만 15세~39세 일하는 청년",
           "근로(사업)소득 월 10만원 이상",
           "기준 중위소득 50% 이하"
         ],
@@ -363,14 +364,14 @@
         "eligibility": "ineligible",
         "estimated_monthly_value": 0,
         "related_categories": [
-          "education"
+          "교육"
         ],
         "conditions": [
           "서귀포시 관내 미취업 청년(19세~39세)"
         ],
         "unmet_conditions": [
-          "서귀포시 주소지 미충족 (현재 제주시 아라동 거주)",
-          "미취업 청년 조건 미충족 (현재 공공기관 청년 인턴 근무 중)"
+          "서귀포시 거주자 아님 (제주시 아라동 거주)",
+          "미취업 청년 아님 (현재 공공기관 청년 인턴 근무 중)"
         ],
         "apply_url": "https://www.seogwipo.go.kr/info/news/job/job.htm",
         "source": "온통청년 정책 20260421005400212822 (제주)"
@@ -602,7 +603,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "매달 계획대로 꾸준히 납입하고 목표를 달성하면 우대금리를 모두 챙길 수 있어, 12개월 동안 매월 30만 원씩 차곡차곡 모아 연 5%의 금리로 368만 2,490원의 목돈을 마련하고 싶은 제주 청년에게 적극 추천합니다.",
+    "recommendation_reason": "매달 계획대로 저축하고 목표 금액을 달성하면 우대 혜택을 모두 챙길 수 있어, 인턴 기간 동안 목돈을 차곡차곡 모으고 싶은 청년에게 안성맞춤입니다. 매월 30만 원씩 12개월 동안 꾸준히 납입하면 연 5%의 금리가 적용되어 만기 시 368만 2,490원을 손에 쥘 수 있습니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 466917,
@@ -627,7 +628,7 @@
         "order": 1,
         "action_type": "apply_benefit",
         "title": "청년미래적금 가입 신청하기",
-        "detail": "일반 적금보다 혜택이 크므로 가장 먼저 가입을 알아보는 것이 좋습니다. 본인이 납입하는 저축액에 정부가 기여금을 더해 주는 혜택을 놓치지 마세요.",
+        "detail": "일반 적금에 가입하기 전에 내가 납입하는 금액에 정부가 기여금을 더해주는 청년미래적금의 가입 자격과 신청 기간을 먼저 확인해 보세요.",
         "monthly_impact": 0,
         "ref_id": "20260605005400113228",
         "conditional": false
@@ -636,7 +637,7 @@
         "order": 2,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "다가오는 12월 20일에 맞추어 매달 30만 원을 납입할 수 있도록 자동이체를 설정해 보세요. 매월 꾸준히 저축하고 목표를 달성하면 우대금리 혜택도 챙길 수 있습니다.",
+        "detail": "매달 월급날인 12월 20일에 맞춰 30만 원씩 자동이체를 설정하고, 매월 저축과 목표금액 유지 우대 조건을 채워 만기까지 꾸준히 납입해 보세요.",
         "monthly_impact": 300000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false
@@ -645,7 +646,7 @@
         "order": 3,
         "action_type": "use_local_currency",
         "title": "제주 지역화폐 탐나는전 사용하기",
-        "detail": "지역 내 연매출 10억 원 이하 가맹점에서 탐나는전으로 결제하면 결제액의 10%를 포인트로 적립받을 수 있습니다. 이번 달에는 알뜰하게 소비하여 약 1만 7,870원의 포인트를 적립해 보세요.",
+        "detail": "연매출 10억 원 이하 가맹점에서 탐나는전으로 결제하여 10% 포인트를 적립받고, 이번 달에 1만 7,870원만큼의 포인트를 모아 가맹점에서 현금처럼 유용하게 사용해 보세요.",
         "monthly_impact": 17870,
         "ref_id": "tamnajeon",
         "conditional": false
@@ -654,7 +655,7 @@
         "order": 4,
         "action_type": "cut_spending",
         "title": "심야 온라인 쇼핑 줄이기",
-        "detail": "늦은 밤 충동적으로 결제하기보다 장바구니에 먼저 담아두고 다음 날 아침에 다시 고민하는 습관을 들여 보세요. 이 습관만으로도 이번 달에 약 26만 원의 지출을 줄일 수 있습니다.",
+        "detail": "밤늦은 시간에는 구매하고 싶은 물건을 장바구니에만 담아두고 다음 날 낮에 다시 고민하여 결제하는 습관으로 이번 달에 26만 원을 아껴 보세요.",
         "monthly_impact": 260000,
         "ref_id": "late_night",
         "conditional": false
@@ -662,8 +663,8 @@
       {
         "order": 5,
         "action_type": "cut_spending",
-        "title": "카페 방문 횟수 줄이기",
-        "detail": "개인 텀블러를 챙겨 다니며 습관적인 카페 방문을 줄여 보세요. 불필요한 테이크아웃을 줄이는 것만으로도 이번 달에 약 1만 8,000원을 아낄 수 있습니다.",
+        "title": "카페 소액 결제 줄이기",
+        "detail": "외출할 때 개인 텀블러를 챙겨 다니며 습관적인 카페 방문 횟수를 줄이는 방법으로 이번 달에 1만 8,000원을 저축으로 돌려 보세요.",
         "monthly_impact": 18000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -674,7 +675,7 @@
     "months_to_goal": 12,
     "current_monthly_saving": 466917,
     "current_pace_months": 8,
-    "summary": "이번 달에는 불필요한 지출을 줄여 매달 30만 원을 모으는 저축 습관을 시작합니다. 계획대로 꾸준히 저축을 이어간다면 만기 시에 약 368만 2,490원이 모일 것으로 예상돼요. 목표를 달성하기까지는 총 12개월이 걸려요.",
+    "summary": "이번 달부터 매달 30만 원씩 저축을 실천하면 목표 기간 동안 총 368만 2,490원이 모일 것으로 예상돼요. 목표를 달성하기 위해 새는 돈을 줄이고 계획대로 저축을 이어간다면 총 12개월이 걸려요.",
     "ai_explained": true
   },
   "guardrail": {
@@ -695,42 +696,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.46,
+      "seconds": 1.29,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.46,
-      "seconds": 2.2,
+      "started_at": 1.29,
+      "seconds": 1.58,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.46,
-      "seconds": 4.58,
+      "started_at": 1.29,
+      "seconds": 4.93,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.46,
-      "seconds": 11.14,
+      "started_at": 1.29,
+      "seconds": 7.43,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 12.6,
-      "seconds": 3.27,
+      "started_at": 8.72,
+      "seconds": 4.1,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 15.88,
-      "seconds": 1.04,
+      "started_at": 12.82,
+      "seconds": 0.84,
       "fallback": false
     }
   ],
@@ -746,7 +747,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 16.92,
+  "total_seconds": 13.66,
   "degraded": [],
   "source": "live"
 }
