@@ -73,10 +73,11 @@ flowchart LR
 |---|---|
 | 입력 | `ProductInput` — `UserProfile`, `SavingsGoal`, `SpendingAnalysis` |
 | 출력 | `ProductComparison` — 기준 월 납입액, 후보 최대 5개(`ProductCandidate`: 기본·최고·예상 금리, 만기 세후 수령액, 우대조건별 충족 가능 여부), 추천 상품 코드 |
-| 도구 | `search_savings(months, monthly_amount, age)` → `list[SavingsOffer]`. 기존 `savings.services.list_savings_by_term` 재사용, 월 한도(`max_limit`) 초과·가입 나이 조건(`join_member` 문구) 불일치 제외, 기본·최고 금리 세후 이자 계산<br/>우대조건 구조화 테이블 (예정) → Gemini가 `spcl_cnd`·`etc_note`에서 미리 뽑아 둔 월 한도·가입 대상·우대 조건 목록<br/>`agents.calculator.savings_interest` / `after_tax` → 단리·월복리 이자, 일반과세 15.4%<br/>Gemini → 우대 조건을 사용자 거래로 충족할 수 있는지 판정 (예: 급여이체, 카드 실적) |
+| 도구 | `search_savings(months, monthly_amount, age)` → `list[SavingsOffer]`. 기존 `savings.services.list_savings_by_term` 재사용, 월 한도(`max_limit`) 초과·가입 나이 조건(`join_member` 문구) 불일치 제외, 기본·최고 금리 세후 이자 계산<br/>`get_saving_conditions(codes)` → BigQuery `saving_conditions` (적금 60개의 `spcl_cnd`·`etc_note`를 Gemini로 한 번 구조화: 월 최소·최대 납입액, 가입 기간, 우대 조건 목록[유형·우대 금리·금액/건수/나이 기준·중복 불가 그룹·대체 경로])<br/>`agents.calculator.savings_interest` / `after_tax` → 단리·월복리 이자, 일반과세 15.4%<br/>`agents.conditions` → 우대 조건 유형별 **규칙 판정** (LLM 아님): 급여 이체액·카드 사용액·자동이체 건수·나이를 기준과 비교, 가입 설정만으로 채우는 조건(마케팅 동의·비대면·납입 유지)은 충족, 신규 고객·이벤트 등은 확인 필요 |
 | 기준 월 납입액 | `min(목표에 필요한 월 금액, max(0, 저축 여력) + 새는 돈 TOP 3 절감액)`을 만 원 단위로 내림. 월 한도가 더 작은 상품은 후보에서 뺀다. |
 | 저축 기간 | 금감원 옵션(1·3·6·12·24·36개월) 중 목표 기간을 넘지 않는 가장 긴 기간 |
-| LLM 범위 | Gemini(temperature 0)는 우대 조건 원문을 조건별로 나눠 충족 가능 여부를 판정하고 추천 이유를 쓴다. 예상 금리 = 기본 + 충족 가능 우대 합(최고 금리로 상한), 세후 이자·만기 수령액은 계산기. 추천은 만기 수령액이 가장 큰 상품. Gemini 실패 시 기본 금리로 계산. |
+| 실제 받을 금리 | 기본 금리 + 충족 가능한 우대 합. 중복 불가 그룹은 가장 큰 것 하나, 대체 경로(신규/기존 고객)는 어느 쪽인지 모르므로 **작은 경로 합**(보수적), 합계 상한·최고 금리로 자른다. 세후 이자·만기 수령액은 계산기, 추천은 만기 수령액이 가장 큰 상품. |
+| LLM 범위 | 요청 시점에는 Gemini가 추천 이유 문장(자리표시자)만 쓴다. 우대 조건 해석은 배치(`manage.py extract_saving_conditions`)에서 한 번만. |
 | 구현 | `agents/products.py` `compare_products(profile, goal, spending)` |
 | 주의 | 현재 12개월 최고 금리 상위(7.0%)가 아동 전용 상품이다. 가입 대상 제한 상품은 후보에서 빼야 한다. |
 
@@ -150,7 +151,7 @@ flowchart LR
 | 항목 | 상태 |
 |---|---|
 | 혜택 RAG 코퍼스 | 없음. 온통청년 API 키 신청 완료. 공고문 수집 → Vertex AI RAG 코퍼스 구축 후 혜택 탐색 구현. |
-| 우대조건 구조화 테이블 | 없음. Gemini로 `spcl_cnd`·`etc_note`에서 월 한도·가입 대상·우대 조건을 미리 뽑아 BigQuery에 적재. |
+| 우대조건 구조화 | 완료 (60개, 조건 163개, 53초). 추출 검증: 모든 조건 충족 시 우대 합 = 공시 (최고−기본) 금리 차가 57/60 일치. 불일치 3개는 원문에 금리 없음(아동 상품)·이벤트·기간별 차등으로 실제 금리 계산에는 영향 없음. 기간별 차등 우대는 최댓값으로 뽑혀 '기타'로 분류되면 계산에서 빠진다. 공시월이 바뀌면 배치를 다시 돌린다. |
 | Gemini 모델 | `VERTEX_MODEL` 기본 `gemini-3.5-flash` (호출당 3~7초, thinking low). 연속 호출 시 429(쿼터)가 나와 SDK 지수 백오프 재시도를 건다. 데모 전 쿼터 확인 필요. |
 | 오케스트레이터·API | 1단계 구현: `GET /api/users/{user_id}/analysis` → `agents/services.py` `analyze_user` (BigQuery 4개 병렬 조회 → 지출 분석 → 상품 비교, 결과 10분 캐시). 혜택 탐색·플래너·가드레일을 붙이면 `POST /api/advisor`로 확장. 지금은 합성 데이터라 로그인 없이 공개. |
 | 지연 | Cloud Run(서울) ↔ BigQuery(US) 왕복이 요청당 수백 ms씩 쌓인다. 적금 목록은 공시월 단위로 캐시 가능. |

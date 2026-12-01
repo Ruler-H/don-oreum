@@ -80,7 +80,7 @@
   <text x="578" y="264" class="field">적금 후보 ≤5 · 예상 금리</text>
   <text x="578" y="290" class="field">만기 세후 수령액</text>
   <text x="578" y="326" class="tool">도구 · 적금 DB, 이자 계산기</text>
-  <text x="614" y="348" class="tool">Gemini 우대조건 판정</text>
+  <text x="614" y="348" class="tool">우대조건 규칙 판정</text>
 
   <text x="560" y="596" class="note">혜택 탐색은 RAG 검색이 가장 느려</text>
   <text x="560" y="618" class="note">요청 직후 지출 분석과 병렬로 시작</text>
@@ -141,7 +141,7 @@
   <text x="74" y="752" class="layer-name">BigQuery · don_oreum</text>
   <text x="74" y="780" class="layer-item">synthetic_users · synthetic_transactions  → 1 지출 분석</text>
   <text x="74" y="804" class="layer-item">saving_products · saving_options (금감원)  → 3 상품 비교</text>
-  <text x="74" y="828" class="todo">우대조건 구조화 테이블 (Gemini 추출, 예정)  → 3 상품 비교</text>
+  <text x="74" y="828" class="layer-item">saving_conditions (우대조건 60개 Gemini 구조화)  → 3 상품 비교</text>
 
   <rect x="634" y="722" width="300" height="128" rx="12" class="box"/>
   <text x="654" y="752" class="layer-name">Vertex AI</text>
