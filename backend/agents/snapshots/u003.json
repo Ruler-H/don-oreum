@@ -88,7 +88,7 @@
         "monthly_amount": 521600,
         "monthly_count": 6.0,
         "reducible_amount": 260000,
-        "reason": "밤늦은 시간에 온라인 쇼핑으로 52만 1,600원을 쓰고 6회 결제했습니다.",
+        "reason": "밤늦은 시간에 온라인 쇼핑으로 52만 1,600원을 쓰며 총 6회 동안 지출이 컸습니다.",
         "tip": "장바구니에 담고 하루 뒤에 결제하면 26만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0209",
@@ -118,7 +118,7 @@
         "monthly_amount": 62033,
         "monthly_count": 11.3,
         "reducible_amount": 18000,
-        "reason": "카페에서 소액으로 6만 2,033원을 쓰고 11회 결제했습니다.",
+        "reason": "카페에서 커피를 마시며 소액으로 6만 2,033원을 쓰고 총 11회 동안 지출이 잦았습니다.",
         "tip": "텀블러를 사용하고 방문 횟수를 줄이면 1만 8,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0204",
@@ -171,7 +171,7 @@
       "excluded_merchants": []
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈을 줄이면 매달 27만 8,000원을 아껴 저축 여력을 늘릴 수 있습니다. 작은 습관부터 바꿔봐요.",
+    "summary": "최근 3개월 동안 수입 180만 원 중에서 지출 133만 3,083원을 쓰고 저축 여력 46만 6,917원을 남겼습니다. 새는 돈을 줄여서 27만 8,000원을 아끼고 저축 여력을 늘려보세요. 제주 청년 바다님의 알뜰한 일상을 응원합니다.",
     "ai_explained": true
   },
   "benefits": {
@@ -588,7 +588,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "월급날인 12월 20일에 맞추어 30만 원씩 자동이체되도록 설정하고, 매월 빠짐없이 납입하여 우대금리 혜택을 챙기세요.",
+        "detail": "급여일인 12월 20일에 맞춰 매달 30만 원씩 자동이체되도록 설정하여 우대금리 혜택을 챙기고 만기까지 꾸준히 납입합니다.",
         "monthly_impact": 300000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false
@@ -596,8 +596,8 @@
       {
         "order": 2,
         "action_type": "use_local_currency",
-        "title": "탐나는전으로 연매출 10억 원 이하 가맹점 이용하기",
-        "detail": "제주 지역화폐를 사용하여 결제할 때마다 포인트를 적립받고, 이번 달에는 1만 7,870원만큼 아껴서 가맹점에서 현금처럼 사용해 보세요.",
+        "title": "제주 지역화폐 탐나는전 활용하기",
+        "detail": "연매출 10억 원 이하 가맹점에서 탐나는전으로 결제하여 이번 달에 1만 7,870원 포인트를 적립하고, 적립된 포인트는 가맹점에서 현금처럼 유용하게 사용합니다.",
         "monthly_impact": 17870,
         "ref_id": "tamnajeon",
         "conditional": false
@@ -606,7 +606,7 @@
         "order": 3,
         "action_type": "cut_spending",
         "title": "심야 쇼핑 줄이기",
-        "detail": "밤늦게 사고 싶은 물건이 생기면 바로 결제하지 말고 장바구니에 담아둔 뒤 다음 날 다시 고민하여 26만 원을 절약해 보세요.",
+        "detail": "밤늦게 구매하고 싶은 물건이 생기면 즉시 결제하지 않고 장바구니에 담아둔 뒤 하루 뒤에 다시 고민하여 월 26만 원을 아낍니다.",
         "monthly_impact": 260000,
         "ref_id": "late_night",
         "conditional": false
@@ -615,7 +615,7 @@
         "order": 4,
         "action_type": "cut_spending",
         "title": "잦은 소액 결제 줄이기",
-        "detail": "외출할 때 개인 텀블러를 챙겨 다니며 카페 방문 횟수를 줄이는 방법으로 소소하게 새는 돈 1만 8,000원을 아껴 보세요.",
+        "detail": "외출 시 개인 텀블러를 항상 지참하고 카페 방문 횟수를 줄이는 습관을 실천하여 매달 1만 8,000원을 추가로 저축합니다.",
         "monthly_impact": 18000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -624,7 +624,9 @@
     "projected_amount": 3682490,
     "achieves_goal": true,
     "months_to_goal": 12,
-    "summary": "바다님의 첫 적금 도전을 위해 매달 30만 원을 꾸준히 저축하면 만기 시점에 368만 2,490원이 모일 것으로 예상돼요. 목표 달성까지는 총 12개월이 걸려요. 이번 달부터 불필요한 지출을 줄이고 지역 혜택을 꼼꼼히 챙겨서 첫 적금 목표를 기분 좋게 시작해 보세요.",
+    "current_monthly_saving": 466917,
+    "current_pace_months": 8,
+    "summary": "이번 달부터 매달 30만 원을 꾸준히 저축하면 만기 시점에 368만 2,490원이 모일 것으로 예상돼요. 새는 돈을 줄여 확보한 여유 자금으로 첫 적금을 성공적으로 유지할 수 있으며, 목표 달성까지는 총 12개월이 걸려요.",
     "ai_explained": true
   },
   "guardrail": {
@@ -645,42 +647,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.22,
+      "seconds": 1.23,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.22,
-      "seconds": 1.69,
-      "fallback": false
-    },
-    {
-      "agent": "products",
-      "step": "상품 비교",
-      "started_at": 1.22,
-      "seconds": 6.2,
+      "started_at": 1.23,
+      "seconds": 1.95,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.22,
-      "seconds": 7.31,
+      "started_at": 1.23,
+      "seconds": 7.53,
+      "fallback": false
+    },
+    {
+      "agent": "products",
+      "step": "상품 비교",
+      "started_at": 1.24,
+      "seconds": 5.98,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 8.53,
-      "seconds": 3.72,
+      "started_at": 8.77,
+      "seconds": 3.07,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 12.26,
-      "seconds": 0.93,
+      "started_at": 11.84,
+      "seconds": 1.07,
       "fallback": false
     }
   ],
@@ -696,7 +698,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 13.19,
+  "total_seconds": 12.9,
   "degraded": [],
   "source": "live"
 }
