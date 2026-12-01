@@ -90,8 +90,8 @@
         "monthly_amount": 335000,
         "monthly_count": 14.0,
         "reducible_amount": 167000,
-        "reason": "밤늦게 배달 음식을 자주 시키면서 지출이 커졌습니다.",
-        "tip": "야식 주문 횟수를 줄이면 매달 16만 7,000원을 아낄 수 있습니다.",
+        "reason": "밤늦게 시키는 배달 음식이 늘어나면서 33만 5,000원 지출과 14회 횟수가 발생했습니다.",
+        "tip": "야식 주문을 절반으로 줄여보세요. 매달 16만 7,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u001-0192",
           "u001-0191",
@@ -123,8 +123,8 @@
         "monthly_amount": 167767,
         "monthly_count": 2.0,
         "reducible_amount": 83000,
-        "reason": "밤늦게 온라인 쇼핑으로 충동적인 구매가 발생했습니다.",
-        "tip": "장바구니에 담아두고 하루 뒤에 결제하면 8만 3,000원을 아낄 수 있습니다.",
+        "reason": "밤늦게 이어지는 온라인 쇼핑으로 16만 7,767원 금액과 2회 횟수의 지출이 생겼습니다.",
+        "tip": "장바구니에 담고 하루 동안 고민한 뒤 결제해 보세요. 매달 8만 3,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u001-0142",
           "u001-0138",
@@ -142,8 +142,8 @@
         "monthly_amount": 70767,
         "monthly_count": 10.7,
         "reducible_amount": 21000,
-        "reason": "편의점에서 잦은 소액 결제로 지출이 새고 있습니다.",
-        "tip": "방문 횟수를 줄이고 필요한 물품만 사면 2만 1,000원을 아낄 수 있습니다.",
+        "reason": "편의점에서의 잦은 소액 결제로 7만 767원 금액과 11회 횟수가 누적되었습니다.",
+        "tip": "방문 횟수를 줄이고 필요한 물품은 미리 구매해 보세요. 매달 2만 1,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u001-0190",
           "u001-0177",
@@ -272,7 +272,7 @@
       ]
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 230만 원 중에서 지출 197만 2,824원을 쓰고 32만 7,176원의 저축 여력이 남았습니다. 새는 돈 TOP 삼 형제를 줄이면 매달 27만 1,000원을 아껴 저축 여력을 크게 늘릴 수 있습니다. 힘내세요!",
+    "summary": "최근 3개월 동안 수입 230만 원 중에서 197만 2,824원을 쓰고 32만 7,176원의 저축 여력이 있습니다. 상위 세 가지 지출을 줄이면 매달 27만 1,000원을 아낄 수 있습니다. 조금만 힘내세요!",
     "ai_explained": true
   },
   "benefits": {
@@ -487,6 +487,7 @@
             "text": "매월저축 우대금리 : 만기 전월까지 매월 1회 이상 납입하는 경우",
             "rate_bonus": 1.0,
             "achievable": true,
+            "requires_switch": false,
             "note": "계획대로 매달 넣고 만기까지 유지하면 충족"
           },
           {
@@ -494,6 +495,7 @@
             "text": "목표금액 우대금리 : 만기일에 목표금액 이상으로 잔액을 유지하는 경우",
             "rate_bonus": 1.0,
             "achievable": true,
+            "requires_switch": false,
             "note": "계획대로 매달 넣고 만기까지 유지하면 충족"
           }
         ],
@@ -522,6 +524,7 @@
             "text": "급여이체 또는 통신비 자동이체, 체크카드 고객에게 우대금리 제공 (최고 연 0.6%)",
             "rate_bonus": 0.6,
             "achievable": true,
+            "requires_switch": true,
             "note": "월 급여 230만 원 이체 계좌를 이 은행으로 옮기면 충족"
           }
         ],
@@ -550,6 +553,7 @@
             "text": "마케팅동의 (신규시)",
             "rate_bonus": 0.1,
             "achievable": true,
+            "requires_switch": false,
             "note": "가입할 때 마케팅 동의만 하면 충족"
           },
           {
@@ -557,6 +561,7 @@
             "text": "자동이체 납입 (만기시)",
             "rate_bonus": 0.8,
             "achievable": true,
+            "requires_switch": false,
             "note": "적금 납입을 자동이체로 걸어 두면 충족"
           }
         ],
@@ -585,6 +590,7 @@
             "text": "가입기간 중 3개월 이상 급여이체",
             "rate_bonus": 0.3,
             "achievable": true,
+            "requires_switch": true,
             "note": "월 급여 230만 원 이체 계좌를 이 은행으로 옮기면 충족"
           },
           {
@@ -592,6 +598,7 @@
             "text": "주택청약종합저축 또는 펀드가입",
             "rate_bonus": 0.2,
             "achievable": null,
+            "requires_switch": false,
             "note": "다른 상품 보유 여부를 알 수 없어 확인 필요"
           },
           {
@@ -599,6 +606,7 @@
             "text": "NH채움카드 결제실적 1백만원 이상",
             "rate_bonus": 0.2,
             "achievable": true,
+            "requires_switch": true,
             "note": "지금 카드 사용(월 135만 8,823원)을 이 은행 카드로 옮기면 충족"
           },
           {
@@ -606,6 +614,7 @@
             "text": "인터넷(스마트)뱅킹 또는 올원뱅크로 가입",
             "rate_bonus": 0.1,
             "achievable": true,
+            "requires_switch": false,
             "note": "앱(비대면)으로 가입하면 충족"
           }
         ],
@@ -635,7 +644,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "제주 청년의 첫 목돈 마련을 위해 매월 꾸준히 납입하고 목표를 달성하면 우대금리를 모두 챙길 수 있는 상품을 추천해요. 계획대로 매달 59만 원씩 12개월 동안 저축하면 연 5%의 금리를 적용받아 만기에 724만 2,230원을 안전하게 손에 쥘 수 있습니다.",
+    "recommendation_reason": "매달 계획대로 꾸준히 납입하기만 해도 우대금리 조건을 모두 채울 수 있어, 사회초년생인 청년에게 가장 유리한 상품입니다. 매월 59만 원씩 12개월 동안 차곡차곡 모으면 연 5%의 금리를 적용받아 만기 시 724만 2,230원을 손에 쥘 수 있습니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 327176,
@@ -660,7 +669,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "다가오는 월급날인 12월 25일에 맞춰 매달 59만 원씩 납입하는 적금에 가입합니다. 만기 전월까지 매월 납입하고 목표금액 이상을 유지하면 우대금리를 적용받아 만기 시 724만 2,230원 수준의 금액이 모일 것으로 예상돼요.",
+        "detail": "다가오는 월급날인 12월 25일에 맞춰 매달 59만 원씩 납입하는 적금에 가입합니다. 매월 빠짐없이 납입하고 만기일까지 목표 금액을 유지하여 우대금리 혜택을 챙기며 만기 시 724만 2,230원이 모일 것으로 예상돼요.",
         "monthly_impact": 590000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false
@@ -668,8 +677,8 @@
       {
         "order": 2,
         "action_type": "use_local_currency",
-        "title": "제주 지역화폐로 결제하고 포인트 적립하기",
-        "detail": "연매출 10억 원 이하 가맹점에서 지역화폐로 결제하여 매달 1만 5,680원 상당의 포인트를 적립합니다. 적립된 포인트는 가맹점에서 현금처럼 사용할 수 있어 생활비를 절약하는 데 도움이 됩니다.",
+        "title": "제주 지역화폐 탐나는전 사용하기",
+        "detail": "연매출 10억 원 이하 가맹점에서 탐나는전으로 결제하여 10% 포인트 적립 혜택을 받습니다. 이번 달에 결제하면 포인트로 1만 5,680원을 적립하여 가맹점에서 현금처럼 유용하게 활용할 수 있습니다.",
         "monthly_impact": 15680,
         "ref_id": "tamnajeon",
         "conditional": false
@@ -677,8 +686,8 @@
       {
         "order": 3,
         "action_type": "cut_spending",
-        "title": "심야 배달 야식 주문 줄이기",
-        "detail": "밤늦게 배달 음식을 주문하는 횟수를 줄여 매달 16만 7,000원의 지출을 아낍니다. 이번 달부터 야식 생각이 날 때는 냉장고 속 남은 재료를 활용해 요리하는 습관을 들여 봅니다.",
+        "title": "심야 배달 주문 횟수 줄이기",
+        "detail": "밤늦게 습관적으로 주문하던 야식 배달 횟수를 절반으로 줄여 봅니다. 이번 달부터 배달을 줄이는 행동을 실천하면 매달 16만 7,000원의 지출을 아낄 수 있습니다.",
         "monthly_impact": 167000,
         "ref_id": "delivery",
         "conditional": false
@@ -686,8 +695,8 @@
       {
         "order": 4,
         "action_type": "cut_spending",
-        "title": "심야 온라인 쇼핑 결제 미루기",
-        "detail": "밤에 사고 싶은 물건이 생기면 바로 결제하지 않고 장바구니에 담아둔 뒤 다음 날 다시 고민하여 매달 8만 3,000원을 아낍니다. 하루 동안 냉정하게 생각하면 불필요한 충동구매를 크게 줄일 수 있습니다.",
+        "title": "심야 온라인 쇼핑 자제하기",
+        "detail": "늦은 밤에 하는 온라인 쇼핑은 장바구니에 먼저 담아두고 하루 동안 고민한 뒤에 결제 여부를 결정합니다. 이 방식을 통해 충동구매를 막고 매달 8만 3,000원을 절약할 수 있습니다.",
         "monthly_impact": 83000,
         "ref_id": "late_night",
         "conditional": false
@@ -695,8 +704,8 @@
       {
         "order": 5,
         "action_type": "cut_spending",
-        "title": "잦은 편의점 소액 결제 횟수 줄이기",
-        "detail": "편의점에 들르는 횟수를 줄이고 꼭 필요한 물품만 미리 계획하여 구매함으로써 매달 2만 1,000원을 아낍니다. 매일 습관적으로 마시는 음료나 간식 구매만 줄여도 지출이 크게 절약됩니다.",
+        "title": "편의점 소액 결제 방문 줄이기",
+        "detail": "자주 들르던 편의점 방문 횟수를 줄이고 필요한 물품은 미리 대량으로 묶음 구매해 둡니다. 불필요한 간식 소비를 줄여 매달 2만 1,000원을 추가로 아껴 봅니다.",
         "monthly_impact": 21000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -707,7 +716,7 @@
     "months_to_goal": 17,
     "current_monthly_saving": 327176,
     "current_pace_months": 31,
-    "summary": "이번 달부터 매달 59만 원씩 저축을 실행하면 목표 기간이 끝났을 때 724만 2,230원 수준의 금액이 모일 것으로 예상돼요. 다만 목표로 하신 금액에 도달하기에는 275만 7,770원이 부족하여, 최종 목표를 달성하기까지는 총 17개월이 걸려요. 새는 돈을 줄여 아끼는 월 금액 합계인 27만 1,000원을 저축으로 추가 전환하면 목표 달성 기간을 더욱 단축할 수 있습니다.",
+    "summary": "이번 달부터 매달 59만 원씩 꾸준히 저축하면 목표 기간이 끝났을 때 724만 2,230원이 모일 것으로 예상돼요. 목표하신 1,000만 원을 달성하기에는 275만 7,770원이 부족하지만, 포기하지 않고 저축을 이어가면 총 17개월이 걸려요. 새는 돈을 줄여 아끼는 월 금액 합계인 27만 1,000원을 저축으로 돌려 목표 달성 기간을 앞당겨 보세요.",
     "ai_explained": true
   },
   "guardrail": {
@@ -727,43 +736,43 @@
     {
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
-      "started_at": 0.0,
+      "started_at": 0.01,
       "seconds": 2.2,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 2.2,
-      "seconds": 2.44,
+      "started_at": 2.21,
+      "seconds": 2.61,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
       "started_at": 2.21,
-      "seconds": 6.3,
+      "seconds": 5.92,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
       "started_at": 2.21,
-      "seconds": 6.81,
+      "seconds": 6.94,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 9.01,
-      "seconds": 3.93,
+      "started_at": 9.16,
+      "seconds": 2.94,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 12.94,
-      "seconds": 0.88,
+      "started_at": 12.1,
+      "seconds": 0.92,
       "fallback": false
     }
   ],
@@ -779,7 +788,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 13.83,
+  "total_seconds": 13.02,
   "degraded": [],
   "source": "live"
 }
