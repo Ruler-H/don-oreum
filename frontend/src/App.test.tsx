@@ -5,6 +5,7 @@ import { App } from './App';
 import { ApiError } from './api/client';
 import * as planApi from './api/plan';
 import type { ProgressEvent, ToolEvent, UserPlan } from './api/types';
+import { REQUIRED_LINES } from './lib/disclaimers';
 import { forgetSnapshots } from './lib/snapshots';
 import fixture from './test/fixtures/plan-u002.json';
 
@@ -224,5 +225,18 @@ describe('App', () => {
     const list = screen.getByRole('list', { name: '상품 비교가 부른 MCP 도구' });
     expect(within(list).getByText('search_savings')).toHaveAttribute('data-status', 'done');
     expect(within(list).getByText('get_saving_conditions')).toHaveAttribute('data-status', 'start');
+  });
+
+  it('정보 제공용·합성 데이터 안내는 첫 화면부터, 예전 스냅샷을 보여 줄 때도 항상 보인다', async () => {
+    const old = { ...PLAN, guardrail: { ...PLAN.guardrail, disclaimers: ['예전 문구'] } };
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(old);
+    render(<App />);
+
+    expect(screen.getByText(/합성 데이터 기반 데모 · 정보 제공용/)).toBeInTheDocument();
+    for (const line of REQUIRED_LINES) expect(screen.getByText(line)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    await screen.findByText('예전 문구');
+    for (const line of REQUIRED_LINES) expect(screen.getByText(line)).toBeInTheDocument();
   });
 });

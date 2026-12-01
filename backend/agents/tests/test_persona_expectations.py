@@ -287,7 +287,14 @@ def test_G1_가드레일을_통과하고_error_이슈가_없다(results, uid):
 def test_G2_고지_문구가_붙는다(results, uid):
     disclaimers = " ".join(results[uid].guardrail.disclaimers)
 
-    for must in ("공시 기준", "우대 금리", "운영 기관", "권유하지 않아요"):
+    for must in (
+        "정보 제공용이며 금융 자문이 아닙니다",
+        "합성 데이터 기반 데모",
+        "공시 기준",
+        "우대 금리",
+        "운영 기관",
+        "권유하지 않아요",
+    ):
         assert must in disclaimers
 
 

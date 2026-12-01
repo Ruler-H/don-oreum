@@ -427,3 +427,15 @@
   color: var(--color-heuk-600);
   text-decoration: line-through;
 }
+
+/* 데모·정보 제공용 안내 (머리말, 하단 고지 앞 두 줄) */
+.header__note {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.disclaimer__required {
+  font-weight: var(--weight-semibold);
+  color: var(--color-basalt-700);
+}
