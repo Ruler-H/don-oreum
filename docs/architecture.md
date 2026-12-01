@@ -40,6 +40,7 @@ flowchart LR
 | 원칙 | 내용 |
 |---|---|
 | 숫자는 코드가 계산 | 합계·이자·목표 시뮬레이션은 SQL과 Python 계산기가 한다. Gemini는 분류·조건 해석·문장 작성만 맡는다. |
+| 문장 속 숫자도 코드가 채움 | Gemini는 숫자 대신 `{saving}` 같은 자리표시자로 문장을 쓰고, 코드가 계산값을 넣는다(`agents/narration.py`). 숫자를 직접 쓰거나 필수 자리표시자를 빼면 거부 → 1회 재요청 → 그래도 틀리면 코드 템플릿 문장. 자리표시자 뒤 조사(을/를 등)도 코드가 맞춘다. |
 | 계약으로 연결 | 에이전트 사이 데이터는 `agents.schemas`의 모델만 쓴다. 계약 밖 필드는 거부(`extra="forbid"`), 객체는 불변(`frozen`). |
 | 계약이 1차 검증 | 저축 여력 = 수입 − 지출, 기본 ≤ 예상 ≤ 최고 금리, 만기액 = 원금 + 세후 이자 같은 관계는 스키마 검증기가 막는다. 가드레일은 그 위의 의미 검증을 한다. |
 | 근거 추적 | 새는 돈은 거래 ID, 혜택은 출처 문서·기준일, 계획의 각 행동은 `ref_id`로 앞 단계 결과를 가리킨다. 가드레일이 이것으로 대조한다. |
@@ -54,7 +55,8 @@ flowchart LR
 | 입력 | `SpendingInput` — `UserProfile`, 분석 기간(기본 최근 3개월) |
 | 출력 | `SpendingAnalysis` — 월 수입, 월 지출, 저축 여력, 카테고리별 지출, 새는 돈 목록(`Leak`) |
 | 도구 | `get_user_profile(user_id)` → BigQuery `synthetic_users`<br/>`get_monthly_spending(user_id, months=3)` → 월평균 수입·지출, 카테고리별 월평균 (SQL, `SpendingSummary`)<br/>`find_leaks(user_id, months=3)` → 규칙으로 후보 추출 (`list[Leak]`): 같은 분류 구독 중복, 심야(21~03시) 배달·쇼핑 월 2회 이상, 1만 원 이하 결제 월 8회 이상(카페·식비·생활만)<br/>Gemini → 후보 중 새는 돈 판정, 줄일 수 있는 금액 추정, 이유 문장 |
-| LLM 범위 | 금액은 SQL 값을 그대로 쓴다. Gemini는 후보 선택·`reducible_amount` 추정·`reason`만 채운다. |
+| LLM 범위 | 금액·횟수·줄일 수 있는 금액은 SQL·규칙 값을 그대로 쓴다. Gemini는 새는 돈 TOP 3의 설명(`reason`)·줄이는 방법(`tip`)·요약(`summary`) 문장만 쓴다. |
+| 구현 | `agents/spending.py` `analyze_spending(profile, months=3)` |
 
 ### 2. 혜택 탐색 (지출 분석과 병렬)
 
@@ -72,7 +74,10 @@ flowchart LR
 | 입력 | `ProductInput` — `UserProfile`, `SavingsGoal`, `SpendingAnalysis` |
 | 출력 | `ProductComparison` — 기준 월 납입액, 후보 최대 5개(`ProductCandidate`: 기본·최고·예상 금리, 만기 세후 수령액, 우대조건별 충족 가능 여부), 추천 상품 코드 |
 | 도구 | `search_savings(months, monthly_amount, age)` → `list[SavingsOffer]`. 기존 `savings.services.list_savings_by_term` 재사용, 월 한도(`max_limit`) 초과·가입 나이 조건(`join_member` 문구) 불일치 제외, 기본·최고 금리 세후 이자 계산<br/>우대조건 구조화 테이블 (예정) → Gemini가 `spcl_cnd`·`etc_note`에서 미리 뽑아 둔 월 한도·가입 대상·우대 조건 목록<br/>`agents.calculator.savings_interest` / `after_tax` → 단리·월복리 이자, 일반과세 15.4%<br/>Gemini → 우대 조건을 사용자 거래로 충족할 수 있는지 판정 (예: 급여이체, 카드 실적) |
-| 기준 월 납입액 | `max(0, 저축 여력) + Σ 줄일 수 있는 금액`을 만 원 단위로 내림. 상품 월 한도를 넘으면 한도로 자른다. |
+| 기준 월 납입액 | `min(목표에 필요한 월 금액, max(0, 저축 여력) + 새는 돈 TOP 3 절감액)`을 만 원 단위로 내림. 월 한도가 더 작은 상품은 후보에서 뺀다. |
+| 저축 기간 | 금감원 옵션(1·3·6·12·24·36개월) 중 목표 기간을 넘지 않는 가장 긴 기간 |
+| LLM 범위 | Gemini(temperature 0)는 우대 조건 원문을 조건별로 나눠 충족 가능 여부를 판정하고 추천 이유를 쓴다. 예상 금리 = 기본 + 충족 가능 우대 합(최고 금리로 상한), 세후 이자·만기 수령액은 계산기. 추천은 만기 수령액이 가장 큰 상품. Gemini 실패 시 기본 금리로 계산. |
+| 구현 | `agents/products.py` `compare_products(profile, goal, spending)` |
 | 주의 | 현재 12개월 최고 금리 상위(7.0%)가 아동 전용 상품이다. 가입 대상 제한 상품은 후보에서 빼야 한다. |
 
 ### 4. 플래너
@@ -146,7 +151,7 @@ flowchart LR
 |---|---|
 | 혜택 RAG 코퍼스 | 없음. 온통청년 API 키 신청 완료. 공고문 수집 → Vertex AI RAG 코퍼스 구축 후 혜택 탐색 구현. |
 | 우대조건 구조화 테이블 | 없음. Gemini로 `spcl_cnd`·`etc_note`에서 월 한도·가입 대상·우대 조건을 미리 뽑아 BigQuery에 적재. |
-| Gemini 모델 | Vertex AI Gemini. 모델 ID는 설정값으로 두고 비용(크레딧 30만 원)·지연을 보고 정한다. |
+| Gemini 모델 | `VERTEX_MODEL` 기본 `gemini-3.5-flash` (호출당 3~7초, thinking low). 연속 호출 시 429(쿼터)가 나와 SDK 지수 백오프 재시도를 건다. 데모 전 쿼터 확인 필요. |
 | 오케스트레이터·API | `agents/services.py`(파이프라인)와 `POST /api/advisor` 미구현. 병렬 단계는 스레드 풀(BigQuery·Vertex 호출이 동기 블로킹). |
 | 지연 | Cloud Run(서울) ↔ BigQuery(US) 왕복이 요청당 수백 ms씩 쌓인다. 적금 목록은 공시월 단위로 캐시 가능. |
 | 개인 데이터 | 지금은 합성 데이터. 실서비스는 마이데이터 연동 후 같은 `UserProfile`·거래 형식으로 맞춘다. |
