@@ -41,7 +41,11 @@ export function App() {
         {persona && (
           <>
             <OreumSteps
-              plan={state.status === 'success' ? state.plan : null}
+              plan={
+                state.status === 'success' && state.plan.guardrail.verdict !== 'block'
+                  ? state.plan
+                  : null
+              }
               loading={state.status === 'loading'}
             />
 
@@ -61,7 +65,19 @@ export function App() {
               </div>
             )}
 
-            {state.status === 'success' && (
+            {state.status === 'success' && state.plan.guardrail.verdict === 'block' && (
+              <div className="status status--error" role="alert">
+                <p>
+                  자동 점검에서 다시 확인이 필요한 내용이 나와 이번 계획은 보여 드리지 않아요. 잠시
+                  뒤 다시 시도하거나, 금융 상담 창구에서 상담을 받아 보세요.
+                </p>
+                <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
+                  다시 시도
+                </button>
+              </div>
+            )}
+
+            {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
               <>
                 <SpendingSection spending={state.plan.spending} />
                 <BenefitsSection benefits={state.plan.benefits} />
@@ -73,7 +89,9 @@ export function App() {
         )}
       </main>
 
-      <Disclaimer />
+      <Disclaimer
+        lines={state.status === 'success' ? state.plan.guardrail.disclaimers : undefined}
+      />
     </div>
   );
 }

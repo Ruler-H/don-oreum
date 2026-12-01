@@ -79,4 +79,39 @@ describe('App', () => {
     await screen.findByRole('heading', { name: '1. 지출 점검' });
     expect(fetchPlan).toHaveBeenCalledWith('u003', expect.any(AbortSignal));
   });
+
+  it('가드레일이 block 하면 계획 대신 안전 안내를 보여 준다', async () => {
+    const blocked = {
+      ...PLAN,
+      guardrail: {
+        verdict: 'block' as const,
+        issues: [
+          {
+            rule_id: 'TEXT_ADVICE_LLM',
+            severity: 'error' as const,
+            path: 'plan.summary',
+            message: 'x',
+          },
+        ],
+        disclaimers: PLAN.guardrail.disclaimers,
+      },
+    };
+    vi.spyOn(planApi, 'fetchPlan').mockResolvedValue(blocked);
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('이번 계획은 보여 드리지 않아요');
+    expect(screen.queryByRole('heading', { name: '4. 이번 달 계획' })).not.toBeInTheDocument();
+  });
+
+  it('고지 문구는 가드레일 결과를 쓴다', async () => {
+    vi.spyOn(planApi, 'fetchPlan').mockResolvedValue(PLAN);
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    await screen.findByRole('heading', { name: '1. 지출 점검' });
+
+    for (const line of PLAN.guardrail.disclaimers ?? []) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
+  });
 });

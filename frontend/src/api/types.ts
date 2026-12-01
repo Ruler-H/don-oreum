@@ -17,3 +17,4 @@ export type PreferentialCondition = Schemas['PreferentialCondition'];
 export type SavingsPlan = Schemas['SavingsPlan'];
 export type PlanAction = Schemas['PlanAction'];
 export type StepTiming = Schemas['StepTiming'];
+export type GuardrailResult = Schemas['GuardrailResult'];

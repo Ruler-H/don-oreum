@@ -570,6 +570,33 @@ export interface components {
      * @enum {string}
      */
     Eligibility: 'eligible' | 'needs_check' | 'ineligible';
+    /** GuardrailIssue */
+    GuardrailIssue: {
+      /**
+       * Rule Id
+       * @description 위반한 규칙 ID (예: NUM_CAPACITY)
+       */
+      rule_id: string;
+      severity: components['schemas']['Severity'];
+      /**
+       * Path
+       * @description 문제 위치 (예: plan.actions[2].monthly_impact)
+       */
+      path: string;
+      /** Message */
+      message: string;
+    };
+    /** GuardrailResult */
+    GuardrailResult: {
+      verdict: components['schemas']['Verdict'];
+      /** Issues */
+      issues?: components['schemas']['GuardrailIssue'][];
+      /**
+       * Disclaimers
+       * @description 응답 끝에 붙일 고지 문구
+       */
+      disclaimers?: string[];
+    };
     /** PlanAction */
     PlanAction: {
       /**
@@ -629,6 +656,11 @@ export interface components {
        */
       ai_explained: boolean;
     };
+    /**
+     * Severity
+     * @enum {string}
+     */
+    Severity: 'error' | 'warning';
     /** StepTiming */
     StepTiming: {
       /** Step */
@@ -655,6 +687,13 @@ export interface components {
       benefits: components['schemas']['BenefitSearchResult'];
       products: components['schemas']['ProductComparison'];
       plan: components['schemas']['SavingsPlan'];
+      /** @description 가드레일 판정 (block 이면 계획 대신 안전 안내) */
+      guardrail: components['schemas']['GuardrailResult'];
+      /**
+       * Revisions
+       * @description 가드레일 지적으로 다시 만든 횟수
+       */
+      revisions: number;
       /**
        * Steps
        * @description 단계별 실행 시각 (병렬 구간이 겹쳐 보인다)
@@ -668,6 +707,11 @@ export interface components {
       /** Total Seconds */
       total_seconds: number;
     };
+    /**
+     * Verdict
+     * @enum {string}
+     */
+    Verdict: 'pass' | 'revise' | 'block';
   };
   responses: never;
   parameters: never;
