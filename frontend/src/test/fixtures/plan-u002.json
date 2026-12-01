@@ -81,8 +81,8 @@
         "monthly_amount": 115333,
         "monthly_count": 21.0,
         "reducible_amount": 34000,
-        "reason": "교대 근무 피로로 인해 카페에서 21회 동안 11만 5,333원을 지출하셨습니다.",
-        "tip": "텀블러를 챙겨 할인 혜택을 받거나 저렴한 테이크아웃 전문점을 이용하시면 매달 3만 4,000원을 아낄 수 있습니다.",
+        "reason": "교대 근무 피로로 인해 카페에서 21회번에 걸쳐 11만 5,333원이라는 적지 않은 돈이 새고 있습니다.",
+        "tip": "개인 텀블러를 챙겨 할인을 받거나 저렴한 사내 카페를 이용하면 매달 3만 4,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0193",
           "u002-0189",
@@ -113,8 +113,8 @@
         "monthly_amount": 60967,
         "monthly_count": 2.7,
         "reducible_amount": 30000,
-        "reason": "밤늦게 퇴근한 뒤 출출함을 참지 못하고 배달 음식으로 3회 동안 6만 967원을 쓰셨습니다.",
-        "tip": "냉동실에 간편식을 미리 구비해 두시면 야식 배달을 줄여 매달 3만 원을 절약할 수 있습니다.",
+        "reason": "밤늦게 퇴근한 뒤 출출함을 참지 못하고 배달 음식을 3회번 시키면서 6만 967원을 지출하셨습니다.",
+        "tip": "간단한 야식거리를 미리 장만해 두면 배달 횟수를 줄여 매달 3만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0192",
           "u002-0183",
@@ -133,8 +133,8 @@
         "monthly_amount": 79500,
         "monthly_count": 12.7,
         "reducible_amount": 23000,
-        "reason": "편의점에서 자잘하게 지출한 횟수가 13회에 달해 총 7만 9,500원이 새어나갔습니다.",
-        "tip": "필요한 물건은 대형마트나 인터넷으로 묶음 구매하시면 매달 2만 3,000원을 더 모을 수 있습니다.",
+        "reason": "편의점에서 무심코 결제한 소액이 13회번 모여 한 달에 7만 9,500원에 달하는 지출이 되었습니다.",
+        "tip": "편의점 방문 횟수를 줄이고 묶음 상품을 미리 구매해 두면 매달 2만 3,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0180",
           "u002-0177",
@@ -159,7 +159,7 @@
         ]
       }
     ],
-    "summary": "최근 3개월 동안 매달 215만 원을 벌어 161만 7,200원을 쓰고 53만 2,800원의 저축 여력이 남았습니다. 세 가지 지출만 조금씩 줄여도 매달 8만 7,000원을 더 아낄 수 있으니 힘내서 시작해 봅시다.",
+    "summary": "최근 3개월 동안 매달 215만 원을 벌어 161만 7,200원을 쓰고 53만 2,800원의 저축 여력이 남았습니다. 세 가지 지출만 조금씩 줄여도 매달 8만 7,000원을 더 모을 수 있으니 은별 님의 건강한 저축 생활을 응원합니다.",
     "ai_explained": true
   },
   "benefits": {
@@ -174,7 +174,7 @@
         "estimated_monthly_value": 300000,
         "related_categories": ["교육", "주거"],
         "conditions": [
-          "만 15세~39세 일하는 청년",
+          "만 15세~39세",
           "근로(사업)소득 월 10만원 이상",
           "기준 중위소득 50% 이하 가구"
         ],
@@ -191,12 +191,13 @@
         "estimated_monthly_value": 200000,
         "related_categories": ["주거"],
         "conditions": [
-          "만 19~34세 무주택 청년 세대주",
+          "만 19세~34세 무주택 청년 세대주",
           "부모와 별도 거주",
           "기준 중위소득 60% 이하"
         ],
         "unmet_conditions": [
           "무주택 세대주 여부 확인 필요",
+          "부모와 별도 거주 여부 확인 필요",
           "기준 중위소득 60% 이하 여부 확인 필요"
         ],
         "apply_url": "https://www.jeju.go.kr/city/welfare/monthlyrent.htm",
@@ -232,8 +233,12 @@
         "eligibility": "needs_check",
         "estimated_monthly_value": 0,
         "related_categories": ["주거"],
-        "conditions": ["임차 전용면적 60㎡ 이하 주택", "보증금 6.5천만원, 월세금 70만원 이하"],
-        "unmet_conditions": ["임차 주택 전용면적 및 보증금 조건 확인 필요"],
+        "conditions": [
+          "임차 전용면적 60㎡ 이하 주택",
+          "보증금 6.5천만원, 월세금 70만원 이하",
+          "무주택 청년"
+        ],
+        "unmet_conditions": ["무주택 여부 확인 필요", "임차 주택 면적 및 보증금 조건 확인 필요"],
         "apply_url": "http://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020701.jsp",
         "source": "온통청년 정책 20240109005400100005 (전국)"
       },
@@ -246,14 +251,14 @@
         "estimated_monthly_value": 0,
         "related_categories": ["주거"],
         "conditions": [
-          "만 15세~39세 근로자",
-          "제주 소재 중소기업 재직",
+          "만 15세~39세",
+          "제주 소재 중소기업 재직 근로자",
           "월급여 382만원 미만",
           "기업이 숙소를 임차해 제공하거나 급여에 주거지원비를 포함하여 지급"
         ],
         "unmet_conditions": [
-          "재직 중인 호텔이 고용보험 피보험자수 1인 이상 도내 중소기업인지 확인 필요",
-          "기업이 숙소를 제공하거나 주거지원비를 지급하는지 여부 확인 필요"
+          "재직 중인 호텔이 고용보험 가입 피보험자수 1인 이상 도내 중소기업인지 확인 필요",
+          "기업이 숙소를 제공하거나 주거지원비를 지급하는지 확인 필요"
         ],
         "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
         "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)"
@@ -266,11 +271,7 @@
         "eligibility": "needs_check",
         "estimated_monthly_value": 0,
         "related_categories": ["주거"],
-        "conditions": [
-          "만 19~34세 무주택 청년",
-          "본인 및 배우자 합산 연소득 7,000만원 이하",
-          "임차보증금 및 월세 한도 충족"
-        ],
+        "conditions": ["만 19~34세 무주택 청년", "본인 및 배우자 합산 연소득 7,000만원 이하"],
         "unmet_conditions": ["무주택 여부 확인 필요"],
         "apply_url": null,
         "source": "온통청년 정책 20260923005400113576 (전국)"
@@ -286,11 +287,11 @@
         "conditions": [
           "만 15~39세 정규직 노동자",
           "제주도 내 중소기업 재직",
-          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 평균 임금 미만"
+          "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 근로자 1인당 평균 임금 미만"
         ],
         "unmet_conditions": [
           "재직 중인 호텔이 중소기업에 해당하는지 확인 필요",
-          "직전 3개월 평균 임금총액 기준 충족 여부 확인 필요"
+          "직전 3개월 평균 임금총액이 기준 미만인지 확인 필요"
         ],
         "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
         "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)"
@@ -306,7 +307,7 @@
         "conditions": [
           "개인소득 총급여액 7,500만원 이하",
           "가구소득 기준 중위소득 250% 이하",
-          "금융소득종합과세 대상자 미해당"
+          "금융소득종합과세 대상자 제외"
         ],
         "unmet_conditions": [
           "가구소득 기준 중위소득 250% 이하 여부 확인 필요",
@@ -350,8 +351,8 @@
         "expected_rate": 2.8,
         "monthly_deposit": 610000,
         "max_monthly_limit": 1000000,
-        "expected_after_tax_interest": 361242,
-        "expected_maturity_amount": 15001242,
+        "expected_after_tax_interest": 361250,
+        "expected_maturity_amount": 15001250,
         "preferential_conditions": [
           {
             "condition_type": "other",
@@ -389,8 +390,8 @@
         "expected_rate": 3.6,
         "monthly_deposit": 610000,
         "max_monthly_limit": 3000000,
-        "expected_after_tax_interest": 464454,
-        "expected_maturity_amount": 15104454,
+        "expected_after_tax_interest": 464460,
+        "expected_maturity_amount": 15104460,
         "preferential_conditions": [
           {
             "condition_type": "salary_transfer",
@@ -442,8 +443,8 @@
         "expected_rate": 3.15,
         "monthly_deposit": 610000,
         "max_monthly_limit": 999999999,
-        "expected_after_tax_interest": 406398,
-        "expected_maturity_amount": 15046398,
+        "expected_after_tax_interest": 406405,
+        "expected_maturity_amount": 15046405,
         "preferential_conditions": [
           {
             "condition_type": "other",
@@ -495,8 +496,8 @@
         "expected_rate": 4.1,
         "monthly_deposit": 610000,
         "max_monthly_limit": 3000000,
-        "expected_after_tax_interest": 528962,
-        "expected_maturity_amount": 15168962,
+        "expected_after_tax_interest": 528970,
+        "expected_maturity_amount": 15168970,
         "preferential_conditions": [
           {
             "condition_type": "salary_transfer",
@@ -520,8 +521,8 @@
         "expected_rate": 3.1,
         "monthly_deposit": 610000,
         "max_monthly_limit": 3000000,
-        "expected_after_tax_interest": 407981,
-        "expected_maturity_amount": 15047981,
+        "expected_after_tax_interest": 407987,
+        "expected_maturity_amount": 15047987,
         "preferential_conditions": [
           {
             "condition_type": "other",
@@ -548,7 +549,7 @@
       }
     ],
     "recommended_product_code": "01012000210000000000",
-    "recommendation_reason": "매월 61만 원씩 24개월 동안 꾸준히 모아 연 4.1%의 금리로 1,516만 8,962원의 목돈을 마련하기에 좋습니다. 급여 계좌를 변경하여 급여이체 우대 조건을 쉽게 채울 수 있고, 놓치는 우대 조건이 없어 알차게 혜택을 누릴 수 있습니다.",
+    "recommendation_reason": "매달 61만 원씩 24개월 동안 꾸준히 저축하여 1,516만 8,970원의 든든한 목돈을 만들고 싶은 제주 청년분에게 이 상품을 추천합니다. 복잡한 조건 없이 급여이체 우대 조건만 채우면 연 4.1%의 금리를 온전히 받을 수 있어 첫 목돈 마련에 매우 유리합니다.",
     "ai_explained": true
   },
   "plan": {
@@ -564,7 +565,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "주식회사 케이뱅크 주거래우대 자유적금 가입하기",
-        "detail": "다가오는 급여일인 12월 10일에 맞춰 주식회사 케이뱅크의 주거래우대 자유적금에 가입하고 매달 61만 원씩 자동으로 이체되도록 설정합니다. 급여이체와 체크카드 사용 조건을 충족하여 연 4.1%의 우대금리를 챙기고 24개월 동안 꾸준히 모아 1,516만 8,962원의 목돈을 만듭니다.",
+        "detail": "다가오는 급여일인 12월 10일에 맞춰 주식회사 케이뱅크의 주거래우대 자유적금에 가입하고 매달 61만 원씩 자동이체되도록 설정하여 우대금리 혜택을 챙깁니다.",
         "monthly_impact": 610000,
         "ref_id": "01012000210000000000"
       },
@@ -572,90 +573,104 @@
         "order": 2,
         "action_type": "apply_benefit",
         "title": "청년내일저축계좌사업 자격 확인 및 신청",
-        "detail": "주민센터나 복지로 누리집을 통해 본인이 청년내일저축계좌사업 지원 대상에 해당하는지 자격을 확인하고, 요건이 맞다면 신청하여 매월 30만 원의 정부지원금을 추가로 적립합니다.",
+        "detail": "행정복지센터나 복지로 홈페이지를 통해 본인이 청년내일저축계좌사업 지원 대상에 해당하는지 자격을 확인하고 신청하여 매달 30만 원의 지원금을 확보합니다.",
         "monthly_impact": 300000,
         "ref_id": "20260421005400212780"
       },
       {
         "order": 3,
         "action_type": "apply_benefit",
-        "title": "청년월세 지원 자격 확인 및 신청하기",
-        "detail": "지자체 누리집에서 청년월세 지원 자격을 확인하고 신청하여 매달 주거비 20만 원을 지원받아 생활비 부담을 덜어냅니다.",
+        "title": "청년월세 지원 지원 자격 확인 및 신청",
+        "detail": "지자체 포털을 통해 청년월세 지원 자격을 확인하고 신청 절차를 밟아 매달 주거비 20만 원을 지원받을 수 있도록 준비합니다.",
         "monthly_impact": 200000,
         "ref_id": "20260421005400212801"
       },
       {
         "order": 4,
         "action_type": "cut_spending",
-        "title": "텀블러 사용으로 소액 결제 줄이기",
-        "detail": "출근길이나 교대 근무 중에 마시는 음료는 개인 텀블러를 챙겨 할인을 받거나 저렴한 매장을 이용해 매달 3만 4,000원을 아낍니다.",
+        "title": "텀블러 사용으로 소액 지출 줄이기",
+        "detail": "출근할 때 개인 텀블러를 챙겨 음료 할인을 받거나 사내 카페를 이용하는 방법으로 매달 3만 4,000원을 아낍니다.",
         "monthly_impact": 34000,
         "ref_id": "small_frequent"
       },
       {
         "order": 5,
         "action_type": "cut_spending",
-        "title": "야식 배달 대신 간편식 활용하기",
-        "detail": "늦은 밤이나 새벽 근무를 마치고 배달 음식을 시키는 대신, 냉동실에 미리 간편식을 채워두어 매달 3만 원의 야식 비용을 절약합니다.",
+        "title": "야식 배달 줄이고 미리 장보기",
+        "detail": "교대 근무 후 출출할 때를 대비해 간단한 야식거리를 마트에서 미리 구매해 두는 방식으로 배달을 줄여 매달 3만 원을 절약합니다.",
         "monthly_impact": 30000,
         "ref_id": "delivery"
       },
       {
         "order": 6,
         "action_type": "cut_spending",
-        "title": "필요한 물건 묶음 구매하기",
-        "detail": "편의점에서 수시로 소액 결제하는 습관을 바꾸기 위해 필요한 생필품은 대형마트나 온라인으로 미리 묶음 구매하여 매달 2만 3,000원을 더 저축합니다.",
+        "title": "편의점 방문 줄이기",
+        "detail": "필요한 물품은 편의점 대신 대형마트에서 묶음 상품으로 미리 구매하여 편의점 방문 횟수를 줄이고 매달 2만 3,000원을 저축합니다.",
         "monthly_impact": 23000,
         "ref_id": "small_frequent"
       }
     ],
-    "projected_amount": 15168962,
+    "projected_amount": 15168970,
     "achieves_goal": false,
-    "months_to_goal": 47,
-    "summary": "은별 님의 목표인 2년 뒤 전세 보증금 마련을 위해 매달 61만 원씩 저축하면 만기 시 1,516만 8,962원을 모으게 됩니다. 다만 목표 금액인 3,000만 원에 도달하기에는 1,483만 1,038원이 부족하여, 현재 저축 속도로는 목표 달성까지 총 47개월이 걸립니다. 부족한 부분을 채울 수 있도록 안내해 드린 혜택들의 자격을 꼭 확인하시고 지출을 줄여 저축액을 더 늘려가시길 바랍니다.",
+    "months_to_goal": 49,
+    "summary": "은별 님의 목표인 2년 뒤 전세 보증금 마련을 위해 매달 61만 원씩 저축하면 만기 시 1,516만 8,970원을 모으게 됩니다. 목표 금액인 3,000만 원에 도달하기에는 1,483만 1,030원이 부족하여 지금의 저축 속도로는 총 49개월이 걸립니다. 부족한 부분을 채울 수 있도록 생활 속 지출을 줄이고 정부 지원 혜택 자격을 꼼꼼히 확인하여 실행해 보시기 바랍니다.",
     "ai_explained": true
   },
   "guardrail": {
     "verdict": "pass",
     "issues": [],
     "disclaimers": [
+      "이 서비스는 정보 제공용이며 금융 자문이 아닙니다.",
+      "합성 데이터 기반 데모입니다. 화면의 인물과 거래 내역은 실제 사람의 정보가 아닙니다.",
       "금리는 금융감독원 공시 기준이며 가입 시점에 달라질 수 있어요.",
       "우대 금리는 조건을 채웠을 때만 적용돼요.",
       "혜택 자격과 금액은 운영 기관에서 최종 확인해 주세요.",
-      "분석·비교 정보이며 특정 금융상품 가입이나 투자를 권유하지 않아요."
+      "특정 금융상품 가입이나 투자를 권유하지 않아요."
     ]
   },
   "revisions": 0,
   "steps": [
     {
+      "agent": "data",
       "step": "데이터 조회 (MCP 4개 병렬)",
       "started_at": 0.0,
-      "seconds": 2.29
+      "seconds": 1.34,
+      "fallback": false
     },
     {
+      "agent": "spending",
       "step": "지출 분석",
-      "started_at": 2.29,
-      "seconds": 4.76
+      "started_at": 1.34,
+      "seconds": 4.05,
+      "fallback": false
     },
     {
+      "agent": "products",
       "step": "상품 비교",
-      "started_at": 2.3,
-      "seconds": 5.83
+      "started_at": 1.34,
+      "seconds": 9.18,
+      "fallback": false
     },
     {
+      "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 2.3,
-      "seconds": 17.81
+      "started_at": 1.34,
+      "seconds": 15.71,
+      "fallback": false
     },
     {
+      "agent": "planner",
       "step": "플래너",
-      "started_at": 20.1,
-      "seconds": 4.45
+      "started_at": 17.05,
+      "seconds": 7.58,
+      "fallback": false
     },
     {
+      "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 24.55,
-      "seconds": 13.12
+      "started_at": 24.63,
+      "seconds": 2.35,
+      "fallback": false
     }
   ],
   "tool_calls": [
@@ -669,5 +684,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 37.67
+  "total_seconds": 26.98,
+  "degraded": [],
+  "source": "live"
 }
