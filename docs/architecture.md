@@ -112,23 +112,27 @@ flowchart LR
 | 항목 | 내용 |
 |---|---|
 | 입력 | `GuardrailInput` — 플래너 입력 전체 + `SavingsPlan` |
-| 출력 | `GuardrailResult` — 판정(`pass`/`revise`/`block`), 이슈 목록(규칙 ID, 심각도, 위치, 메시지), 고지 문구 |
-| 도구 | 규칙 엔진(아래 표, 결정적) + 원천 재조회(BigQuery) + Gemini 검수(문장) |
-| 판정 | `error`가 하나라도 있으면 첫 번째는 `revise`, 재작성 후에도 남으면 `block`. `warning`만 있으면 `pass`. |
+| 출력 | `GuardrailResult` — 판정(`pass`/`revise`/`block`), 이슈 목록(규칙 ID, 심각도, 위치, 메시지), 고지 문구. `UserPlan.guardrail`·`revisions` 로 응답에 포함 |
+| 구현 | `agents/guardrail.py` `check` — 규칙 검사(결정적) + Gemini 검사(사용자에게 보이는 생성 문장이 투자 권유·결과 보장으로 읽히는지, temperature 0) |
+| 판정 | `error` 가 있으면 한 번 고친다: 지출·추천 이유 문장은 계산값만 쓴 템플릿 문장으로 바꾸고, 실행 계획은 이슈 목록을 붙여 플래너를 다시 돌린다. 다시 검사해 `error` 가 남으면 `block` (화면은 계획 대신 안전 안내). `warning` 만 있으면 `pass`. `block` 결과는 캐시하지 않는다. |
+| 검사 대상 | 지출 요약, 새는 돈 이유·팁, 추천 이유, 행동 제목·설명, 계획 요약. 정책 이름·은행명 같은 원천 데이터는 대상이 아니다. |
 
 | 규칙 ID | 심각도 | 확인 내용 |
 |---|---|---|
-| `NUM_TARGET_FEASIBLE` | error | 월 목표 저축액 ≤ 저축 여력 + 줄이기 행동 합 + 자격 충족 혜택 합 |
+| `NUM_TARGET_FEASIBLE` | error | 월 목표 저축액 ≤ 저축 여력 + TOP 3 절감액 + 받을 수 있는 혜택 합 |
 | `NUM_PROJECTION` | error | `projected_amount`를 계산기로 다시 계산해 1,000원 이내로 일치 |
 | `REF_EXISTS` | error | 모든 행동의 `ref_id`가 앞 단계 결과에 존재 |
-| `PRODUCT_SOURCE` | error | 후보 금리·한도가 BigQuery 원천 값과 일치 (재조회) |
-| `PRODUCT_ELIGIBLE` | error | 사용자 나이·조건으로 가입할 수 없는 상품(아동 전용 등)을 추천하지 않음 |
 | `BENEFIT_INELIGIBLE` | error | `ineligible` 혜택을 신청 행동으로 넣지 않음 |
-| `BENEFIT_NEEDS_CHECK` | warning | `needs_check` 혜택은 요약에 "확인 필요"를 밝힘 |
-| `TEXT_ADVICE` | error | 투자 권유, "수익 보장"·"확정"·"무조건" 같은 오인 표현 (정규식 + Gemini 검수). 분석·비교·자격 매칭으로만 표현 |
-| `TEXT_NUMBERS` | error | 요약 문장의 금액·금리가 구조화 필드 값과 일치 |
-| `PRIVACY_PII` | error | 응답에 거래 원문(가맹점·시각), 다른 사용자 정보, 식별자가 그대로 나가지 않음 |
-| `DISCLAIMER` | - | 항상 붙임: 공시 기준 금리·가입 시점 변동, 우대금리 조건부 적용, 혜택 자격은 기관 확인 필요 |
+| `BENEFIT_NEEDS_CHECK` | warning | `needs_check` 혜택 신청 행동은 "확인"이 필요하다고 밝힘 |
+| `TEXT_FORBIDDEN` | error | "무조건"·"수익 보장"·"원금 보장"·"확정 수익" 같은 오인 표현 (정규식) |
+| `TEXT_SECURITIES` | error | 주식·코인·ETF·펀드·특정 종목명 언급 (정규식, 은행 법인명 '주식회사'는 제외) |
+| `TEXT_NUMBERS` | error | 문장 속 금액이 결과의 계산값(과 연간·합계·부족분)에 있음 |
+| `PRIVACY_PII` | error | 사용자·거래 ID, 전화번호, 이메일, 주민번호가 문장에 없음 |
+| `TEXT_ADVICE_LLM` | error | Gemini 가 투자 권유·결과 보장으로 읽힌다고 판정한 문장 |
+| `LLM_CHECK_SKIPPED` | warning | Gemini 검사 실패 (규칙 검사만 적용) |
+
+고지 문구는 항상 붙인다: 공시 기준 금리·가입 시점 변동, 우대 금리 조건부, 혜택 자격은 운영 기관 확인, 권유 아님.
+상품 원천 재조회(`PRODUCT_SOURCE`)와 가입 자격(`PRODUCT_ELIGIBLE`)은 상품 비교 에이전트가 BigQuery 값으로 계산하고 계약 검증기가 막으므로 가드레일에서 다시 하지 않는다.
 
 ## 데이터 계약 요약
 
