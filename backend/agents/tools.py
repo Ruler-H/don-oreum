@@ -9,10 +9,12 @@ import logging
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
+from datetime import date
 from typing import Any
 
 from google.api_core.exceptions import NotFound
 
+from agents import local_currency
 from agents.calculator import after_tax, savings_interest
 from agents.embeddings import embed
 from agents.narration import won
@@ -20,6 +22,8 @@ from agents.schemas import (
     CategorySpending,
     Leak,
     LeakType,
+    LocalCurrencyItem,
+    LocalCurrencySaving,
     PolicyDoc,
     SavingConditions,
     SavingsGoal,
@@ -165,6 +169,66 @@ def summarize_spending(user_id: str, rows: list[Mapping[str, Any]], months: int)
         categories=categories,
         monthly_card_spending=round(card_total / months),
         auto_debit_count=auto_debits,
+    )
+
+
+# ---------------------------------------------------------------------------
+# estimate_local_currency (탐나는전)
+# ---------------------------------------------------------------------------
+
+
+def estimate_local_currency(
+    user_id: str, months: int = DEFAULT_MONTHS, today: date | None = None
+) -> LocalCurrencySaving:
+    """최근 months 개월 외식·카페·장보기(대형마트 제외) 월평균 지출에 탐나는전 적립률을 적용한다."""
+    _check_months(months)
+    transactions = table_id("synthetic_transactions")
+    rows = query(
+        f"""
+        WITH {_PERIOD_CTE.format(transactions=transactions)}
+        SELECT t.subcategory, -SUM(t.amount) AS total
+        FROM `{transactions}` AS t
+        JOIN period AS p ON t.tx_date BETWEEN p.start_date AND p.end_date
+        WHERE t.user_id = @user_id
+          AND t.direction = '출금'
+          AND t.subcategory IN UNNEST(@subcategories)
+          AND NOT REGEXP_CONTAINS(t.merchant, @excluded)
+        GROUP BY t.subcategory
+        """,
+        {
+            "user_id": user_id,
+            "months": months,
+            "subcategories": list(local_currency.ELIGIBLE_SUBCATEGORIES),
+            "excluded": "|".join(local_currency.EXCLUDED_MERCHANT_WORDS),
+        },
+    )
+    return local_currency_saving(rows, months, today or date.today())
+
+
+def local_currency_saving(
+    rows: Iterable[Mapping[str, Any]], months: int, today: date
+) -> LocalCurrencySaving:
+    policy = local_currency.policy_on(today)
+    items = sorted(
+        (
+            LocalCurrencyItem(
+                subcategory=r["subcategory"], monthly_amount=round(r["total"] / months)
+            )
+            for r in rows
+            if r["total"] and r["total"] > 0
+        ),
+        key=lambda i: -i.monthly_amount,
+    )
+    eligible = sum(i.monthly_amount for i in items)
+    return LocalCurrencySaving(
+        name=local_currency.NAME,
+        eligible_monthly_spending=eligible,
+        items=items,
+        reward_rate=float(policy.reward_rate),
+        monthly_payment_cap=policy.monthly_payment_cap,
+        monthly_saving=local_currency.monthly_reward(eligible, policy),
+        policy_note=policy.note,
+        source=local_currency.SOURCE,
     )
 
 

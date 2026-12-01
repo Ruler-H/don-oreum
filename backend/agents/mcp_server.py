@@ -23,6 +23,7 @@ from agents.calculator import after_tax, savings_interest
 from agents.schemas import (
     Contract,
     Leak,
+    LocalCurrencySaving,
     PolicyDoc,
     SavingConditions,
     SavingsGoal,
@@ -38,7 +39,8 @@ server = MCPServer(
     instructions=(
         "제주 청년 머니 코치 돈오름의 데이터 도구. "
         "합성 페르소나 u001(하늘)·u002(은별)·u003(바다)의 "
-        "프로필·지출·새는 돈과 금감원 적금 상품·우대 조건을 조회하고 적금 이자를 계산한다. "
+        "프로필·지출·새는 돈·탐나는전 절약액과 "
+        "금감원 적금 상품·우대 조건을 조회하고 적금 이자를 계산한다. "
         "금액은 원, 금리는 연 %."
     ),
 )
@@ -89,6 +91,15 @@ class LeakList(Contract):
 def find_leaks(user_id: str, months: int = Field(default=3, ge=1, le=12)) -> LeakList:
     """새는 돈 후보 (규칙): 겹치는 구독, 심야 배달·쇼핑, 잦은 소액 결제. 줄일 수 있는 금액 포함."""
     return LeakList(leaks=tools.find_leaks(user_id, months))
+
+
+@server.tool()
+def estimate_local_currency(
+    user_id: str, months: int = Field(default=3, ge=1, le=12)
+) -> LocalCurrencySaving:
+    """제주 지역화폐 탐나는전 절약액: 외식·카페·장보기(대형마트 제외) 월평균 지출 × 포인트 적립률
+    (현재 정책의 월 결제 한도 적용)."""
+    return tools.estimate_local_currency(user_id, months)
 
 
 class OfferList(Contract):

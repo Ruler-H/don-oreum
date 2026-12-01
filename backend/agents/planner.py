@@ -68,6 +68,10 @@ class _Draft:
     facts: dict[str, str] = field(default_factory=dict)
 
 
+# 탐나는전 결제 행동의 ref_id (가드레일 REF_EXISTS 가 spending.local_currency 로 확인)
+LOCAL_CURRENCY_REF = "tamnajeon"
+
+
 def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
     """이번 달 실행 계획을 만든다. use_llm=False 면 Gemini 없이 템플릿 문장 (시간 초과 대체용)."""
     goal = inp.goal
@@ -222,6 +226,31 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
                 else f"{benefit.name} 신청하기",
                 f"자격을 확인하고 신청하면 매달 {v['value']} 아낄 수 있어요.",
                 {"종류": "혜택 신청", "자격": benefit.eligibility.value},
+            )
+        )
+
+    local = inp.spending.local_currency
+    if local and local.monthly_saving > 0:
+        v = {
+            "eligible": won(local.eligible_monthly_spending),
+            "saving": won(local.monthly_saving),
+            "rate": f"{local.reward_rate * 100:g}%",
+        }
+        drafts.append(
+            _Draft(
+                ActionType.USE_LOCAL_CURRENCY,
+                local.monthly_saving,
+                LOCAL_CURRENCY_REF,
+                v,
+                {"saving"},
+                "외식·카페는 탐나는전으로 결제하기",
+                f"동네 식당·카페에서 쓰는 월 {v['eligible']}을 탐나는전으로 결제하면 "
+                f"{v['rate']}를 포인트로 돌려받아 매달 {v['saving']}을 아낄 수 있어요.",
+                {
+                    "종류": "제주 지역화폐 결제",
+                    "조건": "연매출 10억 원 이하 가맹점 결제액 포인트 적립",
+                    "정책": local.policy_note,
+                },
             )
         )
 

@@ -22,6 +22,7 @@ from agents.mcp_server import (
 from agents.mcp_server import server as local_server
 from agents.schemas import (
     Leak,
+    LocalCurrencySaving,
     PolicyDoc,
     SavingConditions,
     SavingsGoal,
@@ -96,6 +97,10 @@ class DonOreumTools:
     async def find_leaks(self, user_id: str, months: int) -> list[Leak]:
         data = await self._call("find_leaks", user_id=user_id, months=months)
         return LeakList(**data).leaks
+
+    async def estimate_local_currency(self, user_id: str, months: int) -> LocalCurrencySaving:
+        data = await self._call("estimate_local_currency", user_id=user_id, months=months)
+        return LocalCurrencySaving(**data)
 
     async def search_savings(
         self, months: int, monthly_amount: int, age: int | None, limit: int

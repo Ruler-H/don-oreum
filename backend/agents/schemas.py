@@ -143,6 +143,32 @@ class SpendingSummary(Contract):
         return self
 
 
+class LocalCurrencyItem(Contract):
+    subcategory: str = Field(description="외식 / 커피 / 장보기")
+    monthly_amount: NonNegWon
+
+
+class LocalCurrencySaving(Contract):
+    """제주 지역화폐(탐나는전)로 결제하면 돌려받는 금액 (규칙 계산, agents.local_currency)."""
+
+    name: str = Field(default="탐나는전")
+    eligible_monthly_spending: NonNegWon = Field(description="적립 대상으로 본 월평균 지출")
+    items: list[LocalCurrencyItem] = Field(description="대상 지출 세부 (큰 순)")
+    reward_rate: float = Field(ge=0, le=1, description="포인트 적립률 (0.1 = 10%)")
+    monthly_payment_cap: NonNegWon = Field(description="월 적립 대상 결제 한도")
+    monthly_saving: NonNegWon = Field(description="월 적립액 = min(대상 지출, 한도) × 적립률")
+    policy_note: str = Field(description="적용한 정책 (기간·한도)")
+    source: str = Field(description="정책 출처")
+
+    @model_validator(mode="after")
+    def _saving(self) -> Self:
+        base = min(self.eligible_monthly_spending, self.monthly_payment_cap)
+        expected = int(base * self.reward_rate)
+        if abs(self.monthly_saving - expected) > 1:
+            raise ValueError("monthly_saving 은 min(대상 지출, 한도) × 적립률이어야 합니다")
+        return self
+
+
 class SpendingAnalysis(Contract):
     """지출 분석 결과: {월 수입, 월 지출, 저축 여력, 새는 돈 목록}."""
 
@@ -160,6 +186,9 @@ class SpendingAnalysis(Contract):
         default=0, ge=0, description="자동이체로 나가는 정기 지출 건수 (공과금·통신비 등)"
     )
     leaks: list[Leak] = Field(description="줄일 수 있는 금액이 큰 순. 앞의 3개가 TOP 3")
+    local_currency: LocalCurrencySaving | None = Field(
+        default=None, description="탐나는전 결제로 돌려받을 수 있는 금액 (제주)"
+    )
     summary: str = Field(default="", description="지출 분석 요약 (사용자에게 보여줄 문장)")
     ai_explained: bool = Field(
         default=False, description="설명 문장을 Gemini 가 썼는지 (False 면 템플릿 문장)"
@@ -450,6 +479,7 @@ class ActionType(StrEnum):
     CUT_SPENDING = "cut_spending"  # 새는 돈 줄이기
     APPLY_BENEFIT = "apply_benefit"  # 혜택 신청
     OPEN_PRODUCT = "open_product"  # 적금 가입
+    USE_LOCAL_CURRENCY = "use_local_currency"  # 탐나는전으로 결제
 
 
 class PlanAction(Contract):

@@ -1,7 +1,8 @@
 """오케스트레이터: MCP 도구 + 병렬 실행으로 "이번 달 실행 계획"을 만든다.
 
-    1단계 데이터 (MCP 도구 4개 병렬)
+    1단계 데이터 (MCP 도구 5개 병렬)
         get_user_profile ∥ get_savings_goal ∥ get_monthly_spending ∥ find_leaks
+        ∥ estimate_local_currency (탐나는전)
     2단계 분석 (병렬)
         지출 분석 설명(Gemini)
         ∥ 혜택 탐색: search_policies 3개(프로필·목표·자산형성) 병렬 → 나이 규칙 → 자격 판정(Gemini)
@@ -52,8 +53,8 @@ from agents.tools import DEFAULT_MONTHS
 
 # 단계 이름 → 에이전트 (화면의 오름 단계와 연결하는 키)
 STEP_AGENT = {
-    "데이터 조회 (MCP 4개 병렬)": "data",
-    "데이터 조회 (MCP 4개 순서대로)": "data",
+    "데이터 조회 (MCP 5개 병렬)": "data",
+    "데이터 조회 (MCP 5개 순서대로)": "data",
     "지출 분석": "spending",
     "혜택 탐색": "benefits",
     "상품 비교": "products",
@@ -96,6 +97,7 @@ TOOL_AGENT: dict[str, str] = {
     "get_savings_goal": "data",
     "get_monthly_spending": "data",
     "find_leaks": "data",
+    "estimate_local_currency": "data",
     "search_policies": "benefits",
     "search_savings": "products",
     "get_saving_conditions": "products",
@@ -232,25 +234,27 @@ async def run_plan(
             on_tool(event.model_dump(mode="json"))
 
     async with DonOreumTools(on_call=tool_called) as t:
-        # 1단계: 데이터 — 서로 독립인 MCP 도구 4개를 동시에
-        profile, saved_goal, summary, leaks = await timer(
-            "데이터 조회 (MCP 4개 병렬)" if parallel else "데이터 조회 (MCP 4개 순서대로)",
+        # 1단계: 데이터 — 서로 독립인 MCP 도구 5개를 동시에
+        profile, saved_goal, summary, leaks, local = await timer(
+            "데이터 조회 (MCP 5개 병렬)" if parallel else "데이터 조회 (MCP 5개 순서대로)",
             run(
                 t.get_user_profile(user_id),
                 t.get_savings_goal(user_id),
                 t.get_monthly_spending(user_id, months),
                 t.find_leaks(user_id, months),
+                t.estimate_local_currency(user_id, months),
             ),
         )
         goal = override_goal(saved_goal, goal_amount, goal_months)
-        numbers = spending.numbers_only(summary, leaks)
+        with_local = {"local_currency": local if local.monthly_saving > 0 else None}
+        numbers = spending.numbers_only(summary, leaks).model_copy(update=with_local)
 
         # 2단계: 지출 분석 ∥ 혜택 탐색 ∥ 상품 비교 (서로의 결과가 필요 없다)
         #   하나가 실패·시간 초과여도 나머지는 그대로 쓰고, 그 하나만 대체 결과로 바꾼다
         analysis, benefits, comparison = await run(
             timer(
                 "지출 분석",
-                asyncio.to_thread(spending.explain, profile, summary, leaks),
+                _explain(profile, summary, leaks, with_local),
                 fallback=lambda: numbers,  # 숫자는 그대로, 문장만 템플릿
             ),
             timer(
@@ -313,6 +317,11 @@ async def run_plan(
     ):
         cache.set(key, result.model_dump_json(), CACHE_SECONDS)
     return result
+
+
+async def _explain(profile, summary, leaks, with_local) -> SpendingAnalysis:
+    analysis = await asyncio.to_thread(spending.explain, profile, summary, leaks)
+    return analysis.model_copy(update=with_local)
 
 
 async def _gather(*works: Awaitable[Any]) -> list[Any]:
@@ -387,7 +396,9 @@ async def _revise_if_needed(
     paths = {i.path for i in errors}
     spending_analysis = planner_input.spending
     if any(p.startswith("spending.") for p in paths):
-        spending_analysis = spending.numbers_only(summary, leaks)
+        spending_analysis = spending.numbers_only(summary, leaks).model_copy(
+            update={"local_currency": planner_input.spending.local_currency}
+        )
     comparison = planner_input.products
     if "products.recommendation_reason" in paths:
         comparison = comparison.model_copy(

@@ -17,7 +17,7 @@ from agents import orchestrator, tools
 from agents.benefits import BenefitJudgements
 from agents.guardrail import TextFinding, TextReview
 from agents.mcp_client import DonOreumTools, ToolNotFound
-from agents.schemas import SavingsOffer
+from agents.schemas import LocalCurrencySaving, SavingsOffer
 from agents.tests.test_api import GOAL
 from agents.tests.test_benefits import doc, judgement
 from agents.tests.test_planner import narrative
@@ -39,6 +39,16 @@ OFFER = SavingsOffer(
     after_tax_interest_at_max=0,
 )
 
+
+NO_LOCAL = LocalCurrencySaving(
+    eligible_monthly_spending=0,
+    items=[],
+    reward_rate=0.1,
+    monthly_payment_cap=1_000_000,
+    monthly_saving=0,
+    policy_note="월 결제 100만 원까지 10% 적립",
+    source="테스트",
+)
 
 POLICY = doc("p1", "청년월세 지원")
 # 월 금액 0 이면 플래너가 신청 행동으로 넣지 않는다
@@ -67,6 +77,8 @@ def mocked():
                 "search_savings": [OFFER],
                 "get_saving_conditions": {("0010001", "A"): SAVING_A},
                 "search_policies": [POLICY],
+                # 기본은 대상 지출 없음 (탐나는전 경로는 test_local_currency 에서)
+                "estimate_local_currency": NO_LOCAL,
             }.items()
         }
         m["spending_llm"] = stack.enter_context(
@@ -118,7 +130,7 @@ def test_없는_사용자는_ToolNotFound(mocked):
         asyncio.run(main())
 
 
-def test_MCP_서버는_도구_8개를_노출한다():
+def test_MCP_서버는_도구_9개를_노출한다():
     from agents.mcp_server import server
 
     names = {t.name for t in asyncio.run(server.list_tools())}
@@ -128,6 +140,7 @@ def test_MCP_서버는_도구_8개를_노출한다():
         "get_savings_goal",
         "get_monthly_spending",
         "find_leaks",
+        "estimate_local_currency",
         "search_savings",
         "get_saving_conditions",
         "calculate_savings",
@@ -143,18 +156,19 @@ def test_MCP_서버는_도구_8개를_노출한다():
 def test_데이터_수집_후_지출_분석과_상품_비교를_병렬로_돌리고_플래너로_잇는다(mocked):
     result = asyncio.run(orchestrator.run_plan("u001"))
 
-    assert [s.step for s in result.steps][0] == "데이터 조회 (MCP 4개 병렬)"
+    assert [s.step for s in result.steps][0] == "데이터 조회 (MCP 5개 병렬)"
     assert [s.step for s in result.steps][-2:] == ["플래너", "가드레일"]
     assert result.guardrail.verdict == "pass"
     assert result.revisions == 0
     assert result.guardrail.disclaimers
-    assert result.tool_calls[:4] == [
+    assert result.tool_calls[:5] == [
         "get_user_profile",
         "get_savings_goal",
         "get_monthly_spending",
         "find_leaks",
+        "estimate_local_currency",
     ]
-    assert sorted(result.tool_calls[4:]) == sorted(
+    assert sorted(result.tool_calls[5:]) == sorted(
         ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
     )
     mocked["search_savings"].assert_called_once_with(12, 600_000, age=26, limit=20)
@@ -351,7 +365,7 @@ def test_순차_모드는_2단계를_하나씩_기다린다(mocked):
         ("start", "products"),
         ("done", "products"),
     ]
-    assert result.steps[0].step == "데이터 조회 (MCP 4개 순서대로)"
+    assert result.steps[0].step == "데이터 조회 (MCP 5개 순서대로)"
     assert result.plan.actions[0].ref_id == "A"  # 결과는 병렬과 같다
 
 
@@ -405,7 +419,7 @@ def test_SSE_는_단계_이벤트를_보내고_마지막에_결과를_보낸다(
     assert steps[0] == {
         "status": "start",
         "agent": "data",
-        "step": "데이터 조회 (MCP 4개 병렬)",
+        "step": "데이터 조회 (MCP 5개 병렬)",
         "at": 0.0,
         "seconds": None,
     }
@@ -432,7 +446,8 @@ def test_ASGI_용_스트림도_같은_이벤트를_보낸다(mocked):
     from agents import streaming
 
     async def collect():
-        return [chunk async for chunk in streaming.stream_async("u001", months=3)]
+        make = streaming.plan_maker("u001", months=3)
+        return [chunk async for chunk in streaming.stream_async(make)]
 
     events = parse_sse(asyncio.run(collect()))
 
@@ -469,6 +484,7 @@ def test_에이전트가_부르는_MCP_도구마다_시작과_끝을_알린다(m
             ("data", "get_savings_goal"),
             ("data", "get_monthly_spending"),
             ("data", "find_leaks"),
+            ("data", "estimate_local_currency"),
             ("benefits", "search_policies"),
             ("benefits", "search_policies"),
             ("benefits", "search_policies"),
@@ -498,7 +514,7 @@ def test_SSE_는_MCP_도구_호출도_보낸다(client, mocked):
     assert first == {"agent": "data", "tool": "get_user_profile", "status": "start"}
 
 
-def test_mcp_smoke_명령은_도구_8개와_호출을_점검한다(mocked):
+def test_mcp_smoke_명령은_도구_9개와_호출을_점검한다(mocked):
     from io import StringIO
 
     from django.core.management import call_command
@@ -506,5 +522,5 @@ def test_mcp_smoke_명령은_도구_8개와_호출을_점검한다(mocked):
     out = StringIO()
     call_command("mcp_smoke", stdout=out)
 
-    assert "MCP 점검 통과: 도구 8개" in out.getvalue()
+    assert "MCP 점검 통과: 도구 9개" in out.getvalue()
     assert "get_user_profile(u001)" in out.getvalue()

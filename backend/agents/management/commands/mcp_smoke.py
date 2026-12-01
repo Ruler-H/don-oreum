@@ -22,6 +22,7 @@ EXPECTED_TOOLS = {
     "get_savings_goal",
     "get_monthly_spending",
     "find_leaks",
+    "estimate_local_currency",
     "search_savings",
     "get_saving_conditions",
     "search_policies",

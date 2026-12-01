@@ -26,7 +26,7 @@ from pydantic import Field
 
 from agents.llm import LLMError, generate_json
 from agents.narration import won
-from agents.planner import _recommended, _saved
+from agents.planner import LOCAL_CURRENCY_REF, _recommended, _saved
 from agents.schemas import (
     ActionType,
     Contract,
@@ -172,6 +172,7 @@ def _refs(inp: GuardrailInput) -> Iterable[GuardrailIssue]:
         ActionType.OPEN_PRODUCT: {c.product_code for c in p.products.candidates},
         ActionType.APPLY_BENEFIT: {b.benefit_id for b in p.benefits.benefits},
         ActionType.CUT_SPENDING: {leak.leak_type.value for leak in p.spending.leaks},
+        ActionType.USE_LOCAL_CURRENCY: {LOCAL_CURRENCY_REF} if p.spending.local_currency else set(),
     }
     for i, action in enumerate(inp.plan.actions):
         if action.ref_id is None and action.monthly_impact == 0:
