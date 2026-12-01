@@ -51,7 +51,9 @@ def analyze_user(
     comparison = products.compare_products(profile, goal, analysis)
 
     result = UserAnalysis(profile=profile, goal=goal, spending=analysis, products=comparison)
-    cache.set(key, result.model_dump_json(), CACHE_SECONDS)
+    # Gemini 가 실패해 템플릿으로 대체된 결과는 캐시하지 않는다 (다음 요청에서 다시 시도)
+    if analysis.ai_explained and (comparison.ai_explained or not comparison.candidates):
+        cache.set(key, result.model_dump_json(), CACHE_SECONDS)
     return result
 
 

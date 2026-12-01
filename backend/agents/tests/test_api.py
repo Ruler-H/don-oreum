@@ -118,3 +118,16 @@ def test_목표_일부만_바꾸면_나머지는_저장된_목표를_쓴다():
 
     assert (goal.target_amount, goal.months) == (10_000_000, 24)
     assert services._override_goal(GOAL, None, None) is GOAL
+
+
+@pytest.mark.django_db
+def test_Gemini_가_실패한_결과는_캐시하지_않는다(client, mocked):
+    from agents.llm import LLMError
+
+    with patch("agents.spending.generate_json", side_effect=LLMError("down")):
+        first = client.get(url()).json()
+    second = client.get(url()).json()
+
+    assert first["spending"]["ai_explained"] is False
+    assert second["spending"]["ai_explained"] is True
+    assert mocked["compare"].call_count == 2

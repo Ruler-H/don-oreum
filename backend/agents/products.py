@@ -140,6 +140,7 @@ def rank(
         candidates=candidates,
         recommended_product_code=candidates[best].product_code,
         recommendation_reason=reason,
+        ai_explained=judgement is not None,
     )
 
 

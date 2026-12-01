@@ -118,6 +118,7 @@ def explain(profile: UserProfile, summary: SpendingSummary, leaks: list[Leak]) -
         category_breakdown=summary.categories,
         leaks=explained,
         summary=text,
+        ai_explained=narrative is not None,
     )
 
 

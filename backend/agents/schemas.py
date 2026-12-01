@@ -149,6 +149,9 @@ class SpendingAnalysis(Contract):
     category_breakdown: list[CategorySpending]
     leaks: list[Leak] = Field(description="줄일 수 있는 금액이 큰 순. 앞의 3개가 TOP 3")
     summary: str = Field(default="", description="지출 분석 요약 (사용자에게 보여줄 문장)")
+    ai_explained: bool = Field(
+        default=False, description="설명 문장을 Gemini 가 썼는지 (False 면 템플릿 문장)"
+    )
 
     @model_validator(mode="after")
     def _capacity(self) -> Self:
@@ -311,6 +314,9 @@ class ProductComparison(Contract):
     candidates: list[ProductCandidate] = Field(max_length=5)
     recommended_product_code: str | None = None
     recommendation_reason: str = Field(default="", description="추천 이유 (사용자에게 보여줄 문장)")
+    ai_explained: bool = Field(
+        default=False, description="우대 조건 판정·추천 이유를 Gemini 가 했는지"
+    )
 
     @model_validator(mode="after")
     def _recommended(self) -> Self:

@@ -77,6 +77,7 @@ def test_숫자는_코드가_계산한_값으로_채운다():
     result, llm = run(GOOD)
 
     assert llm.call_count == 1
+    assert result.ai_explained is True
     assert result.summary == (
         "최근 3개월 평균 230만 원을 벌고 197만 원을 썼어요. "
         "셋만 줄여도 매달 27만 1,000원, 일 년이면 325만 2,000원이에요."
@@ -119,6 +120,7 @@ def test_두_번_모두_실패하면_템플릿_문장을_쓴다():
 def test_Gemini_호출이_실패해도_분석_결과는_나온다():
     result, _ = run(LLMError("down"), LLMError("down"))
 
+    assert result.ai_explained is False
     assert result.monthly_income == 2_300_000
     assert result.summary
 

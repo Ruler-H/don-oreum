@@ -140,6 +140,7 @@ def test_만기_수령액은_계산기로_구하고_가장_큰_상품을_추천�
     assert a.expected_maturity_amount == 6_000_000 + a.expected_after_tax_interest
     assert b.expected_rate == 3.5
     assert result.recommended_product_code == "A"
+    assert result.ai_explained is True
     assert result.recommendation_reason == (
         "A은행 A 적금에 50만 원씩 12개월 넣으면 "
         f"{products.won(a.expected_maturity_amount)}을 받아요."
@@ -152,6 +153,7 @@ def test_Gemini_가_실패하면_기본_금리로_계산하고_템플릿_이유�
     result, llm = run_rank(offers, LLMError("down"), LLMError("down"))
 
     assert llm.call_count == 2
+    assert result.ai_explained is False
     [a] = result.candidates
     assert a.expected_rate == 3.0
     assert a.preferential_conditions == []
