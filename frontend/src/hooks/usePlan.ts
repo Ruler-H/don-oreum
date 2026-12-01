@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { streamPlan } from '../api/plan';
 import type { ProgressEvent, UserPlan } from '../api/types';
+import { getSnapshot } from '../lib/snapshots';
 
 export type PlanState =
   | { status: 'idle' }
@@ -35,7 +36,10 @@ export function usePlan(userId: string | null, attempt = 0): PlanState {
     })
       .then((plan) => setResult({ key, plan }))
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setResult({ key, error: messageOf(error) });
+        if (controller.signal.aborted) return;
+        // 서버에 닿지 못했거나 서버가 실패했으면 미리 받아 둔 스냅샷을 보여 준다 (404·422 는 그대로)
+        const snapshot = canUseSnapshot(error) ? getSnapshot(userId) : null;
+        setResult(snapshot ? { key, plan: snapshot } : { key, error: messageOf(error) });
       });
     return () => controller.abort();
   }, [key, userId]);
@@ -46,6 +50,10 @@ export function usePlan(userId: string | null, attempt = 0): PlanState {
   }
   if (result.plan) return { status: 'success', plan: result.plan };
   return { status: 'error', message: result.error ?? '알 수 없는 오류가 생겼어요.' };
+}
+
+function canUseSnapshot(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status >= 500 || error.status === 408;
 }
 
 function messageOf(error: unknown): string {

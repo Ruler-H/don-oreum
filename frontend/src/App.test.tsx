@@ -5,6 +5,7 @@ import { App } from './App';
 import { ApiError } from './api/client';
 import * as planApi from './api/plan';
 import type { ProgressEvent, UserPlan } from './api/types';
+import { forgetSnapshots } from './lib/snapshots';
 import fixture from './test/fixtures/plan-u002.json';
 
 const PLAN = fixture as unknown as UserPlan;
@@ -12,6 +13,8 @@ const PLAN = fixture as unknown as UserPlan;
 describe('App', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/');
+    forgetSnapshots();
+    vi.spyOn(planApi, 'fetchSnapshot').mockRejectedValue(new ApiError(404, '없음'));
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -169,5 +172,37 @@ describe('App', () => {
     respond(PLAN);
     expect(await screen.findByText(/하나씩 차례로 했다면/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: '에이전트 진행 상황' })).not.toBeInTheDocument();
+  });
+
+  it('서버에 닿지 못하면 미리 받아 둔 스냅샷을 안내와 함께 보여 준다', async () => {
+    vi.spyOn(planApi, 'fetchSnapshot').mockResolvedValue({ ...PLAN, source: 'snapshot' });
+    vi.spyOn(planApi, 'streamPlan').mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<App />);
+    await vi.waitFor(() => expect(localStorage.getItem('don-oreum:snapshot:u002')).not.toBeNull());
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(await screen.findByText(/미리 확인해 둔 결과/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '4. 이번 달 계획' })).toBeInTheDocument();
+    expect(screen.queryByText(/하나씩 차례로 했다면/)).not.toBeInTheDocument();
+  });
+
+  it('스냅샷이 없으면 오류를 그대로 보여 준다', async () => {
+    vi.spyOn(planApi, 'fetchSnapshot').mockRejectedValue(new ApiError(404, '없음'));
+    vi.spyOn(planApi, 'streamPlan').mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('서버에 연결하지 못했어요');
+  });
+
+  it('일부 에이전트가 대체 결과를 쓰면 알린다', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({ ...PLAN, degraded: ['benefits'] });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(await screen.findByText(/혜택 탐색은\(는\) 시간이 오래 걸려/)).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ const STATUS_TEXT: Record<AgentStatus, string> = {
   waiting: '기다리는 중',
   running: '일하는 중',
   done: '끝',
+  fallback: '기본 결과로 대신',
   error: '실패',
 };
 
@@ -18,7 +19,7 @@ export function AgentActivity({ events }: { events: ProgressEvent[] }) {
         return (
           <li key={agent.id} className="agents__item" data-status={status}>
             <span className="agents__mark" aria-hidden="true">
-              {status === 'done' ? '✓' : ''}
+              {status === 'done' ? '✓' : status === 'fallback' ? '–' : ''}
             </span>
             <span className="agents__name">{agent.label}</span>
             <span className="agents__detail">{agent.detail}</span>

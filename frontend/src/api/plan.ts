@@ -10,6 +10,11 @@ export function fetchPlan(userId: string, signal?: AbortSignal): Promise<UserPla
   });
 }
 
+/** 시연용 스냅샷 (서버에 미리 저장한 정상 결과). 없으면 ApiError(404). */
+export function fetchSnapshot(userId: string, signal?: AbortSignal): Promise<UserPlan> {
+  return request<UserPlan>(`/api/users/${encodeURIComponent(userId)}/plan/snapshot`, { signal });
+}
+
 // 진행 상황을 보여 주므로 한 번에 받는 요청(60초)보다 넉넉히 기다린다
 export const STREAM_TIMEOUT_MS = 120_000;
 

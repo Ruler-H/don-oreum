@@ -25,9 +25,9 @@ describe('agentProgress', () => {
 describe('parallelGain', () => {
   it('단계 시간의 합이 순서대로 했을 때의 시간이다', () => {
     const steps = [
-      { agent: 'spending', step: '지출 분석', started_at: 1, seconds: 3 },
-      { agent: 'benefits', step: '혜택 탐색', started_at: 1, seconds: 10 },
-      { agent: 'planner', step: '플래너', started_at: 11, seconds: 4 },
+      { agent: 'spending', step: '지출 분석', started_at: 1, seconds: 3, fallback: false },
+      { agent: 'benefits', step: '혜택 탐색', started_at: 1, seconds: 10, fallback: false },
+      { agent: 'planner', step: '플래너', started_at: 11, seconds: 4, fallback: false },
     ] as const;
 
     expect(parallelGain([...steps], 15)).toEqual({ total: 15, sequential: 17, agents: 3 });

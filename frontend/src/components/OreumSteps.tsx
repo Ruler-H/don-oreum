@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Agent, ProgressEvent, UserPlan } from '../api/types';
-import { agentProgress, type AgentStatus } from '../lib/agents';
+import { agentProgress, isFinished, type AgentStatus } from '../lib/agents';
 import { formatRate } from '../lib/format';
 
 type Step = {
@@ -51,6 +51,7 @@ const LOADING_TEXT: Record<AgentStatus, string> = {
   waiting: '',
   running: '살펴보는 중',
   done: '다 봤어요',
+  fallback: '다 봤어요',
   error: '문제가 생겼어요',
 };
 
@@ -64,7 +65,7 @@ export function OreumSteps({ plan, events }: Props) {
     if (!progress) return 'waiting';
     const statuses = step.agents.map((a) => progress[a].status);
     if (statuses.includes('error')) return 'error';
-    if (statuses.every((s) => s === 'done')) return 'done';
+    if (statuses.every(isFinished)) return 'done';
     if (statuses.some((s) => s !== 'waiting')) return 'running';
     return 'waiting';
   }

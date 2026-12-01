@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AgentActivity, AgentSummary } from './components/AgentActivity';
 import { BenefitsSection } from './components/BenefitsSection';
 import { Disclaimer } from './components/Disclaimer';
 import { OreumSteps } from './components/OreumSteps';
+import { PlanNotice } from './components/PlanNotice';
 import { PersonaPicker } from './components/PersonaPicker';
 import { PlanSection } from './components/PlanSection';
 import { SavingsSection } from './components/SavingsSection';
 import { SpendingSection } from './components/SpendingSection';
 import { usePlan } from './hooks/usePlan';
+import { prefetchSnapshots } from './lib/snapshots';
 import { findPersona, PERSONAS } from './personas';
 
 /** ?user=u002 로 바로 열 수 있다 (시연·스크린샷용) */
@@ -21,6 +23,11 @@ export function App() {
   const [attempt, setAttempt] = useState(0);
   const state = usePlan(userId, attempt);
   const persona = findPersona(userId);
+
+  // 네트워크가 끊겨도 보여 줄 수 있게 페르소나 스냅샷을 미리 받아 둔다
+  useEffect(() => {
+    void prefetchSnapshots(PERSONAS.map((p) => p.id));
+  }, []);
 
   function select(id: string) {
     setUserId(id);
@@ -83,7 +90,10 @@ export function App() {
 
             {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
               <>
-                <AgentSummary steps={state.plan.steps} totalSeconds={state.plan.total_seconds} />
+                <PlanNotice plan={state.plan} />
+                {state.plan.source !== 'snapshot' && (
+                  <AgentSummary steps={state.plan.steps} totalSeconds={state.plan.total_seconds} />
+                )}
                 <SpendingSection spending={state.plan.spending} />
                 <BenefitsSection benefits={state.plan.benefits} />
                 <SavingsSection products={state.plan.products} />

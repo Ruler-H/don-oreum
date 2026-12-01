@@ -10,7 +10,7 @@ export const AGENTS: { id: Agent; label: string; detail: string }[] = [
   { id: 'guardrail', label: '가드레일', detail: '표현·숫자 점검' },
 ];
 
-export type AgentStatus = 'waiting' | 'running' | 'done' | 'error';
+export type AgentStatus = 'waiting' | 'running' | 'done' | 'fallback' | 'error';
 export type AgentProgress = Record<Agent, { status: AgentStatus; seconds: number | null }>;
 
 /** 이벤트 목록 → 에이전트별 현재 상태 (같은 에이전트가 다시 시작하면 다시 running) */
@@ -25,6 +25,15 @@ export function agentProgress(events: ProgressEvent[]): AgentProgress {
         : { status: e.status, seconds: e.seconds };
   }
   return progress;
+}
+
+/** 끝난 상태 (대체 결과도 끝난 것으로 본다) */
+export function isFinished(status: AgentStatus): boolean {
+  return status === 'done' || status === 'fallback';
+}
+
+export function agentLabel(id: Agent): string {
+  return AGENTS.find((a) => a.id === id)?.label ?? id;
 }
 
 /** 결과의 단계 기록 → 실제 걸린 시간과, 하나씩 차례로 했다면 걸렸을 시간(단계 시간의 합) */

@@ -392,3 +392,17 @@
     opacity: 0.4;
   }
 }
+
+/* 평소와 다르게 만든 결과 안내 (스냅샷·대체) */
+.notice {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-strong) solid var(--color-basalt-300);
+  background: var(--color-eoksae-100);
+  font-size: var(--text-sm);
+  color: var(--color-basalt-700);
+}
+
+.agents__item[data-status='fallback'] .agents__status {
+  color: var(--color-basalt-700);
+}

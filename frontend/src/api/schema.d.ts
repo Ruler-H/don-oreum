@@ -84,6 +84,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/users/{user_id}/plan/snapshot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * User Plan Snapshot
+     * @description 시연용 스냅샷 (미리 저장한 정상 결과).
+     *
+     *     화면이 미리 받아 두고, 서버에 닿지 못할 때 보여 준다.
+     */
+    get: operations['agents_api_user_plan_snapshot'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/users/{user_id}/plan/stream': {
     parameters: {
       query?: never;
@@ -700,6 +722,12 @@ export interface components {
        * @description 걸린 시간(초)
        */
       seconds: number;
+      /**
+       * Fallback
+       * @description 실패·시간 초과로 대체 결과를 썼는지
+       * @default false
+       */
+      fallback: boolean;
     };
     /**
      * UserPlan
@@ -731,6 +759,18 @@ export interface components {
       tool_calls: string[];
       /** Total Seconds */
       total_seconds: number;
+      /**
+       * Degraded
+       * @description 대체 결과를 쓴 에이전트 (실패·시간 초과)
+       */
+      degraded?: ('data' | 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail')[];
+      /**
+       * Source
+       * @description live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 시연용 저장본
+       * @default live
+       * @enum {string}
+       */
+      source: 'live' | 'cache' | 'snapshot';
     };
     /**
      * Verdict
@@ -851,6 +891,28 @@ export interface operations {
         };
       };
     };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserPlan'];
+        };
+      };
+    };
+  };
+  agents_api_user_plan_snapshot: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {

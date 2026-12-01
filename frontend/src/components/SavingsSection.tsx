@@ -12,7 +12,10 @@ export function SavingsSection({ products }: Props) {
       <h2 id="savings-title" className="section-title">
         3. 적금 시작
       </h2>
-      <p className="lead">{products.recommendation_reason}</p>
+      <p className="lead">
+        {products.recommendation_reason ||
+          (products.candidates.length === 0 ? '지금은 적금 상품을 불러오지 못했어요.' : '')}
+      </p>
 
       {recommended && (
         <div className="savings__pick">

@@ -25,7 +25,7 @@ export type Agent = StepTiming['agent'];
  * 스트림 이벤트는 OpenAPI 스키마에 나오지 않아 직접 맞춘다.
  */
 export type ProgressEvent = {
-  status: 'start' | 'done' | 'error';
+  status: 'start' | 'done' | 'fallback' | 'error';
   agent: Agent;
   step: string;
   at: number;
