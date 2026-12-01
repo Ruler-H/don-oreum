@@ -22,6 +22,11 @@ gcloud projects add-iam-policy-binding "$PROJECT" \
   --condition=None --quiet >/dev/null
 
 echo "2) GitHub 연결"
+# 연결을 만들 때 Cloud Build 서비스 에이전트가 GitHub 토큰을 Secret Manager 에 저장한다
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+gcloud projects add-iam-policy-binding "$PROJECT" \
+  --member="serviceAccount:service-${PROJECT_NUMBER}@gcp-sa-cloudbuild.iam.gserviceaccount.com" \
+  --role=roles/secretmanager.admin --condition=None --quiet >/dev/null
 if ! gcloud builds connections describe "$CONNECTION" --region="$REGION" >/dev/null 2>&1; then
   gcloud builds connections create github "$CONNECTION" --region="$REGION"
 fi
