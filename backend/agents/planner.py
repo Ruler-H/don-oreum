@@ -68,8 +68,8 @@ class _Draft:
     facts: dict[str, str] = field(default_factory=dict)
 
 
-def make_plan(inp: PlannerInput) -> SavingsPlan:
-    """이번 달 실행 계획을 만든다."""
+def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
+    """이번 달 실행 계획을 만든다. use_llm=False 면 Gemini 없이 템플릿 문장 (시간 초과 대체용)."""
     goal = inp.goal
     recommended = _recommended(inp)
     target = inp.products.monthly_deposit
@@ -93,7 +93,7 @@ def make_plan(inp: PlannerInput) -> SavingsPlan:
         ),
     }
 
-    narrative = _narrate(inp, drafts, summary_values)
+    narrative = _narrate(inp, drafts, summary_values) if use_llm else None
     if narrative is None:
         texts = [(d.fallback_title, d.fallback_detail) for d in drafts]
         summary = _fallback_summary(summary_values, projected >= goal.target_amount)

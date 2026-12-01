@@ -135,6 +135,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"  # collectstatic 결과, whitenoise 가 �
 # React 빌드 결과(frontend `npm run build` 의 dist).
 # Docker 이미지에서는 /app/frontend_dist 에 들어간다. 있으면 정적 파일로 모으고(/static/assets/...),
 # 그 밖의 경로는 core.views.spa 가 index.html 을 돌려준다.
+# 시연용 스냅샷 (페르소나 정상 결과). 실패·지연 때 대신 보여 준다. manage.py snapshot_demo 로 만든다
+DEMO_SNAPSHOT_DIR = Path(os.environ.get("DEMO_SNAPSHOT_DIR", BASE_DIR / "agents" / "snapshots"))
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", BASE_DIR / "frontend_dist"))
 STATICFILES_DIRS = [FRONTEND_DIST] if FRONTEND_DIST.is_dir() else []
 

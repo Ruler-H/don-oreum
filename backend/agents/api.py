@@ -6,7 +6,7 @@ from ninja.errors import HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 from pydantic import ValidationError
 
-from agents import orchestrator, services, streaming
+from agents import resilience, services, streaming
 from agents.mcp_client import ToolCallError, ToolNotFound
 from agents.orchestrator import UserPlan
 from agents.services import UserAnalysis
@@ -67,7 +67,7 @@ async def user_plan(request, user_id: str):
     """이번 달 실행 계획 (MCP 도구로 데이터 수집 → 지출 분석·상품 비교 병렬 → 플래너)."""
     payload = _plan_request(request)
     try:
-        return await orchestrator.run_plan(
+        return await resilience.serve_plan(
             user_id,
             months=payload.months,
             goal_amount=payload.goal_amount,
@@ -77,6 +77,25 @@ async def user_plan(request, user_id: str):
         raise HttpError(404, "사용자를 찾을 수 없습니다.") from exc
     except (ToolCallError, GoogleAPIError) as exc:
         raise HttpError(502, "실행 계획을 만들지 못했습니다.") from exc
+    except TimeoutError as exc:
+        raise HttpError(504, "실행 계획을 만드는 데 시간이 너무 오래 걸렸습니다.") from exc
+
+
+# 합성 페르소나 데모라 로그인 없이 공개 (user_analysis 와 같은 이유)
+@router.get(
+    "/users/{user_id}/plan/snapshot",
+    response=UserPlan,
+    auth=None,
+    url_name="user-plan-snapshot",
+)
+def user_plan_snapshot(request, user_id: str):
+    """시연용 스냅샷 (미리 저장한 정상 결과).
+
+    화면이 미리 받아 두고, 서버에 닿지 못할 때 보여 준다.
+    """
+    if snapshot := resilience.load_snapshot(user_id):
+        return snapshot
+    raise HttpError(404, "저장된 결과가 없습니다.")
 
 
 # 합성 페르소나 데모라 로그인 없이 공개 (user_analysis 와 같은 이유)

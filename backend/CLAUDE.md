@@ -54,6 +54,11 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 - 테스트에서는 실제 BigQuery나 Vertex AI를 호출하지 않는다. 클라이언트를 mock 한다.
 - BigQuery와 Vertex AI 호출은 동기 블로킹이다. `async def` 엔드포인트에서 부를 때는 `asgiref.sync.sync_to_async`로 감싼다.
 
+## 시연 안정성 (에이전트 실패·지연)
+- 에이전트마다 시간 한도(`orchestrator.AGENT_TIMEOUTS`)가 있다. 넘기거나 실패하면 그 에이전트만 대체 결과(템플릿 문장, 빈 혜택·상품 목록, 규칙만 쓴 가드레일)를 쓰고 나머지는 그대로 낸다. `UserPlan.degraded` 에 기록하고 캐시하지 않는다.
+- 요청 전체는 `resilience.serve_plan` 이 50초 한도를 둔다. 넘기거나 데이터 조회가 실패하거나 가드레일이 block 하면 `agents/snapshots/<user>.json`(기본 요청만)을 `source="snapshot"` 으로 돌려준다.
+- 새 에이전트·단계를 넣으면 `STEP_AGENT`·`AGENT_TIMEOUTS` 에 등록하고 대체 결과(`fallback=`)를 정한다. 없는 사용자(`ToolNotFound`)는 대체하지 않는다.
+
 ## 명령
 `backend/` 에서 실행한다. 스크립트 정의는 `pyproject.toml` 의 `[tool.pdm.scripts]` 에 있고, 목록은 `pdm run --list` 로 본다.
 ```
@@ -63,6 +68,7 @@ pdm run asgi              # uvicorn ASGI 서버 (배포와 같은 방식, /mcp �
 pdm run mcp               # 에이전트 도구 MCP 서버 (stdio)
 pdm run test-live         # 페르소나 기대 결과 실데이터 검증 (ADC 로그인 필요)
 pdm run python manage.py bench_plan --runs 2 --json ../data/bench-plan.json   # 순차 vs 병렬 응답 시간 (실제 호출, 수 분)
+pdm run python manage.py snapshot_demo --tries 3   # 시연용 스냅샷 → agents/snapshots/ (데이터·프롬프트를 바꾸면 다시 만들어 커밋)
 pdm run python manage.py ingest_youth_policies   # 청년정책 수집 → youth_policies
 pdm run python manage.py embed_youth_policies    # 정책 임베딩 → youth_policy_embeddings (수집 후)
 pdm run check             # 린트 + Django 체크 + 마이그레이션 누락 + 테스트 (완료 보고 전 필수)

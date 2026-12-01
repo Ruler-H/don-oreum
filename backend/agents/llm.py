@@ -12,7 +12,8 @@ from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger(__name__)
 
-TIMEOUT_MS = 60_000
+# 요청 하나의 한도. 에이전트 단위 한도(orchestrator.AGENT_TIMEOUTS)가 따로 있어 길게 잡지 않는다
+TIMEOUT_MS = 20_000
 
 
 class LLMError(Exception):
@@ -44,7 +45,7 @@ def _create_client() -> genai.Client:
             timeout=TIMEOUT_MS,
             # 429(쿼터)·5xx 는 지수 백오프로 재시도
             retry_options=types.HttpRetryOptions(
-                attempts=3, initial_delay=1.0, max_delay=8.0, http_status_codes=[429, 500, 503]
+                attempts=2, initial_delay=1.0, max_delay=4.0, http_status_codes=[429, 500, 503]
             ),
         ),
     )

@@ -18,6 +18,7 @@ parallel=False 는 같은 일을 순서대로 한다 (병렬 효과 측정용, m
 """
 
 import asyncio
+import logging
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
@@ -27,7 +28,7 @@ from pydantic import Field
 
 from agents import benefits as benefit_agent
 from agents import guardrail, planner, products, spending
-from agents.mcp_client import DonOreumTools
+from agents.mcp_client import DonOreumTools, ToolNotFound
 from agents.schemas import (
     BenefitInput,
     BenefitSearchResult,
@@ -62,11 +63,26 @@ STEP_AGENT = {
 }
 Agent = Literal["data", "spending", "benefits", "products", "planner", "guardrail"]
 
+logger = logging.getLogger(__name__)
+
+# 에이전트별 시간 한도(초). 넘기거나 실패하면 그 에이전트만 대체 결과로 바꾸고 나머지는 계속한다.
+# 데이터 조회는 대체할 것이 없어 실패가 그대로 올라간다 (resilience.serve_plan 이 스냅샷으로 대체).
+AGENT_TIMEOUTS: dict[str, float] = {
+    "data": 15,
+    "spending": 20,
+    "benefits": 25,
+    "products": 20,
+    "planner": 25,
+    "guardrail": 20,
+}
+
 
 class ProgressEvent(Contract):
     """단계가 시작·끝날 때 보내는 진행 알림 (SSE `step` 이벤트)."""
 
-    status: Literal["start", "done", "error"]
+    status: Literal["start", "done", "fallback", "error"] = Field(
+        description="fallback: 실패·시간 초과로 대체 결과를 썼다"
+    )
     agent: Agent
     step: str
     at: float = Field(description="요청 시작 후 몇 초")
@@ -78,6 +94,7 @@ class StepTiming(Contract):
     step: str
     started_at: float = Field(description="요청 시작 후 몇 초에 시작했는지")
     seconds: float = Field(description="걸린 시간(초)")
+    fallback: bool = Field(False, description="실패·시간 초과로 대체 결과를 썼는지")
 
 
 class UserPlan(Contract):
@@ -94,6 +111,12 @@ class UserPlan(Contract):
     steps: list[StepTiming] = Field(description="단계별 실행 시각 (병렬 구간이 겹쳐 보인다)")
     tool_calls: list[str] = Field(description="호출한 MCP 도구 (호출 순)")
     total_seconds: float
+    degraded: list[Agent] = Field(
+        default_factory=list, description="대체 결과를 쓴 에이전트 (실패·시간 초과)"
+    )
+    source: Literal["live", "cache", "snapshot"] = Field(
+        "live", description="live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 시연용 저장본"
+    )
 
 
 OnEvent = Callable[[dict[str, Any]], None]
@@ -105,15 +128,30 @@ class _Timer:
         self.steps: list[StepTiming] = []
         self.on_event = on_event
 
-    async def __call__[T](self, step: str, work: Awaitable[T]) -> T:
+    async def __call__[T](
+        self, step: str, work: Awaitable[T], *, fallback: Callable[[], T] | None = None
+    ) -> T:
+        """work 를 에이전트 시간 한도 안에서 기다린다.
+
+        실패하거나 한도를 넘기면 fallback 결과를 돌려준다 (없으면 예외를 그대로 올린다).
+        없는 사용자(ToolNotFound)는 대체하지 않는다.
+        """
         agent = STEP_AGENT[step]
         began = time.perf_counter()
         self._emit("start", agent, step, began)
         status = "error"
         try:
-            result = await work
+            result = await asyncio.wait_for(work, AGENT_TIMEOUTS[agent])
             status = "done"
             return result
+        except ToolNotFound:
+            raise
+        except Exception as exc:
+            if fallback is None:
+                raise
+            logger.warning("%s 실패·시간 초과 → 대체 결과: %r", step, exc)
+            status = "fallback"
+            return fallback()
         finally:
             seconds = round(time.perf_counter() - began, 2)
             self.steps.append(
@@ -122,6 +160,7 @@ class _Timer:
                     step=step,
                     started_at=round(began - self.start, 2),
                     seconds=seconds,
+                    fallback=status == "fallback",
                 )
             )
             self._emit(status, agent, step, time.perf_counter(), seconds)
@@ -151,7 +190,7 @@ async def run_plan(
 ) -> UserPlan:
     key = f"agents:plan:{user_id}:{months}:{goal_amount}:{goal_months}"
     if use_cache and (cached := cache.get(key)):
-        return UserPlan.model_validate_json(cached)
+        return UserPlan.model_validate_json(cached).model_copy(update={"source": "cache"})
 
     timer = _Timer(on_event)
     run = _gather if parallel else _one_by_one
@@ -170,10 +209,23 @@ async def run_plan(
         numbers = spending.numbers_only(summary, leaks)
 
         # 2단계: 지출 분석 ∥ 혜택 탐색 ∥ 상품 비교 (서로의 결과가 필요 없다)
+        #   하나가 실패·시간 초과여도 나머지는 그대로 쓰고, 그 하나만 대체 결과로 바꾼다
         analysis, benefits, comparison = await run(
-            timer("지출 분석", asyncio.to_thread(spending.explain, profile, summary, leaks)),
-            timer("혜택 탐색", search_benefits(t, profile, goal)),
-            timer("상품 비교", _compare(t, profile, goal, numbers)),
+            timer(
+                "지출 분석",
+                asyncio.to_thread(spending.explain, profile, summary, leaks),
+                fallback=lambda: numbers,  # 숫자는 그대로, 문장만 템플릿
+            ),
+            timer(
+                "혜택 탐색",
+                search_benefits(t, profile, goal),
+                fallback=lambda: BenefitSearchResult(user_id=profile.user_id, benefits=[]),
+            ),
+            timer(
+                "상품 비교",
+                _compare(t, profile, goal, numbers),
+                fallback=lambda: _no_products(numbers, goal),
+            ),
         )
         tool_calls = list(t.calls)
 
@@ -181,10 +233,18 @@ async def run_plan(
     planner_input = PlannerInput(
         profile=profile, goal=goal, spending=analysis, benefits=benefits, products=comparison
     )
-    plan = await timer("플래너", asyncio.to_thread(planner.make_plan, planner_input))
+    plan = await timer(
+        "플래너",
+        asyncio.to_thread(planner.make_plan, planner_input),
+        fallback=lambda: planner.make_plan(planner_input, use_llm=False),
+    )
 
     # 4단계: 가드레일 (문제가 있으면 한 번 고쳐서 다시 검사, 그래도 남으면 block)
-    checked = await timer("가드레일", asyncio.to_thread(_guard, planner_input, plan))
+    checked = await timer(
+        "가드레일",
+        asyncio.to_thread(_guard, planner_input, plan),
+        fallback=lambda: _guard(planner_input, plan, use_llm=False),
+    )
     planner_input, plan, guard, revisions = await _revise_if_needed(
         timer, summary, leaks, planner_input, plan, checked
     )
@@ -202,10 +262,12 @@ async def run_plan(
         steps=sorted(timer.steps, key=lambda s: s.started_at),
         tool_calls=tool_calls,
         total_seconds=timer.elapsed,
+        degraded=sorted({s.agent for s in timer.steps if s.fallback}),
     )
     # Gemini 가 실패해 템플릿 문장이 섞인 결과는 캐시하지 않는다
     if (
         use_cache
+        and not result.degraded
         and guard.verdict == Verdict.PASS
         and analysis.ai_explained
         and plan.ai_explained
@@ -251,8 +313,20 @@ async def _compare(
     )
 
 
-def _guard(planner_input: PlannerInput, plan: SavingsPlan) -> GuardrailResult:
-    return guardrail.check(GuardrailInput(planner_input=planner_input, plan=plan))
+def _guard(
+    planner_input: PlannerInput, plan: SavingsPlan, *, use_llm: bool = True
+) -> GuardrailResult:
+    """use_llm=False 는 규칙 검사만 (Gemini 검사가 시간 한도를 넘겼을 때)."""
+    return guardrail.check(GuardrailInput(planner_input=planner_input, plan=plan), use_llm=use_llm)
+
+
+def _no_products(numbers: SpendingAnalysis, goal: SavingsGoal) -> ProductComparison:
+    """상품 비교 대체: 후보 없이 납입액·기간만 (플래너는 금리 0% 로 계산한다)."""
+    return ProductComparison(
+        monthly_deposit=max(0, products.monthly_deposit(numbers, goal)),
+        term_months=products.saving_term(goal.months),
+        candidates=[],
+    )
 
 
 async def _revise_if_needed(
@@ -286,9 +360,19 @@ async def _revise_if_needed(
         update={"spending": spending_analysis, "products": comparison, "revision_feedback": errors}
     )
     if any(p.startswith("plan.") or p == "*" for p in paths):
-        plan = await timer("플래너 재작성", asyncio.to_thread(planner.make_plan, planner_input))
+        retry_input = planner_input
+        plan = await timer(
+            "플래너 재작성",
+            asyncio.to_thread(planner.make_plan, retry_input),
+            fallback=lambda: planner.make_plan(retry_input, use_llm=False),
+        )
 
-    rechecked = await timer("가드레일 재검사", asyncio.to_thread(_guard, planner_input, plan))
+    final_input, final_plan = planner_input, plan
+    rechecked = await timer(
+        "가드레일 재검사",
+        asyncio.to_thread(_guard, final_input, final_plan),
+        fallback=lambda: _guard(final_input, final_plan, use_llm=False),
+    )
     if rechecked.verdict != Verdict.PASS:
         rechecked = rechecked.model_copy(update={"verdict": Verdict.BLOCK})
     return planner_input.model_copy(update={"revision_feedback": []}), plan, rechecked, 1
