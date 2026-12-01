@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { streamPlan } from '../api/plan';
-import type { ProgressEvent, UserPlan } from '../api/types';
+import type { ProgressEvent, ToolEvent, UserPlan } from '../api/types';
 import { getSnapshot } from '../lib/snapshots';
 
 export type PlanState =
   | { status: 'idle' }
-  | { status: 'loading'; events: ProgressEvent[] }
+  | { status: 'loading'; events: ProgressEvent[]; tools: ToolEvent[] }
   | { status: 'success'; plan: UserPlan }
   | { status: 'error'; message: string };
 
 type Result = { key: string; plan?: UserPlan; error?: string };
-type Progress = { key: string; events: ProgressEvent[] };
+type Progress = { key: string; events: ProgressEvent[]; tools: ToolEvent[] };
 
 /**
  * userId(또는 attempt)가 바뀌면 계획을 SSE 로 새로 불러온다. 이전 요청은 취소한다.
@@ -29,10 +29,15 @@ export function usePlan(userId: string | null, attempt = 0): PlanState {
     streamPlan(userId, {
       signal: controller.signal,
       onStep: (event) =>
-        setProgress((prev) => ({
-          key,
-          events: prev?.key === key ? [...prev.events, event] : [event],
-        })),
+        setProgress((prev) => {
+          const base = prev?.key === key ? prev : { key, events: [], tools: [] };
+          return { ...base, events: [...base.events, event] };
+        }),
+      onTool: (event) =>
+        setProgress((prev) => {
+          const base = prev?.key === key ? prev : { key, events: [], tools: [] };
+          return { ...base, tools: [...base.tools, event] };
+        }),
     })
       .then((plan) => setResult({ key, plan }))
       .catch((error: unknown) => {
@@ -46,7 +51,8 @@ export function usePlan(userId: string | null, attempt = 0): PlanState {
 
   if (!key) return { status: 'idle' };
   if (result?.key !== key) {
-    return { status: 'loading', events: progress?.key === key ? progress.events : [] };
+    const current = progress?.key === key ? progress : null;
+    return { status: 'loading', events: current?.events ?? [], tools: current?.tools ?? [] };
   }
   if (result.plan) return { status: 'success', plan: result.plan };
   return { status: 'error', message: result.error ?? '알 수 없는 오류가 생겼어요.' };

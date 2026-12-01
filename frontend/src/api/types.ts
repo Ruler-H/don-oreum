@@ -31,3 +31,12 @@ export type ProgressEvent = {
   at: number;
   seconds: number | null;
 };
+
+/** SSE `tool` 이벤트: 에이전트가 MCP 도구를 부름 (backend agents/orchestrator.py ToolEvent) */
+export type ToolEvent = {
+  status: 'start' | 'done' | 'error';
+  agent: Agent;
+  tool: string;
+  at: number;
+  seconds: number | null;
+};

@@ -63,7 +63,7 @@ export function App() {
                   {persona.name}님의 거래 내역과 청년 정책, 적금 상품을 에이전트 여섯이 나눠
                   살펴보고 있어요. 보통 20~30초 걸려요.
                 </p>
-                <AgentActivity events={state.events} />
+                <AgentActivity events={state.events} tools={state.tools} />
               </>
             )}
 
@@ -92,7 +92,11 @@ export function App() {
               <>
                 <PlanNotice plan={state.plan} />
                 {state.plan.source !== 'snapshot' && (
-                  <AgentSummary steps={state.plan.steps} totalSeconds={state.plan.total_seconds} />
+                  <AgentSummary
+                    steps={state.plan.steps}
+                    totalSeconds={state.plan.total_seconds}
+                    toolCount={state.plan.tool_calls.length}
+                  />
                 )}
                 <SpendingSection spending={state.plan.spending} />
                 <BenefitsSection benefits={state.plan.benefits} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgressEvent } from '../api/types';
-import { agentProgress, parallelGain } from './agents';
+import { agentProgress, parallelGain, toolCalls } from './agents';
 
 const ev = (
   status: ProgressEvent['status'],
@@ -31,5 +31,23 @@ describe('parallelGain', () => {
     ] as const;
 
     expect(parallelGain([...steps], 15)).toEqual({ total: 15, sequential: 17, agents: 3 });
+  });
+});
+
+describe('toolCalls', () => {
+  it('같은 도구를 여러 번 불러도 끝난 것부터 차례로 표시한다', () => {
+    const t = (status: 'start' | 'done', tool: string) =>
+      ({ status, agent: 'benefits', tool, at: 0, seconds: null }) as const;
+
+    const calls = toolCalls([
+      t('start', 'search_policies'),
+      t('start', 'search_policies'),
+      t('done', 'search_policies'),
+    ]);
+
+    expect(calls.benefits).toEqual([
+      { tool: 'search_policies', status: 'done' },
+      { tool: 'search_policies', status: 'start' },
+    ]);
   });
 });

@@ -1,4 +1,4 @@
-import type { Agent, ProgressEvent, StepTiming } from '../api/types';
+import type { Agent, ProgressEvent, StepTiming, ToolEvent } from '../api/types';
 
 // 화면에 보여 주는 에이전트 순서와 이름 (backend STEP_AGENT 의 키)
 export const AGENTS: { id: Agent; label: string; detail: string }[] = [
@@ -25,6 +25,23 @@ export function agentProgress(events: ProgressEvent[]): AgentProgress {
         : { status: e.status, seconds: e.seconds };
   }
   return progress;
+}
+
+export type ToolCall = { tool: string; status: ToolEvent['status'] };
+
+/** 도구 알림 → 에이전트별 MCP 도구 호출 목록 (부른 순서, 끝나면 상태가 바뀐다) */
+export function toolCalls(events: ToolEvent[]): Partial<Record<Agent, ToolCall[]>> {
+  const calls: Partial<Record<Agent, ToolCall[]>> = {};
+  for (const e of events) {
+    const list = (calls[e.agent] ??= []);
+    if (e.status === 'start') {
+      list.push({ tool: e.tool, status: 'start' });
+    } else {
+      const open = list.find((c) => c.tool === e.tool && c.status === 'start');
+      if (open) open.status = e.status;
+    }
+  }
+  return calls;
 }
 
 /** 끝난 상태 (대체 결과도 끝난 것으로 본다) */

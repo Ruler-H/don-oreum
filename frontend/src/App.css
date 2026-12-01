@@ -406,3 +406,24 @@
 .agents__item[data-status='fallback'] .agents__status {
   color: var(--color-basalt-700);
 }
+
+/* 에이전트가 부른 MCP 도구 */
+.agents__tools {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-bada-600);
+}
+
+.agents__tool[data-status='start'] {
+  color: var(--color-basalt-500);
+  animation: pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+.agents__tool[data-status='error'] {
+  color: var(--color-heuk-600);
+  text-decoration: line-through;
+}

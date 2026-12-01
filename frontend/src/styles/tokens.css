@@ -37,6 +37,7 @@
 
   /* 서체 */
   --font-sans: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace; /* MCP 도구 이름 같은 코드 식별자만 */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;

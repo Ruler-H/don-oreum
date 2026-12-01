@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { ApiError } from './api/client';
 import * as planApi from './api/plan';
-import type { ProgressEvent, UserPlan } from './api/types';
+import type { ProgressEvent, ToolEvent, UserPlan } from './api/types';
 import { forgetSnapshots } from './lib/snapshots';
 import fixture from './test/fixtures/plan-u002.json';
 
@@ -204,5 +204,25 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
     expect(await screen.findByText(/혜택 탐색은\(는\) 시간이 오래 걸려/)).toBeInTheDocument();
+  });
+
+  it('에이전트가 부르는 MCP 도구를 그 아래에 보여 준다', async () => {
+    let onTool: (e: ToolEvent) => void = () => {};
+    vi.spyOn(planApi, 'streamPlan').mockImplementation((_id, options) => {
+      onTool = options?.onTool ?? onTool;
+      return new Promise(() => {});
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    const tool = (status: ToolEvent['status'], name: string) =>
+      act(() => onTool({ status, agent: 'products', tool: name, at: 0, seconds: null }));
+
+    tool('start', 'search_savings');
+    tool('done', 'search_savings');
+    tool('start', 'get_saving_conditions');
+
+    const list = screen.getByRole('list', { name: '상품 비교가 부른 MCP 도구' });
+    expect(within(list).getByText('search_savings')).toHaveAttribute('data-status', 'done');
+    expect(within(list).getByText('get_saving_conditions')).toHaveAttribute('data-status', 'start');
   });
 });

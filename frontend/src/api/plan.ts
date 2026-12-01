@@ -1,6 +1,6 @@
 import { ApiError, BASE_URL, errorMessage, request, TIMEOUT_MESSAGE } from './client';
 import { readSse } from './sse';
-import type { ProgressEvent, UserPlan } from './types';
+import type { ProgressEvent, ToolEvent, UserPlan } from './types';
 
 /** 이번 달 실행 계획 (지출 분석·혜택·적금·계획). 진행 상황 없이 결과만. */
 export function fetchPlan(userId: string, signal?: AbortSignal): Promise<UserPlan> {
@@ -18,14 +18,19 @@ export function fetchSnapshot(userId: string, signal?: AbortSignal): Promise<Use
 // 진행 상황을 보여 주므로 한 번에 받는 요청(60초)보다 넉넉히 기다린다
 export const STREAM_TIMEOUT_MS = 120_000;
 
-type StreamOptions = { signal?: AbortSignal; onStep?: (event: ProgressEvent) => void };
+type StreamOptions = {
+  signal?: AbortSignal;
+  onStep?: (event: ProgressEvent) => void;
+  onTool?: (event: ToolEvent) => void;
+};
 
 /**
- * 실행 계획을 SSE 로 받는다. 에이전트가 시작·끝날 때마다 onStep 을 부르고, 결과를 돌려준다.
+ * 실행 계획을 SSE 로 받는다. 에이전트가 시작·끝날 때마다 onStep, MCP 도구를 부를 때마다 onTool 을
+ * 부르고, 결과를 돌려준다.
  * 서버가 보낸 error 이벤트는 ApiError(status) 로 바꾼다.
  */
 export async function streamPlan(userId: string, options: StreamOptions = {}): Promise<UserPlan> {
-  const { signal, onStep } = options;
+  const { signal, onStep, onTool } = options;
   const timeout = AbortSignal.timeout(STREAM_TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
@@ -39,6 +44,7 @@ export async function streamPlan(userId: string, options: StreamOptions = {}): P
 
     for await (const { event, data } of readSse(response.body)) {
       if (event === 'step') onStep?.(data as ProgressEvent);
+      else if (event === 'tool') onTool?.(data as ToolEvent);
       else if (event === 'result') return data as UserPlan;
       else if (event === 'error') {
         const { status, message } = data as { status: number; message: string };
