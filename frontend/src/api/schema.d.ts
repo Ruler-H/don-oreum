@@ -725,6 +725,11 @@ export interface components {
        * @description 가구원 수
        */
       household_size?: number | null;
+      /**
+       * Household Income
+       * @description 가구 월 소득 (가구원 소득 합계). 1인 가구거나 모르면 None
+       */
+      household_income?: number | null;
     };
     /**
      * ActionType
