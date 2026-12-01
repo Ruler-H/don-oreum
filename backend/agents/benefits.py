@@ -12,6 +12,7 @@
 
 import json
 import logging
+import re
 
 from pydantic import Field, HttpUrl, TypeAdapter, ValidationError
 
@@ -98,22 +99,50 @@ def search_queries(inp: BenefitInput) -> tuple[str, str, str]:
     return profile_query, goal_query, ASSET_QUERY
 
 
+# 같은 사업의 연도별·기관별 공고를 하나로 묶을 때 이름에서 지우는 말
+_NAME_NOISE = re.compile(
+    r"\([^)]*\)|\[[^\]]*\]|\d+\s*년|\s+|사업|운영|한시|특별|지원|모집|공고|제\d+차"
+)
+
+
+def program_key(name: str) -> str:
+    """같은 사업이면 같은 키 (괄호·연도·'사업'·'운영'·'지원' 같은 말을 뺀 이름).
+
+    예: '(국토부) 26년 청년월세 지원사업'·'청년월세 한시 특별지원' → '청년월세',
+    '청년내일저축계좌사업'·'청년내일저축계좌 운영' → '청년내일저축계좌'.
+    """
+    key = _NAME_NOISE.sub("", name)
+    if not key:
+        key = re.sub(r"\s+|사업|운영|지원", "", name)
+    return key
+
+
 def merge(*results: list[PolicyDoc]) -> list[PolicyDoc]:
-    """쿼리별 결과를 순위대로 번갈아 합친다. 같은 이름(연도별 공고)은 먼저 나온 하나만.
+    """쿼리별 결과를 순위대로 번갈아 합친다. 같은 사업(연도별·기관별 공고)은 하나만.
 
     거리로만 정렬하면 한 쿼리(예: 목표 쿼리의 전국 대출 상품) 결과가 상위를 다 차지해,
     프로필 쿼리로 찾은 제주 정책이 판정 대상에서 빠진다.
+    같은 사업이 여러 건이면 먼저 나온 자리에, 사업 기간이 가장 늦게 끝나는(최신) 공고를 둔다.
     """
     merged: list[PolicyDoc] = []
-    seen: set[str] = set()
+    index: dict[str, int] = {}
     for rank in range(max((len(r) for r in results), default=0)):
         for docs in results:
-            if rank < len(docs):
-                key = " ".join(docs[rank].name.split())
-                if key not in seen:
-                    seen.add(key)
-                    merged.append(docs[rank])
+            if rank >= len(docs):
+                continue
+            doc = docs[rank]
+            key = program_key(doc.name)
+            if key not in index:
+                index[key] = len(merged)
+                merged.append(doc)
+            elif _newer(doc, merged[index[key]]):
+                merged[index[key]] = doc
     return merged
+
+
+def _newer(a: PolicyDoc, b: PolicyDoc) -> bool:
+    """a 의 사업 기간이 b 보다 늦게 끝나는지 (끝나는 날이 없으면 비교하지 않는다)."""
+    return a.biz_end is not None and b.biz_end is not None and a.biz_end > b.biz_end
 
 
 # 온통청년 데이터에는 진행 중으로 남아 있지만 신규 가입이 끝난 정책 (정책 ID → 이유).

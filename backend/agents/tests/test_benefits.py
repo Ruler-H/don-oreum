@@ -292,3 +292,32 @@ def test_신규_가입이_끝난_정책은_판정하지_않고_해당_없음과_
     llm.assert_not_called()
     assert b.eligibility == Eligibility.INELIGIBLE
     assert b.unmet_conditions == ["2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)"]
+
+
+@pytest.mark.parametrize(
+    ("names", "same"),
+    [
+        (["(국토부) 26년 청년월세 지원사업", "청년월세 지원", "청년월세 한시 특별지원"], True),
+        (["청년내일저축계좌사업", "청년내일저축계좌 운영"], True),
+        (["청년월세 지원", "제주 청년 희망충전 월세 지원"], False),
+        (["청년전용 보증부 월세대출", "청년 전월세 대출보증"], False),
+        (["청년미래적금", "청년 자산형성 지원(청년도약계좌)"], False),
+    ],
+)
+def test_같은_사업의_연도별_기관별_공고는_같은_키(names, same):
+    keys = {benefits.program_key(n) for n in names}
+    assert (len(keys) == 1) is same
+
+
+def test_같은_사업은_하나로_합치고_가장_최근_공고를_남긴다():
+    old = doc("old", "청년월세 한시 특별지원").model_copy(update={"biz_end": date(2025, 12, 31)})
+    new = doc("new", "(국토부) 26년 청년월세 지원사업").model_copy(
+        update={"biz_end": date(2026, 12, 31)}
+    )
+    other = doc("jeju", "제주 청년 희망충전 월세 지원")
+    saving_a, saving_b = doc("a", "청년내일저축계좌사업"), doc("b", "청년내일저축계좌 운영")
+
+    merged = benefits.merge([old, other, saving_a], [new, saving_b])
+
+    # 순위대로 번갈아: old(→new 로 바뀜), new, jeju, b(먼저 나옴), a(같은 사업이라 빠짐)
+    assert [d.policy_id for d in merged] == ["new", "jeju", "b"]
