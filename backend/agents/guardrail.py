@@ -153,7 +153,8 @@ def _numbers(inp: GuardrailInput) -> Iterable[GuardrailIssue]:
     recommended = _recommended(p)
     rate = recommended.expected_rate if recommended else 0.0
     rate_type = recommended.rate_type if recommended else None
-    expected = _saved(plan.monthly_saving_target, plan.goal.months, rate, rate_type)
+    term = recommended.save_term_months if recommended else None
+    expected = _saved(plan.monthly_saving_target, plan.goal.months, rate, rate_type, term)
     if abs(expected - plan.projected_amount) > PROJECTION_TOLERANCE:
         yield _error(
             "NUM_PROJECTION",

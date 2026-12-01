@@ -102,7 +102,7 @@ def test_MCP_도구_결과를_계약으로_돌려준다(mocked):
     assert profile == PROFILE
     assert leaks == LEAKS
     assert conditions == {("0010001", "A"): SAVING_A}
-    assert interest.after_tax_interest == 192_465
+    assert interest.after_tax_interest == 192_470
     assert calls == ["get_user_profile", "find_leaks", "get_saving_conditions", "calculate_savings"]
     mocked["find_leaks"].assert_called_once_with("u001", 3)
 

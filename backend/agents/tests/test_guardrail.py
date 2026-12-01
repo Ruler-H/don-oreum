@@ -88,7 +88,7 @@ def test_은행_법인명_주식회사는_투자상품이_아니다():
 
 def test_계산값에_있는_금액은_통과한다():
     inp, plan = plan_and_input()
-    text = "매달 59만 원씩 모으면 724만 2,221원이 모여요."
+    text = "매달 59만 원씩 모으면 724만 2,230원이 모여요."
 
     result, _ = check(inp, plan, summary=text)
 

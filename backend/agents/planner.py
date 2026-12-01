@@ -76,8 +76,9 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
     rate = recommended.expected_rate if recommended else 0.0
     rate_type = recommended.rate_type if recommended else None
 
-    projected = _saved(target, goal.months, rate, rate_type)
-    months_to_goal = _months_to(goal.target_amount, target, rate, rate_type)
+    term = recommended.save_term_months if recommended else None
+    projected = _saved(target, goal.months, rate, rate_type, term)
+    months_to_goal = _months_to(goal.target_amount, target, rate, rate_type, term)
     drafts = _drafts(inp, recommended)
 
     summary_values = {
@@ -138,17 +139,28 @@ def _recommended(inp: PlannerInput) -> ProductCandidate | None:
     return next((c for c in inp.products.candidates if c.product_code == code), None)
 
 
-def _saved(monthly: int, months: int, rate: float, rate_type: str | None) -> int:
-    """매달 monthly 원을 months 개월 넣었을 때 모이는 돈 (세후 이자 포함)."""
-    return monthly * months + after_tax(savings_interest(monthly, months, rate, rate_type))
+def _saved(
+    monthly: int, months: int, rate: float, rate_type: str | None, term: int | None = None
+) -> int:
+    """매달 monthly 원을 months 개월 넣었을 때 모이는 돈 (세후 이자 포함).
+
+    이자는 term 개월짜리 적금의 만기를 채웠을 때 한 번만 받는다고 본다 (보수적 가정):
+    만기 전에는 원금만, 만기 뒤에 더 모으는 돈은 이자 없이 원금만 센다.
+    중도해지 이자와 재가입은 계산하지 않는다. term 이 없으면 months 개월짜리 적금으로 본다.
+    """
+    term = term or months
+    interest = after_tax(savings_interest(monthly, term, rate, rate_type)) if months >= term else 0
+    return monthly * months + interest
 
 
-def _months_to(target: int, monthly: int, rate: float, rate_type: str | None) -> int | None:
+def _months_to(
+    target: int, monthly: int, rate: float, rate_type: str | None, term: int | None = None
+) -> int | None:
     """목표 금액까지 걸리는 개월. MAX_MONTHS 안에 못 닿으면 None."""
     if monthly <= 0:
         return None
     for n in range(1, MAX_MONTHS + 1):
-        if _saved(monthly, n, rate, rate_type) >= target:
+        if _saved(monthly, n, rate, rate_type, term) >= target:
             return n
     return None
 

@@ -2,7 +2,11 @@
 
 from decimal import ROUND_DOWN, Decimal
 
-INTEREST_TAX_RATE = Decimal("0.154")  # 이자소득세 14% + 지방소득세 1.4% (일반과세)
+# 일반과세 15.4% = 이자소득세 14% + 지방소득세(소득세의 10%).
+# 은행 원천징수처럼 세목마다 따로 계산하고 10원 미만은 버린다 (국고금관리법 단수 처리).
+INCOME_TAX_RATE = Decimal("0.14")
+LOCAL_TAX_RATE = Decimal("0.1")
+_TEN = Decimal(10)
 
 
 def savings_interest(monthly: int, months: int, annual_rate: float, rate_type: str | None) -> int:
@@ -23,7 +27,17 @@ def savings_interest(monthly: int, months: int, annual_rate: float, rate_type: s
     return int(Decimal(interest).quantize(Decimal(1), rounding=ROUND_DOWN))
 
 
+def interest_tax(interest: int) -> int:
+    """이자에 붙는 세금 (이자소득세 14% + 지방소득세 1.4%, 세목별 10원 미만 버림)."""
+    income = _floor_10(Decimal(interest) * INCOME_TAX_RATE)
+    local = _floor_10(income * LOCAL_TAX_RATE)
+    return int(income + local)
+
+
 def after_tax(interest: int) -> int:
-    """일반과세(15.4%)를 뗀 이자. 세금은 원 단위 버림으로 계산한다."""
-    tax = (Decimal(interest) * INTEREST_TAX_RATE).quantize(Decimal(1), rounding=ROUND_DOWN)
-    return interest - int(tax)
+    """일반과세(15.4%)를 뗀 세후 이자."""
+    return interest - interest_tax(interest)
+
+
+def _floor_10(amount: Decimal) -> Decimal:
+    return (amount / _TEN).quantize(Decimal(1), rounding=ROUND_DOWN) * _TEN

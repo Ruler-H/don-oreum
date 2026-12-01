@@ -15,7 +15,8 @@ import google.auth
 import pytest
 from django.conf import settings
 
-from agents import guardrail, orchestrator
+from agents import guardrail, orchestrator, products
+from agents.calculator import after_tax, savings_interest
 from agents.narration import won
 from agents.orchestrator import UserPlan
 from agents.schemas import ActionType, GuardrailInput, LeakType, PlannerInput
@@ -295,3 +296,53 @@ def test_G3_확인_필요_혜택_신청은_확인이_필요하다고_밝힌다(r
     warnings = [i for i in results[uid].guardrail.issues if i.rule_id == "BENEFIT_NEEDS_CHECK"]
 
     assert not warnings, [i.message for i in warnings]
+
+
+# ---------------------------------------------------------------------------
+# 금액 계산 (틀리면 안 되는 것): 실제 금감원 상품·페르소나로 확인
+# ---------------------------------------------------------------------------
+
+
+def _candidates(r: UserPlan):
+    assert r.products.candidates, "비교할 적금 후보가 없습니다"
+    return r.products.candidates
+
+
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_M1_만기_수령액은_단리_복리를_구분한_세후_금액이다(results, uid):
+    for c in _candidates(results[uid]):
+        assert c.rate_type in ("단리", "복리"), c.product_name
+        pre_tax = savings_interest(
+            c.monthly_deposit, c.save_term_months, c.expected_rate, c.rate_type
+        )
+        assert c.expected_after_tax_interest == after_tax(pre_tax)
+        assert c.expected_after_tax_interest < pre_tax or pre_tax == 0  # 세금을 실제로 뗐다
+        assert c.expected_maturity_amount == (
+            c.monthly_deposit * c.save_term_months + c.expected_after_tax_interest
+        )
+
+
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_M2_월_납입액이_상품_월_한도를_넘지_않는다(results, uid):
+    for c in _candidates(results[uid]):
+        if c.max_monthly_limit:
+            assert c.monthly_deposit <= c.max_monthly_limit, c.product_name
+
+
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_M3_가입_기간은_목표_기간을_넘지_않는_가장_긴_기간이다(results, uid):
+    r = results[uid]
+    expected_term = products.saving_term(r.goal.months)
+    for c in _candidates(r):
+        assert c.save_term_months == expected_term <= r.goal.months, c.product_name
+
+
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_M4_계획의_예상_금액은_추천_상품_만기액과_같은_계산이다(results, uid):
+    r = results[uid]
+    pick = next(
+        c for c in r.products.candidates if c.product_code == r.products.recommended_product_code
+    )
+    assert r.plan.monthly_saving_target == r.products.monthly_deposit == pick.monthly_deposit
+    if r.goal.months == pick.save_term_months:
+        assert r.plan.projected_amount == pick.expected_maturity_amount

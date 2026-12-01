@@ -112,7 +112,7 @@ def test_문장의_숫자는_코드가_채운다():
     assert plan.ai_explained is True
     assert plan.actions[0].detail.endswith("59만 원씩")
     assert plan.actions[1].detail == "매달 16만 7,000원 아껴요"
-    assert plan.summary == "매달 59만 원 모으면 724만 2,221원"
+    assert plan.summary == "매달 59만 원 모으면 724만 2,230원"
 
 
 def test_규칙을_어기면_다시_쓰게_하고_그래도_틀리면_템플릿():
@@ -124,7 +124,7 @@ def test_규칙을_어기면_다시_쓰게_하고_그래도_틀리면_템플릿(
     assert "규칙을 어겼다" in llm.call_args_list[1].args[0]
     assert plan.ai_explained is False
     assert plan.actions[0].title.endswith("자동이체 걸기")
-    assert "목표까지 275만 7,779원이 부족해서, 이대로면 17개월이 걸려요." in plan.summary
+    assert "목표까지 275만 7,770원이 부족해서, 이대로면 17개월이 걸려요." in plan.summary
 
 
 @pytest.mark.parametrize(
@@ -220,3 +220,14 @@ def test_가드레일_지적은_프롬프트에_넣는다():
 )
 def test_다음_급여일(pay_day, today, expected):
     assert planner.next_payday(pay_day, today) == expected
+
+
+def test_목표_기간이_적금_기간보다_길면_만기_뒤_돈은_이자_없이_원금만_센다():
+    # 36개월 적금, 목표 48개월: 이자는 36개월 만기에 한 번, 37~48개월은 원금만
+    term_only = planner._saved(500_000, 36, 4.0, "단리")
+    longer = planner._saved(500_000, 48, 4.0, "단리", term=36)
+
+    assert longer == term_only + 500_000 * 12
+    assert longer < planner._saved(500_000, 48, 4.0, "단리")  # 48개월 상품인 척하면 더 많아 보임
+    # 만기 전에는 원금만 (중도해지 이자는 세지 않는다)
+    assert planner._saved(500_000, 11, 4.0, "단리", term=12) == 500_000 * 11

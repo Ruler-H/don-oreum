@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from agents import tools
-from agents.calculator import after_tax, savings_interest
+from agents.calculator import after_tax, interest_tax, savings_interest
 from agents.schemas import LeakType
 
 PERIOD = {"start_date": date(2026, 9, 1), "end_date": date(2026, 11, 30)}
@@ -249,7 +249,7 @@ def test_기본_금리와_최고_금리로_만기_세후_이자를_계산한다(
     [offer] = tools.filter_savings([option("A", 7.0)], 500_000, age=26, limit=10)
 
     assert offer.after_tax_interest_at_base == after_tax(savings_interest(500_000, 12, 3.0, "단리"))
-    assert offer.after_tax_interest_at_max == 192_465
+    assert offer.after_tax_interest_at_max == 192_470
 
 
 def test_limit_개수까지만_반환한다():
@@ -304,8 +304,30 @@ def test_월복리는_단리보다_이자가_조금_많다():
     assert simple < compound < simple * 1.05
 
 
-def test_세후_이자는_15_4퍼센트를_뗀다():
-    assert after_tax(227_500) == 227_500 - 35_035
+def test_세후_이자는_소득세_14퍼센트와_지방소득세를_세목별_10원_미만_버림으로_뗀다():
+    # 227,500 × 14% = 31,850 / 지방소득세 31,850 × 10% = 3,185 → 3,180
+    assert interest_tax(227_500) == 31_850 + 3_180
+    assert after_tax(227_500) == 192_470
+    # 10원 미만이 생기는 경우: 12,345 × 14% = 1,728.3 → 1,720 / 172 → 170
+    assert interest_tax(12_345) == 1_720 + 170
+    assert after_tax(0) == 0
+
+
+@pytest.mark.parametrize("interest", [1, 99, 1_000, 123_456, 9_999_999])
+def test_세금은_15_4퍼센트를_넘지_않고_20원_넘게_모자라지_않는다(interest):
+    tax = interest_tax(interest)
+    assert interest * 0.154 - 20 < tax <= interest * 0.154
+
+
+def test_월복리는_매달_넣은_돈마다_남은_개월만큼_복리로_붙는다():
+    # 10만 원 × 12개월 × 연 3% 월복리: Σ 100,000 × ((1 + 0.0025)^k − 1), k = 1…12 = 19,679.87…
+    assert savings_interest(100_000, 12, 3.0, "복리") == 19_679
+    # 같은 조건 단리: 100,000 × 0.03 × 78 / 12 = 19,500
+    assert savings_interest(100_000, 12, 3.0, "단리") == 19_500
+
+
+def test_금리_유형을_모르면_이자가_적은_단리로_계산한다():
+    assert savings_interest(100_000, 12, 3.0, None) == savings_interest(100_000, 12, 3.0, "단리")
 
 
 @pytest.mark.parametrize(
