@@ -9,6 +9,7 @@ frontend/   React (Vite + TypeScript, npm)   → 세부 규칙: frontend/CLAUDE.
 backend/    Django (+ django-ninja, pdm)     → 세부 규칙: backend/CLAUDE.md
 data/       로컬 데이터 (git 미추적, 코드에서 경로 하드코딩 금지)
 .claude/    Claude Code 하네스 (settings, hooks, agents, commands)
+infra/      배포 인프라 준비 스크립트 (Cloud Build 트리거). 배포 설정은 루트 cloudbuild.yaml
 ```
 
 ## 공통 규칙

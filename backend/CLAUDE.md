@@ -79,6 +79,7 @@ pdm run makemigrations    # 마이그레이션 생성
 pdm run migrate           # 마이그레이션 적용 (로컬 DB만)
 pdm run python manage.py collectstatic --noinput   # 배포 전 정적 파일 수집 (whitenoise)
 cd .. && docker build -t don-oreum .               # 배포 이미지 (루트 Dockerfile: React 빌드 + Django, 실행: uvicorn --port $PORT)
+# 배포: main push → Cloud Build(루트 cloudbuild.yaml). 운영 설정(비밀값·허용 주소)은 cloudbuild.yaml 의 deploy 단계가 넣는다
 ```
 - 루트 `Dockerfile` 은 `pdm.lock` 의 운영 의존성만 설치한다. 의존성을 바꾸면 `pdm.lock` 을 갱신해야 이미지에 반영된다.
 - `.env`·`credentials/` 는 `.dockerignore` 로 이미지에서 제외한다. 설정은 실행 시 환경변수로 주입한다.

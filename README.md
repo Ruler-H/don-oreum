@@ -66,7 +66,7 @@ npm run dev        # http://localhost:5173
 ```bash
 docker build -t don-oreum .          # 저장소 루트에서
 docker run --rm -p 8000:8000 -e PORT=8000 \
-  -e DJANGO_SECRET_KEY=... -e DJANGO_ALLOWED_HOSTS=localhost \
+  -e DJANGO_SECRET_KEY=... -e DJANGO_ALLOWED_HOSTS=localhost -e DJANGO_SECURE_SSL=False \
   -e GCP_PROJECT_ID=... -e DATABASE_URL=... \
   don-oreum
 ```
@@ -84,23 +84,27 @@ docker run --rm -p 8000:8000 -e PORT=8000 \
 | URL | https://don-oreum-1027844336031.asia-northeast3.run.app |
 | 이미지 | `asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/app:<git 커밋>` (React + Django) |
 | 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery `jobUser`: 프로젝트, 읽기: `don_oreum` 데이터셋만, Vertex AI `aiplatform.user`) |
-| 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` |
+| 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` (실행 계정만 `secretAccessor`) |
+| 허용 주소 | `DJANGO_ALLOWED_HOSTS` = 위 URL 하나. Cloud Run 의 다른 기본 주소(`…-du.a.run.app`)는 400 |
+| HTTPS | HTTPS 리다이렉트, 보안 쿠키, HSTS 1일 (`DJANGO_SECURE_SSL`, 로컬에서 운영 이미지를 http 로 띄울 땐 `False`) |
 | 공개 | 인증 없이 호출 가능, 최대 인스턴스 3 |
 | 주요 API | `GET /api/savings?months=12` 적금 목록, `GET /api/users/{user_id}/analysis` 지출 분석 + 적금 추천, `POST /api/users/{user_id}/plan` 이번 달 실행 계획 (u001~u003) |
 | MCP 서버 | `/mcp` (Streamable HTTP). 로컬 stdio: `cd backend && pdm run mcp` |
 
-**자동 배포**: `main`에 `backend/**`·`frontend/**`(또는 `Dockerfile`) 변경이 push 되면 GitHub Actions(`.github/workflows/deploy.yml`)가 백엔드 `pdm run check`와 프론트 lint·typecheck·test → 이미지 빌드·푸시 → Cloud Run 배포 → `/api/health`·`/` 확인 순으로 실행한다. 인증은 키 파일 없이 Workload Identity Federation(풀 `github`, 공급자 `don-oreum`, `main` 브랜치만 허용)으로 배포 계정 `don-oreum-deployer`를 사용한다. Actions 탭에서 수동 실행(`workflow_dispatch`)도 가능하다.
+**자동 배포 (Cloud Build)**: `main`에 `backend/**`·`frontend/**`·`Dockerfile`·`cloudbuild.yaml` 변경이 push 되면 Cloud Build 트리거 `don-oreum-deploy`가 [`cloudbuild.yaml`](cloudbuild.yaml)을 실행한다. 백엔드 `pdm run check` ∥ 프론트 lint·typecheck·test ∥ 이미지 빌드 → (검사 통과 시) 푸시 → Cloud Run 배포(비밀값·허용 주소 설정 포함) → 허용 주소 200·다른 주소 400 확인. 약 2분. 실행 계정은 `don-oreum-deployer`.
+트리거·GitHub 연결은 `bash infra/cloudbuild-setup.sh` 로 한 번 만든다 (처음엔 브라우저에서 Cloud Build GitHub 앱 승인).
+GitHub Actions(`.github/workflows/ci.yml`)는 검사만 한다 (PR·push 결과를 GitHub 에서 바로 보려고).
 
-수동 재배포 (커밋한 뒤 저장소 루트에서):
+수동 실행 (저장소 루트에서):
 
 ```bash
-TAG=$(git rev-parse --short HEAD)
-IMG=asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/app:$TAG
-gcloud builds submit . --region=asia-northeast3 --tag=$IMG
-gcloud run deploy don-oreum --region=asia-northeast3 --image=$IMG
+# 트리거를 지금 돌리기 (main 의 최신 커밋)
+gcloud builds triggers run don-oreum-deploy --region=asia-northeast3 --branch=main
+# 작업 트리를 배포 없이 검사·빌드만
+gcloud builds submit --region=asia-northeast3 --config=cloudbuild.yaml --substitutions=_TAG=manual,_DEPLOY=false
 ```
 
-- 환경변수·비밀값·서비스 계정 설정은 이전 리비전 값을 그대로 이어받는다. 바꿀 때만 `--update-env-vars` 등을 붙인다.
+- 배포 단계가 `DJANGO_SECRET_KEY`(Secret Manager)와 `DJANGO_ALLOWED_HOSTS`·`DJANGO_CSRF_TRUSTED_ORIGINS`(URL 하나)를 매번 설정한다. 그 밖의 환경변수·서비스 계정은 이전 리비전 값을 이어받는다.
 - `.gcloudignore`가 `node_modules`·`.venv`·`.env`·자격증명을 업로드에서 제외한다.
 - 현재 Django DB는 컨테이너 안 SQLite라 재시작하면 사라진다. 사용자·세션 데이터가 필요해지면 Cloud SQL을 붙인다.
 
