@@ -83,9 +83,10 @@ docker run --rm -p 8000:8000 -e PORT=8000 \
 | 서비스 | `don-oreum` (프로젝트 `iceu-546`, 리전 `asia-northeast3`) |
 | URL | https://don-oreum-1027844336031.asia-northeast3.run.app |
 | 이미지 | `asia-northeast3-docker.pkg.dev/iceu-546/don-oreum/backend:<git 커밋>` |
-| 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery `jobUser`: 프로젝트, 읽기: `don_oreum` 데이터셋만) |
+| 실행 계정 | `don-oreum-run@iceu-546.iam.gserviceaccount.com` (BigQuery `jobUser`: 프로젝트, 읽기: `don_oreum` 데이터셋만, Vertex AI `aiplatform.user`) |
 | 비밀값 | `DJANGO_SECRET_KEY` ← Secret Manager `django-secret-key` |
 | 공개 | 인증 없이 호출 가능, 최대 인스턴스 3 |
+| 주요 API | `GET /api/savings?months=12` 적금 목록, `GET /api/users/{user_id}/analysis` 지출 분석 + 적금 추천 (u001~u003) |
 
 **자동 배포**: `main`에 `backend/**` 변경이 push 되면 GitHub Actions(`.github/workflows/deploy-backend.yml`)가 `pdm run check` → 이미지 빌드·푸시 → Cloud Run 배포 → `/api/health` 확인 순으로 실행한다. 인증은 키 파일 없이 Workload Identity Federation(풀 `github`, 공급자 `don-oreum`, `main` 브랜치만 허용)으로 배포 계정 `don-oreum-deployer`를 사용한다. Actions 탭에서 수동 실행(`workflow_dispatch`)도 가능하다.
 

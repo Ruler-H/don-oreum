@@ -152,6 +152,6 @@ flowchart LR
 | 혜택 RAG 코퍼스 | 없음. 온통청년 API 키 신청 완료. 공고문 수집 → Vertex AI RAG 코퍼스 구축 후 혜택 탐색 구현. |
 | 우대조건 구조화 테이블 | 없음. Gemini로 `spcl_cnd`·`etc_note`에서 월 한도·가입 대상·우대 조건을 미리 뽑아 BigQuery에 적재. |
 | Gemini 모델 | `VERTEX_MODEL` 기본 `gemini-3.5-flash` (호출당 3~7초, thinking low). 연속 호출 시 429(쿼터)가 나와 SDK 지수 백오프 재시도를 건다. 데모 전 쿼터 확인 필요. |
-| 오케스트레이터·API | `agents/services.py`(파이프라인)와 `POST /api/advisor` 미구현. 병렬 단계는 스레드 풀(BigQuery·Vertex 호출이 동기 블로킹). |
+| 오케스트레이터·API | 1단계 구현: `GET /api/users/{user_id}/analysis` → `agents/services.py` `analyze_user` (BigQuery 4개 병렬 조회 → 지출 분석 → 상품 비교, 결과 10분 캐시). 혜택 탐색·플래너·가드레일을 붙이면 `POST /api/advisor`로 확장. 지금은 합성 데이터라 로그인 없이 공개. |
 | 지연 | Cloud Run(서울) ↔ BigQuery(US) 왕복이 요청당 수백 ms씩 쌓인다. 적금 목록은 공시월 단위로 캐시 가능. |
 | 개인 데이터 | 지금은 합성 데이터. 실서비스는 마이데이터 연동 후 같은 `UserProfile`·거래 형식으로 맞춘다. |
