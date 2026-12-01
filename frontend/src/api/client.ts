@@ -1,0 +1,58 @@
+// 백엔드 호출 공통 처리: 기본 URL, 타임아웃, 오류 변환
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
+export const DEFAULT_TIMEOUT_MS = 60_000;
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+};
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: combined,
+    });
+  } catch (error) {
+    if (timeout.aborted) {
+      throw new ApiError(408, '응답이 너무 오래 걸려요. 잠시 뒤 다시 시도해 주세요.');
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status, await errorMessage(response));
+  }
+  return (await response.json()) as T;
+}
+
+async function errorMessage(response: Response): Promise<string> {
+  try {
+    const data: unknown = await response.json();
+    if (data && typeof data === 'object' && 'detail' in data && typeof data.detail === 'string') {
+      return data.detail;
+    }
+  } catch {
+    // JSON 이 아닌 오류 응답
+  }
+  return `요청에 실패했어요 (${response.status}).`;
+}

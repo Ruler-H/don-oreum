@@ -1,0 +1,68 @@
+/*
+ * 디자인 토큰. 컴포넌트는 이 변수만 쓴다 (frontend/CLAUDE.md "디자인 원칙").
+ * 제주 오름 팔레트: 현무암·억새·오름·바다·감귤. 강조색(감귤)은 한 화면에 한 군데만.
+ */
+:root {
+  /* 색: 현무암 (본문·제목) */
+  --color-basalt-900: #23262b;
+  --color-basalt-700: #474b52;
+  --color-basalt-500: #6f737a;
+  --color-basalt-300: #b5b7ba;
+
+  /* 색: 억새 (배경·구획) */
+  --color-eoksae-50: #faf7f1;
+  --color-eoksae-100: #f2ede2;
+  --color-eoksae-200: #e4dccb;
+
+  /* 색: 오름 (주 행동·진행) */
+  --color-oreum-700: #2f5d43;
+  --color-oreum-500: #4a7c5c;
+  --color-oreum-100: #e3eee6;
+
+  /* 색: 바다 (링크·정보) */
+  --color-bada-600: #2c5f7c;
+  --color-bada-100: #e1ecf2;
+
+  /* 색: 감귤 (강조 한 군데) */
+  --color-gamgyul-500: #d9772b;
+
+  /* 색: 붉은 흙 (경고·해당 없음) */
+  --color-heuk-600: #a4483a;
+  --color-heuk-100: #f5e3df;
+
+  --color-surface: #ffffff;
+  --color-text: var(--color-basalt-900);
+  --color-text-muted: var(--color-basalt-500);
+  --color-border: var(--color-eoksae-200);
+
+  /* 서체 */
+  --font-sans: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading-tight: 1.3;
+  --leading-normal: 1.6;
+
+  /* 간격 (4px 단위) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* 모서리·선 */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --border-width: 1px;
+
+  /* 레이아웃 */
+  --content-max: 30rem;
+}

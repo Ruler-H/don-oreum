@@ -1,0 +1,19 @@
+// 백엔드 Pydantic 계약에서 생성한 타입의 별칭 (src/api/schema.d.ts 는 npm run api:types 로 만든다)
+import type { components } from './schema';
+
+type Schemas = components['schemas'];
+
+export type UserPlan = Schemas['UserPlan'];
+export type UserProfile = Schemas['UserProfile'];
+export type SavingsGoal = Schemas['SavingsGoal'];
+export type SpendingAnalysis = Schemas['SpendingAnalysis'];
+export type Leak = Schemas['Leak'];
+export type CategorySpending = Schemas['CategorySpending'];
+export type BenefitSearchResult = Schemas['BenefitSearchResult'];
+export type Benefit = Schemas['Benefit'];
+export type ProductComparison = Schemas['ProductComparison'];
+export type ProductCandidate = Schemas['ProductCandidate'];
+export type PreferentialCondition = Schemas['PreferentialCondition'];
+export type SavingsPlan = Schemas['SavingsPlan'];
+export type PlanAction = Schemas['PlanAction'];
+export type StepTiming = Schemas['StepTiming'];

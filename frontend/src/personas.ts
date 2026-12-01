@@ -1,0 +1,36 @@
+// 시연용 합성 페르소나 (backend synthetic_users 와 같은 사람들). 상세 정보는 API 응답으로 받는다.
+export type Persona = {
+  id: string;
+  name: string;
+  age: number;
+  summary: string;
+  goal: string;
+};
+
+export const PERSONAS: Persona[] = [
+  {
+    id: 'u001',
+    name: '하늘',
+    age: 26,
+    summary: '제주시 노형동 · IT 신입 개발자 · 원룸 월세',
+    goal: '1년 안에 비상금 1,000만 원',
+  },
+  {
+    id: 'u002',
+    name: '은별',
+    age: 29,
+    summary: '서귀포시 동홍동 · 호텔 교대 근무 · 행복주택',
+    goal: '2년 뒤 전세 보증금 마련',
+  },
+  {
+    id: 'u003',
+    name: '바다',
+    age: 24,
+    summary: '제주시 아라동 · 공공기관 청년 인턴 · 본가 거주',
+    goal: '첫 적금 월 30만 원',
+  },
+];
+
+export function findPersona(id: string | null): Persona | undefined {
+  return PERSONAS.find((p) => p.id === id);
+}

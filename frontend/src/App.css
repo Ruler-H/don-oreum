@@ -1,0 +1,294 @@
+/* 뼈대 스타일: 토큰만 쓴다. 디자인은 12/4 에 다듬는다. */
+
+.page {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+}
+
+.header {
+  padding-bottom: var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.header__title {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  color: var(--color-oreum-700);
+}
+
+.header__tagline {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.section {
+  padding: var(--space-6) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.section-title {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  margin-bottom: var(--space-3);
+}
+
+.subsection-title {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.lead {
+  font-size: var(--text-md);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* 페르소나 */
+.personas {
+  padding: var(--space-5) 0;
+}
+
+.personas__list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.personas__item {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.personas__item[aria-pressed='true'] {
+  border-color: var(--color-oreum-500);
+  background: var(--color-oreum-100);
+}
+
+.personas__name {
+  font-weight: var(--weight-semibold);
+}
+
+.personas__age,
+.personas__summary,
+.personas__goal {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* 오름 단계 */
+.steps__list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.steps__item {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.steps__index {
+  font-weight: var(--weight-bold);
+  color: var(--color-basalt-300);
+}
+
+.steps__item[data-done='true'] .steps__index {
+  color: var(--color-oreum-500);
+}
+
+.steps__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+/* 상태 */
+.status {
+  padding: var(--space-4);
+  background: var(--color-bada-100);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.status--error {
+  background: var(--color-heuk-100);
+  color: var(--color-heuk-600);
+}
+
+.button {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-oreum-700);
+  color: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* 숫자 묶음 */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.figures dt {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.figures dd {
+  font-weight: var(--weight-semibold);
+}
+
+/* 새는 돈 */
+.leaks {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.leaks__head,
+.benefits__head,
+.actions__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: var(--weight-semibold);
+}
+
+.leaks__tip {
+  margin-top: var(--space-1);
+  color: var(--color-basalt-700);
+  font-size: var(--text-sm);
+}
+
+.leaks__saving {
+  margin-top: var(--space-1);
+  font-weight: var(--weight-semibold);
+  color: var(--color-oreum-700);
+}
+
+/* 표 */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table td {
+  text-align: right;
+}
+
+.table thead th {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+}
+
+.table tr[aria-current='true'] th {
+  color: var(--color-oreum-700);
+}
+
+/* 혜택 */
+.benefits__list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.benefits__unmet {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-basalt-700);
+}
+
+.benefits__group[data-eligibility='ineligible'] {
+  color: var(--color-text-muted);
+}
+
+/* 적금 */
+.savings__pick {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.savings__name {
+  margin-top: var(--space-1);
+  font-weight: var(--weight-semibold);
+}
+
+.savings__maturity {
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  color: var(--color-gamgyul-500);
+}
+
+.conditions {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.conditions li {
+  display: grid;
+  grid-template-columns: var(--space-4) 1fr;
+  gap: var(--space-2);
+}
+
+.conditions li[data-achievable='false'] {
+  color: var(--color-text-muted);
+}
+
+/* 이번 달 계획 */
+.actions {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.actions__type {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--color-oreum-700);
+}
+
+.actions__title {
+  flex: 1;
+}
+
+/* 고지 */
+.disclaimer {
+  margin-top: var(--space-6);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
