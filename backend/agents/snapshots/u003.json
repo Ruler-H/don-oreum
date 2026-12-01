@@ -86,7 +86,7 @@
         "monthly_amount": 521600,
         "monthly_count": 6.0,
         "reducible_amount": 260000,
-        "reason": "밤늦은 시간에 온라인 쇼핑으로 52만 1,600원을 지출하며 가장 많은 돈이 새고 있습니다.",
+        "reason": "밤늦게 온라인으로 물건을 사는 습관 때문에 6회 동안 52만 1,600원이라는 큰돈이 나가고 있습니다.",
         "tip": "장바구니에 담아두고 다음 날 아침에 다시 고민하는 습관을 들이면 매달 26만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0209",
@@ -116,8 +116,8 @@
         "monthly_amount": 62033,
         "monthly_count": 11.3,
         "reducible_amount": 18000,
-        "reason": "자주 마시는 커피값 같은 소액 결제가 모여 한 달 동안 6만 2,033원에 달하는 지출이 되었습니다.",
-        "tip": "텀블러를 사용하거나 개인 컵 할인 혜택을 챙기면 매달 1만 8,000원을 절약할 수 있습니다.",
+        "reason": "자주 마시는 커피값 같은 소액 결제가 11회 동안 쌓여 6만 2,033원에 달하는 지출이 되었습니다.",
+        "tip": "텀블러를 사용하거나 저렴한 카페를 이용하면 매달 1만 8,000원을 가뿐히 줄일 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0204",
           "u003-0191",
@@ -142,7 +142,27 @@
         ]
       }
     ],
-    "summary": "최근 3개월 동안 평균 180만 원을 벌어 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 남았습니다. 가장 많이 새는 지출들을 줄이면 매달 27만 8,000원을 더 모을 수 있으니, 작은 습관부터 차근차근 바꾸어 나가며 응원합니다.",
+    "local_currency": {
+      "name": "탐나는전",
+      "eligible_monthly_spending": 178700,
+      "items": [
+        {
+          "subcategory": "외식",
+          "monthly_amount": 116667
+        },
+        {
+          "subcategory": "커피",
+          "monthly_amount": 62033
+        }
+      ],
+      "reward_rate": 0.1,
+      "monthly_payment_cap": 2000000,
+      "monthly_saving": 17870,
+      "policy_note": "12월 한 달 월 결제 200만 원까지 10% 적립 (한도 2배)",
+      "source": "제주특별자치도 발표 (2026-12-01): 연매출 10억 원 이하 가맹점 결제액 10% 포인트 적립"
+    },
+    "transactions_known": true,
+    "summary": "최근 3개월 동안 매달 180만 원을 벌어 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 남았습니다. 두 가지만 줄여도 매달 27만 8,000원을 더 모을 수 있으니, 차근차근 시작해 보시길 응원합니다.",
     "ai_explained": true
   },
   "benefits": {
@@ -555,7 +575,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "제주 청년의 든든한 첫걸음을 위해 매월 30만 원씩 12개월 동안 꾸준히 모아 연 5%의 혜택과 함께 368만 2,490원의 목돈을 만드는 기쁨을 누려보세요. 계획대로 매달 납입하고 목표를 달성하면 매월저축 우대금리와 목표금액 우대금리를 모두 챙길 수 있어 첫 목돈 마련에 안성맞춤입니다.",
+    "recommendation_reason": "제주 청년의 든든한 첫걸음을 위해 매월 꾸준히 30만 원씩 12개월 동안 모아 목돈을 마련할 수 있는 상품을 추천해요. 매달 잊지 않고 저축하고 목표를 달성하면 우대금리를 모두 챙겨 연 5%의 금리로 368만 2,490원을 품에 안을 수 있습니다.",
     "ai_explained": true
   },
   "plan": {
@@ -570,8 +590,8 @@
       {
         "order": 1,
         "action_type": "open_product",
-        "title": "주식회사 카카오뱅크의 카카오뱅크 AI 목표적금 가입하기",
-        "detail": "다가오는 급여일인 12월 20일에 맞춰 주식회사 카카오뱅크 모바일 앱을 통해 카카오뱅크 AI 목표적금에 가입하고 첫 납입금 30만 원을 이체합니다. 만기 전월까지 매월 한 번 이상 잊지 않고 납입하여 우대금리 혜택을 모두 챙깁니다.",
+        "title": "주식회사 카카오뱅크 카카오뱅크 AI 목표적금 가입하기",
+        "detail": "이번 달 급여일인 12월 20일에 맞춰 주식회사 카카오뱅크 앱에서 카카오뱅크 AI 목표적금에 가입하고 매달 30만 원씩 자동으로 납입되도록 설정합니다. 만기 전월까지 매월 빠짐없이 납입하여 우대금리 혜택을 챙깁니다.",
         "monthly_impact": 300000,
         "ref_id": "10-01-30-355-0009"
       },
@@ -579,31 +599,39 @@
         "order": 2,
         "action_type": "apply_benefit",
         "title": "청년내일저축계좌사업 자격 확인 및 신청",
-        "detail": "정부에서 지원하는 청년내일저축계좌사업의 가입 자격을 먼저 꼼꼼하게 확인하고, 조건에 맞다면 신청하여 매달 30만 원의 추가 혜택을 받을 수 있도록 준비합니다.",
+        "detail": "정부에서 지원하는 청년내일저축계좌사업의 가입 자격을 먼저 확인하고, 조건에 맞다면 신청하여 매달 30만 원의 추가 지원금을 확보합니다.",
         "monthly_impact": 300000,
         "ref_id": "20260421005400212780"
       },
       {
         "order": 3,
         "action_type": "apply_benefit",
-        "title": "청년내일저축계좌 운영 자격 확인 및 신청",
-        "detail": "제주 청년을 위한 청년내일저축계좌 운영의 상세 자격 요건을 주민센터나 누리집에서 확인한 뒤, 대상자가 맞는지 검토하고 신청하여 매달 30만 원의 지원을 확보합니다.",
+        "title": "청년내일저축계좌 운영 자격 조회 및 연계",
+        "detail": "제주 청년을 위한 청년내일저축계좌 운영의 자격을 꼼꼼히 확인하고 신청 절차를 밟아 매달 30만 원의 혜택을 더합니다.",
         "monthly_impact": 300000,
         "ref_id": "20250623005400111115"
       },
       {
         "order": 4,
-        "action_type": "cut_spending",
-        "title": "심야 쇼핑 줄이기",
-        "detail": "밤늦은 시간에 사고 싶은 물건이 생기면 바로 결제하지 않고 장바구니에 담아둔 뒤 다음 날 아침에 다시 고민하여 불필요한 지출을 막고 매달 26만 원을 아낍니다.",
-        "monthly_impact": 260000,
-        "ref_id": "late_night"
+        "action_type": "use_local_currency",
+        "title": "제주 지역화폐 탐나는전 결제",
+        "detail": "아라동 동네 마트나 식당 등 연매출 기준 이하 가맹점에서 탐나는전으로 결제하여 이번 달에 1만 7,870원을 포인트로 적립받습니다.",
+        "monthly_impact": 17870,
+        "ref_id": "tamnajeon"
       },
       {
         "order": 5,
         "action_type": "cut_spending",
-        "title": "잦은 소액 결제 줄이기",
-        "detail": "외출할 때 개인 텀블러를 지참하여 음료 할인 혜택을 챙기는 습관을 들여 매달 새어나가는 소액 지출 1만 8,000원을 절약합니다.",
+        "title": "심야 쇼핑 줄이기",
+        "detail": "밤늦게 물건을 사고 싶을 때는 장바구니에만 담아두고 다음 날 아침에 다시 고민하여 불필요한 지출을 막고 매달 26만 원을 아낍니다.",
+        "monthly_impact": 260000,
+        "ref_id": "late_night"
+      },
+      {
+        "order": 6,
+        "action_type": "cut_spending",
+        "title": "소액 결제 줄이기",
+        "detail": "외출할 때 텀블러를 챙기거나 저렴한 카페를 이용하는 습관을 들여 매달 발생하는 소액 지출에서 1만 8,000원을 가뿐히 줄입니다.",
         "monthly_impact": 18000,
         "ref_id": "small_frequent"
       }
@@ -611,7 +639,7 @@
     "projected_amount": 3682490,
     "achieves_goal": true,
     "months_to_goal": 12,
-    "summary": "이번 달부터 불필요한 지출을 줄여 매달 30만 원을 꾸준히 저축하면 만기 시점에 368만 2,490원의 목돈을 성공적으로 모을 수 있습니다. 목표로 하신 저축 계획을 차질 없이 달성할 수 있도록 이번 달 실행 계획을 바로 시작해 보세요.",
+    "summary": "이번 달부터 불필요한 지출을 줄여 매달 30만 원을 모으는 첫 적금 도전을 시작합니다. 계획대로 저축을 이어가면 만기 시점에 368만 2,490원을 안정적으로 손에 쥘 수 있습니다. 꾸준한 실행으로 목표를 멋지게 달성해 봅시다.",
     "ai_explained": true
   },
   "guardrail": {
@@ -630,44 +658,44 @@
   "steps": [
     {
       "agent": "data",
-      "step": "데이터 조회 (MCP 4개 병렬)",
+      "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.35,
+      "seconds": 1.21,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.35,
-      "seconds": 3.29,
+      "started_at": 1.21,
+      "seconds": 2.49,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.35,
-      "seconds": 5.54,
+      "started_at": 1.22,
+      "seconds": 5.11,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.35,
-      "seconds": 8.27,
+      "started_at": 1.22,
+      "seconds": 7.89,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 9.62,
-      "seconds": 3.34,
+      "started_at": 9.11,
+      "seconds": 3.44,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 12.96,
-      "seconds": 1.1,
+      "started_at": 12.55,
+      "seconds": 2.27,
       "fallback": false
     }
   ],
@@ -676,13 +704,14 @@
     "get_savings_goal",
     "get_monthly_spending",
     "find_leaks",
+    "estimate_local_currency",
     "search_savings",
     "search_policies",
     "search_policies",
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 14.06,
+  "total_seconds": 14.82,
   "degraded": [],
   "source": "live"
 }
