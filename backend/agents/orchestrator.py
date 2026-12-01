@@ -70,10 +70,12 @@ logger = logging.getLogger(__name__)
 
 # 에이전트별 시간 한도(초). 넘기거나 실패하면 그 에이전트만 대체 결과로 바꾸고 나머지는 계속한다.
 # 데이터 조회는 대체할 것이 없어 실패가 그대로 올라간다 (resilience.serve_plan 이 스냅샷으로 대체).
+# 상품 비교 안에서 추천 이유 문장(Gemini)에 주는 시간 (넘기면 계산값 문장)
+PITCH_SECONDS = 8.0
 AGENT_TIMEOUTS: dict[str, float] = {
     "data": 15,
     "spending": 20,
-    "benefits": 25,
+    "benefits": 30,  # Gemini 자격 판정이 가끔 20초 가까이 걸린다 (12/2 실측)
     "products": 20,
     "planner": 25,
     "guardrail": 20,
@@ -412,9 +414,17 @@ async def _compare(
         return await asyncio.to_thread(products.compare_products, profile, goal, numbers)
     offers = await t.search_savings(term, deposit, profile.age, products.SEARCH_LIMIT)
     structured = await t.get_saving_conditions([o.product_code for o in offers])
-    return await asyncio.to_thread(
-        products.rank, profile, numbers, offers, deposit, term, structured
+    comparison = await asyncio.to_thread(
+        products.rank, profile, numbers, offers, deposit, term, structured, use_llm=False
     )
+    # 추천 이유 문장(Gemini)이 늦어도 계산한 후보·추천은 버리지 않는다: 문장에만 따로 시간 한도
+    try:
+        return await asyncio.wait_for(
+            asyncio.to_thread(products.with_pitch, profile, comparison), PITCH_SECONDS
+        )
+    except TimeoutError:
+        logger.warning("추천 이유 문장 시간 초과 → 계산값 문장")
+        return comparison
 
 
 def _guard(

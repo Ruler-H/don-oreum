@@ -16,7 +16,15 @@ from pydantic import Field
 
 from agents.calculator import after_tax, savings_interest
 from agents.llm import LLMError, generate_json
-from agents.narration import NarrationError, check_template, percent, render, times, won
+from agents.narration import (
+    NarrationError,
+    check_template,
+    percent,
+    product_label,
+    render,
+    times,
+    won,
+)
 from agents.schemas import (
     ActionType,
     Benefit,
@@ -391,14 +399,6 @@ def _met_conditions(c: ProductCandidate) -> str:
         if p.achievable is True
     ]
     return ", ".join(met) if met else "없음"
-
-
-def product_label(bank: str, product: str) -> str:
-    """은행 이름을 두 번 쓰지 않는다.
-
-    '카카오뱅크' + '카카오뱅크 AI 목표적금' → '카카오뱅크 AI 목표적금'
-    """
-    return product if product.startswith(bank) else f"{bank} {product}"
 
 
 # ---------------------------------------------------------------------------

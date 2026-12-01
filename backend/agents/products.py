@@ -16,7 +16,14 @@ from pydantic import Field
 from agents import conditions, tools
 from agents.calculator import after_tax, savings_interest
 from agents.llm import LLMError, generate_json
-from agents.narration import NarrationError, check_template, percent, render, won
+from agents.narration import (
+    NarrationError,
+    check_template,
+    percent,
+    product_label,
+    render,
+    won,
+)
 from agents.schemas import (
     Contract,
     DepositBasis,
@@ -123,10 +130,14 @@ def rank(
     deposit: int,
     term: int,
     structured: dict[tuple[str, str], SavingConditions] | None = None,
+    *,
+    use_llm: bool = True,
 ) -> ProductComparison:
     """우대 조건 판정 → 실제 받을 금리·만기 수령액 계산 → 만기 수령액이 가장 큰 상품 추천.
 
     structured(구조화된 우대 조건)를 주지 않으면 도구로 직접 조회한다.
+    use_llm=False 면 추천 이유는 계산값 문장 (오케스트레이터는 숫자를 먼저 만들고
+    추천 이유는 with_pitch 로 시간 한도 안에서 따로 붙인다).
     """
     if structured is None:
         structured = tools.get_saving_conditions([o.product_code for o in offers])
@@ -149,7 +160,11 @@ def rank(
         range(len(candidates)),
         key=lambda i: (candidates[i].expected_maturity_amount, candidates[i].base_rate),
     )
-    pitch = _pitch(profile, candidates[best], has_conditions=eligible[best][1] is not None)
+    pitch = (
+        _pitch(profile, candidates[best], has_conditions=eligible[best][1] is not None)
+        if use_llm
+        else None
+    )
     return ProductComparison(
         monthly_deposit=deposit,
         term_months=term,
@@ -247,6 +262,20 @@ def _key(c: ProductCandidate) -> tuple[int, float]:
     return (c.expected_maturity_amount, c.base_rate)
 
 
+def with_pitch(profile: UserProfile, comparison: ProductComparison) -> ProductComparison:
+    """계산이 끝난 비교 결과에 Gemini 추천 이유를 붙인다. 실패하면 그대로 (계산값 문장)."""
+    best = next(
+        (c for c in comparison.candidates if c.product_code == comparison.recommended_product_code),
+        None,
+    )
+    if best is None:
+        return comparison
+    pitch = _pitch(profile, best, has_conditions=bool(best.preferential_conditions))
+    if pitch is None:
+        return comparison
+    return comparison.model_copy(update={"recommendation_reason": pitch, "ai_explained": True})
+
+
 def _pitch(profile: UserProfile, c: ProductCandidate, *, has_conditions: bool) -> str | None:
     """추천 이유를 Gemini 로 쓴다. 우대 조건 정보가 없거나 실패하면 None (템플릿 사용)."""
     if not has_conditions:
@@ -300,7 +329,7 @@ def neutral_reason(comparison: ProductComparison) -> str:
 def _fallback_reason(c: ProductCandidate, saving: SavingConditions | None) -> str:
     v = _pitch_values(c)
     head = (
-        f"{v['bank']} {v['product']}에 매달 {v['deposit']}씩 {v['term']} 넣으면 "
+        f"{product_label(v['bank'], v['product'])}에 매달 {v['deposit']}씩 {v['term']} 넣으면 "
         f"만기에 {v['maturity']}을 받아요."
     )
     if saving is None:

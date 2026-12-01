@@ -8,6 +8,7 @@ import pytest
 from agents import planner
 from agents.calculator import after_tax, savings_interest
 from agents.llm import LLMError
+from agents.narration import product_label
 from agents.planner import ActionText, PlanNarrative
 from agents.schemas import (
     ActionType,
@@ -343,8 +344,8 @@ def test_목표까지_개월을_추가_기간처럼_쓰면_다시_쓰게_한다(
 
 
 def test_상품_이름이_은행_이름으로_시작하면_은행_이름을_두_번_쓰지_않는다():
-    assert planner.product_label("카카오뱅크", "카카오뱅크 AI 목표적금") == "카카오뱅크 AI 목표적금"
-    label = planner.product_label("케이뱅크", "주거래우대 자유적금")
+    assert product_label("카카오뱅크", "카카오뱅크 AI 목표적금") == "카카오뱅크 AI 목표적금"
+    label = product_label("케이뱅크", "주거래우대 자유적금")
     assert label == "케이뱅크 주거래우대 자유적금"
 
 

@@ -214,6 +214,24 @@ def test_핵심_전국_사업은_검색에_없어도_ID_로_가져와_맨_앞에
     assert benefit_agent.merge([core], [POLICY])[0].name == "청년미래적금"
 
 
+def test_추천_이유_문장이_늦어도_적금_후보와_추천은_남긴다(mocked):
+    def slow(*args, **kwargs):
+        time.sleep(0.5)
+        return PITCH
+
+    with (
+        patch("agents.products.generate_json", side_effect=slow),
+        patch.object(orchestrator, "PITCH_SECONDS", 0.1),
+    ):
+        result = asyncio.run(orchestrator.run_plan("u001", use_cache=False))
+
+    assert "products" not in result.degraded
+    assert result.products.recommended_product_code == "A"
+    assert result.products.candidates
+    assert result.products.ai_explained is False  # 계산값 문장
+    assert "만기에" in result.products.recommendation_reason
+
+
 def test_결과를_캐시하고_템플릿이_섞이면_캐시하지_않는다(mocked):
     asyncio.run(orchestrator.run_plan("u001"))
     asyncio.run(orchestrator.run_plan("u001"))

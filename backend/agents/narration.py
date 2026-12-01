@@ -89,6 +89,14 @@ def _particle(value: str, particle: str) -> str:
     return with_batchim if _TRAILING_BATCHIM.get(last, False) else without
 
 
+def product_label(bank: str, product: str) -> str:
+    """은행 이름을 두 번 쓰지 않는다.
+
+    '카카오뱅크' + '카카오뱅크 AI 목표적금' → '카카오뱅크 AI 목표적금'
+    """
+    return product if product.startswith(bank) else f"{bank} {product}"
+
+
 def won(amount: int) -> str:
     """원 단위 금액을 읽기 쉬운 한국어로. 335000 → '33만 5,000원', 2300000 → '230만 원'"""
     sign = "-" if amount < 0 else ""

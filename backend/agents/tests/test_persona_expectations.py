@@ -67,6 +67,17 @@ def results() -> dict[str, UserPlan]:
         core_bigquery.get_client.cache_clear()
 
 
+@pytest.mark.parametrize("uid", PERSONAS)
+def test_A0_실행_계획이_대체_결과_없이_만들어졌다(results, uid):
+    """Gemini 가 느려 에이전트가 시간 한도를 넘기면 대체 결과가 들어가 뒤 검사가 한꺼번에 깨진다.
+
+    그때 원인이 바로 보이도록 먼저 확인한다 (다시 돌리면 대개 통과).
+    """
+    r = results[uid]
+    timings = [(s.agent, s.seconds) for s in r.steps]
+    assert not r.degraded, f"대체 결과를 쓴 에이전트 {r.degraded} (단계 시간 {timings})"
+
+
 def leak_types(r: UserPlan) -> list[LeakType]:
     return [leak.leak_type for leak in r.spending.leaks]
 
