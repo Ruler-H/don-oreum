@@ -1,0 +1,352 @@
+"""에이전트가 호출하는 도구 함수 (BigQuery 조회 + 결정적 규칙).
+
+- 금액·건수는 여기서 계산해 계약(Pydantic)으로 돌려준다. LLM 은 이 결과를 해석만 한다.
+- 거래 분석 기간은 사용자의 마지막 거래 달을 포함한 최근 N개월(달력 기준)이다.
+- 쿼리 결과를 계약으로 바꾸는 로직은 순수 함수로 분리해 BigQuery 없이 테스트한다.
+"""
+
+import re
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from agents.calculator import after_tax, savings_interest
+from agents.schemas import (
+    CategorySpending,
+    Leak,
+    LeakType,
+    SavingsOffer,
+    SpendingSummary,
+    UserProfile,
+)
+from core.bigquery import query, table_id
+from savings.services import list_savings_by_term
+
+DEFAULT_MONTHS = 3
+
+# 새는 돈 규칙 기준값
+LATE_NIGHT_HOURS = frozenset({21, 22, 23, 0, 1, 2})  # 밤 9시 ~ 새벽 3시
+LATE_NIGHT_MIN_MONTHLY_COUNT = 2  # 심야 배달·쇼핑이 월 2회 이상이면 후보
+SMALL_AMOUNT = 10_000  # 소액 결제 기준 (원 이하)
+SMALL_MIN_MONTHLY_COUNT = 8  # 소액 결제가 월 8회 이상이면 후보
+SMALL_CATEGORIES = frozenset({"카페", "식비", "생활"})  # 교통(버스비) 등 필수 지출은 제외
+REDUCIBLE_RATIO = {  # 줄일 수 있는 금액 초기 추정 (LLM 이 monthly_amount 안에서 조정)
+    LeakType.DELIVERY: 0.5,
+    LeakType.LATE_NIGHT: 0.5,
+    LeakType.SMALL_FREQUENT: 0.3,
+}
+MAX_EVIDENCE = 20
+
+# 사용자 마지막 거래 달을 포함한 최근 @months 개월
+_PERIOD_CTE = """
+    period AS (
+        SELECT
+            DATE_SUB(DATE_TRUNC(MAX(tx_date), MONTH), INTERVAL (@months - 1) MONTH) AS start_date,
+            LAST_DAY(MAX(tx_date)) AS end_date
+        FROM `{transactions}`
+        WHERE user_id = @user_id
+    )
+"""
+
+
+# ---------------------------------------------------------------------------
+# get_user_profile
+# ---------------------------------------------------------------------------
+
+
+def get_user_profile(user_id: str) -> UserProfile:
+    """사용자 프로필(나이, 거주지, 고용형태, 월 실수령액, 월세, 차량 등)을 조회한다."""
+    rows = query(
+        f"""
+        SELECT user_id, nickname, age, region, job, employment_type,
+               monthly_net_income, pay_day, housing_type, monthly_rent, has_car
+        FROM `{table_id("synthetic_users")}`
+        WHERE user_id = @user_id
+        LIMIT 1
+        """,
+        {"user_id": user_id},
+    )
+    if not rows:
+        raise LookupError(f"사용자를 찾을 수 없습니다: {user_id}")
+    return UserProfile(**rows[0])
+
+
+# ---------------------------------------------------------------------------
+# get_monthly_spending
+# ---------------------------------------------------------------------------
+
+
+def get_monthly_spending(user_id: str, months: int = DEFAULT_MONTHS) -> SpendingSummary:
+    """최근 months 개월의 월평균 수입·지출과 카테고리별 월평균 지출을 계산한다."""
+    _check_months(months)
+    transactions = table_id("synthetic_transactions")
+    rows = query(
+        f"""
+        WITH {_PERIOD_CTE.format(transactions=transactions)}
+        SELECT p.start_date, p.end_date, t.direction, t.category, SUM(t.amount) AS total
+        FROM `{transactions}` AS t
+        JOIN period AS p ON t.tx_date BETWEEN p.start_date AND p.end_date
+        WHERE t.user_id = @user_id
+        GROUP BY p.start_date, p.end_date, t.direction, t.category
+        """,
+        {"user_id": user_id, "months": months},
+    )
+    if not rows:
+        raise LookupError(f"거래 내역이 없습니다: {user_id}")
+    return summarize_spending(user_id, rows, months)
+
+
+def summarize_spending(user_id: str, rows: list[Mapping[str, Any]], months: int) -> SpendingSummary:
+    """(direction, category, total) 집계 행을 월평균 요약으로 바꾼다."""
+    income_total = sum(r["total"] for r in rows if r["direction"] == "입금")
+    by_category: dict[str, int] = defaultdict(int)
+    for r in rows:
+        if r["direction"] == "출금":
+            by_category[r["category"]] += -r["total"]
+
+    monthly = {cat: round(total / months) for cat, total in by_category.items()}
+    spending = sum(monthly.values())
+    income = round(income_total / months)
+    categories = [
+        CategorySpending(
+            category=cat,
+            monthly_amount=amount,
+            share=round(amount / spending, 4) if spending else 0.0,
+        )
+        for cat, amount in sorted(monthly.items(), key=lambda kv: -kv[1])
+    ]
+    return SpendingSummary(
+        user_id=user_id,
+        period_start=rows[0]["start_date"],
+        period_end=rows[0]["end_date"],
+        months=months,
+        monthly_income=income,
+        monthly_spending=spending,
+        savings_capacity=income - spending,
+        categories=categories,
+    )
+
+
+# ---------------------------------------------------------------------------
+# find_leaks
+# ---------------------------------------------------------------------------
+
+
+def find_leaks(user_id: str, months: int = DEFAULT_MONTHS) -> list[Leak]:
+    """새는 돈 후보를 규칙으로 찾는다: 중복 구독, 심야 배달·쇼핑, 잦은 소액 결제.
+
+    줄일 수 있는 금액(reducible_amount)은 초기 추정치다. 지출 분석 에이전트가 조정한다.
+    """
+    _check_months(months)
+    transactions = table_id("synthetic_transactions")
+    rows = query(
+        f"""
+        WITH {_PERIOD_CTE.format(transactions=transactions)}
+        SELECT t.tx_id, t.tx_at, t.amount, t.merchant, t.category, t.subcategory,
+               t.is_recurring
+        FROM `{transactions}` AS t
+        JOIN period AS p ON t.tx_date BETWEEN p.start_date AND p.end_date
+        WHERE t.user_id = @user_id AND t.direction = '출금'
+        ORDER BY t.tx_at DESC
+        """,
+        {"user_id": user_id, "months": months},
+    )
+    return detect_leaks(rows, months)
+
+
+def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
+    """출금 거래(최신순)에서 새는 돈 후보를 찾는다. 한 거래는 한 항목에만 들어간다."""
+    used: set[str] = set()
+    leaks = [*_duplicate_subscriptions(rows, months)]
+
+    late_night_rules = (
+        (
+            LeakType.DELIVERY,
+            "배달",
+            lambda r: r["category"] == "식비" and r["subcategory"] == "배달",
+        ),
+        (LeakType.LATE_NIGHT, "쇼핑 주문", lambda r: r["category"] == "쇼핑"),
+    )
+    for leak_type, label, match in late_night_rules:
+        txs = [r for r in rows if match(r) and r["tx_at"].hour in LATE_NIGHT_HOURS]
+        if len(txs) / months < LATE_NIGHT_MIN_MONTHLY_COUNT:
+            continue
+        used.update(r["tx_id"] for r in txs)
+        leaks.append(
+            _leak(
+                leak_type,
+                txs,
+                months,
+                reason="밤 9시~새벽 3시 {label}이 월 평균 {count:.0f}회, {amount:,}원입니다.",
+                label=label,
+            )
+        )
+
+    small: dict[tuple[str, str | None], list[Mapping[str, Any]]] = defaultdict(list)
+    for r in rows:
+        if r["tx_id"] in used or r["category"] not in SMALL_CATEGORIES:
+            continue
+        if -r["amount"] <= SMALL_AMOUNT:
+            small[(r["category"], r["subcategory"])].append(r)
+    for (category, subcategory), txs in small.items():
+        if len(txs) / months < SMALL_MIN_MONTHLY_COUNT:
+            continue
+        leaks.append(
+            _leak(
+                LeakType.SMALL_FREQUENT,
+                txs,
+                months,
+                reason="{label} 1만 원 이하 결제가 월 평균 {count:.0f}회, {amount:,}원입니다.",
+                label=subcategory or category,
+            )
+        )
+
+    return sorted(leaks, key=lambda leak: -leak.reducible_amount)
+
+
+def _duplicate_subscriptions(rows: list[Mapping[str, Any]], months: int) -> Iterable[Leak]:
+    """같은 세부 분류(OTT 등) 정기 구독이 2개 이상이면 중복으로 본다.
+
+    가장 비싼 하나만 남긴다고 보고 나머지를 줄일 수 있는 금액으로 잡는다.
+    """
+    groups: dict[str | None, list[Mapping[str, Any]]] = defaultdict(list)
+    for r in rows:
+        if r["category"] == "구독" and r["is_recurring"]:
+            groups[r["subcategory"]].append(r)
+    for subcategory, txs in groups.items():
+        by_merchant: dict[str, int] = defaultdict(int)
+        for r in txs:
+            by_merchant[r["merchant"]] += -r["amount"]
+        if len(by_merchant) < 2:
+            continue
+        monthly_amount = round(sum(by_merchant.values()) / months)
+        keep = round(max(by_merchant.values()) / months)
+        names = ", ".join(sorted(by_merchant, key=lambda m: -by_merchant[m]))
+        yield Leak(
+            leak_type=LeakType.SUBSCRIPTION,
+            category="구독",
+            subcategory=subcategory,
+            monthly_amount=monthly_amount,
+            monthly_count=round(len(txs) / months, 1),
+            reducible_amount=monthly_amount - keep,
+            reason=f"{subcategory or '구독'} 서비스 {len(by_merchant)}개가 겹칩니다 ({names}).",
+            evidence_tx_ids=[r["tx_id"] for r in txs[:MAX_EVIDENCE]],
+        )
+
+
+def _leak(
+    leak_type: LeakType, txs: list[Mapping[str, Any]], months: int, *, reason: str, label: str
+) -> Leak:
+    amount = round(-sum(r["amount"] for r in txs) / months)
+    count = len(txs) / months
+    subcategories = {r["subcategory"] for r in txs}
+    return Leak(
+        leak_type=leak_type,
+        category=txs[0]["category"],
+        subcategory=subcategories.pop() if len(subcategories) == 1 else None,
+        monthly_amount=amount,
+        monthly_count=round(count, 1),
+        reducible_amount=_floor_1000(amount * REDUCIBLE_RATIO[leak_type]),
+        reason=reason.format(label=label, count=count, amount=amount),
+        evidence_tx_ids=[r["tx_id"] for r in txs[:MAX_EVIDENCE]],
+    )
+
+
+# ---------------------------------------------------------------------------
+# search_savings
+# ---------------------------------------------------------------------------
+
+
+def search_savings(
+    months: int, monthly_amount: int, age: int | None = None, limit: int = 10
+) -> list[SavingsOffer]:
+    """저축 기간과 월 납입액에 맞는 적금을 최고 우대 금리 순으로 찾는다.
+
+    - 상품 월 한도(max_limit)보다 많이 넣어야 하면 제외한다.
+    - age 를 주면 가입 대상 문구의 나이 조건(예: 만 17세 미만, 만19세~만34세)으로 거른다.
+      나이 외 조건(특정 통장 보유, 중소기업 재직 등)은 join_member 원문으로 넘겨
+      에이전트가 판단한다.
+    - 만기 세후 이자는 기본 금리·최고 금리 두 경우를 계산한다.
+    """
+    if monthly_amount <= 0:
+        raise ValueError("monthly_amount 는 0보다 커야 합니다")
+    return filter_savings(list_savings_by_term(months), monthly_amount, age, limit)
+
+
+def filter_savings(
+    rows: list[Mapping[str, Any]], monthly_amount: int, age: int | None, limit: int
+) -> list[SavingsOffer]:
+    offers: list[SavingsOffer] = []
+    for r in rows:
+        if r["base_rate"] is None or r["max_rate"] is None:
+            continue
+        if r["max_limit"] and monthly_amount > r["max_limit"]:
+            continue
+        if age is not None and not _age_allowed(r.get("join_member"), age):
+            continue
+        term, rate_type = r["save_term_months"], r["rate_type"]
+        offers.append(
+            SavingsOffer(
+                fin_co_no=r["fin_co_no"],
+                product_code=r["product_code"],
+                bank_name=r["bank_name"],
+                product_name=" ".join(r["product_name"].split()),
+                save_term_months=term,
+                reserve_type=r["reserve_type"],
+                rate_type=rate_type,
+                base_rate=r["base_rate"],
+                max_rate=r["max_rate"],
+                monthly_deposit=monthly_amount,
+                max_monthly_limit=r["max_limit"],
+                join_member=r.get("join_member"),
+                special_condition=r.get("special_condition"),
+                after_tax_interest_at_base=after_tax(
+                    savings_interest(monthly_amount, term, r["base_rate"], rate_type)
+                ),
+                after_tax_interest_at_max=after_tax(
+                    savings_interest(monthly_amount, term, r["max_rate"], rate_type)
+                ),
+            )
+        )
+        if len(offers) >= limit:
+            break
+    return offers
+
+
+def parse_age_range(text: str | None) -> tuple[int, int] | None:
+    """가입 대상 문구에서 나이 범위(이상, 이하)를 뽑는다. 나이 조건이 없으면 None.
+
+    예: '만 17세 미만' → (0, 16), '만19세~만34세' → (19, 34), '만 14세 이상' → (14, 200)
+    """
+    if not text:
+        return None
+    s = re.sub(r"\s+", "", text)
+    low, high, found = 0, 200, False
+    if m := re.search(r"(\d+)세?~만?(\d+)세", s):
+        low, high, found = int(m[1]), int(m[2]), True
+    for m in re.finditer(r"(\d+)세(이상|미만|이하|초과)", s):
+        n, op = int(m[1]), m[2]
+        found = True
+        if op == "이상":
+            low = max(low, n)
+        elif op == "초과":
+            low = max(low, n + 1)
+        elif op == "미만":
+            high = min(high, n - 1)
+        else:
+            high = min(high, n)
+    return (low, high) if found else None
+
+
+def _age_allowed(join_member: str | None, age: int) -> bool:
+    age_range = parse_age_range(join_member)
+    return age_range is None or age_range[0] <= age <= age_range[1]
+
+
+def _check_months(months: int) -> None:
+    if not 1 <= months <= 12:
+        raise ValueError("months 는 1~12 사이여야 합니다")
+
+
+def _floor_1000(value: float) -> int:
+    return int(value // 1000 * 1000)

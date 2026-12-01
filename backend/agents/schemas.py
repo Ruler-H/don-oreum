@@ -113,6 +113,27 @@ class CategorySpending(Contract):
     share: float = Field(ge=0, le=1, description="월 지출 중 비중")
 
 
+class SpendingSummary(Contract):
+    """도구 get_monthly_spending 결과. 새는 돈을 붙이면 SpendingAnalysis 가 된다."""
+
+    user_id: str
+    period_start: date
+    period_end: date
+    months: int = Field(ge=1, description="평균을 낸 개월 수")
+    monthly_income: NonNegWon
+    monthly_spending: NonNegWon
+    savings_capacity: Won
+    categories: list[CategorySpending] = Field(description="월평균 지출이 큰 순")
+
+    @model_validator(mode="after")
+    def _totals(self) -> Self:
+        if self.savings_capacity != self.monthly_income - self.monthly_spending:
+            raise ValueError("savings_capacity 는 monthly_income - monthly_spending 이어야 합니다")
+        if sum(c.monthly_amount for c in self.categories) != self.monthly_spending:
+            raise ValueError("카테고리 합계가 monthly_spending 과 다릅니다")
+        return self
+
+
 class SpendingAnalysis(Contract):
     """지출 분석 결과: {월 수입, 월 지출, 저축 여력, 새는 돈 목록}."""
 
@@ -205,6 +226,32 @@ class ProductInput(Contract):
     profile: UserProfile
     goal: SavingsGoal
     spending: SpendingAnalysis
+
+
+class SavingsOffer(Contract):
+    """도구 search_savings 결과 한 줄 (적금 옵션 + 월 납입액 기준 만기 계산).
+
+    예상 금리(우대 조건 충족 여부)는 아직 모른다.
+    상품 비교 에이전트가 판단해 ProductCandidate 로 만든다.
+    """
+
+    fin_co_no: str
+    product_code: str
+    bank_name: str
+    product_name: str
+    save_term_months: int = Field(ge=1)
+    reserve_type: str | None = None
+    rate_type: str | None = None
+    base_rate: Rate
+    max_rate: Rate
+    monthly_deposit: NonNegWon
+    max_monthly_limit: NonNegWon | None = None
+    join_member: str | None = Field(default=None, description="가입 대상 원문")
+    special_condition: str | None = Field(default=None, description="우대 조건 원문 (spcl_cnd)")
+    after_tax_interest_at_base: NonNegWon = Field(description="기본 금리만 받을 때 만기 세후 이자")
+    after_tax_interest_at_max: NonNegWon = Field(
+        description="우대 조건을 모두 채울 때 만기 세후 이자"
+    )
 
 
 class PreferentialCondition(Contract):
