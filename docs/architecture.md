@@ -38,13 +38,13 @@ flowchart LR
 
 | 단계 | 병렬로 도는 일 |
 |---|---|
-| 1 데이터 | MCP `get_user_profile` ∥ `get_savings_goal` ∥ `get_monthly_spending` ∥ `find_leaks` |
+| 1 데이터 | MCP `get_user_profile` ∥ `get_savings_goal` ∥ `get_monthly_spending` ∥ `find_leaks` ∥ `estimate_local_currency` (탐나는전) |
 | 2 분석 | 지출 분석 설명(Gemini) ∥ 혜택 탐색(MCP `search_policies` ×3 → 자격 판정 Gemini) ∥ 상품 비교(MCP `search_savings` → `get_saving_conditions` → 규칙 판정 → 추천 이유 Gemini) |
 | 3 계획 | 플래너 (`agents/planner.py`) |
 
 - 상품 비교·플래너는 숫자만 쓰므로 지출 분석의 설명 문장을 기다리지 않는다(`spending.numbers_only`로 바로 시작).
 - 응답의 `steps`에 단계별 시작 시각·소요 시간, `tool_calls`에 호출한 MCP 도구가 남는다. 하늘 기준 총 9.6초(지출 분석 2.9초와 상품 비교 5.7초가 겹침), 순서대로 돌리면 약 12.5초.
-- MCP 서버 도구 8개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `search_savings`, `get_saving_conditions`, `search_policies`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
+- MCP 서버 도구 9개: `get_user_profile`, `get_savings_goal`, `get_monthly_spending`, `find_leaks`, `estimate_local_currency`, `search_savings`, `get_saving_conditions`, `search_policies`, `calculate_savings` (모두 읽기 전용, 결과는 Pydantic 계약).
 - 같은 서버를 외부 AI 도구에도 연다: 배포 서버 `/mcp` (Streamable HTTP, stateless, Host 검사) 또는 `pdm run mcp` (stdio). `MCP_SERVER_URL`을 주면 오케스트레이터가 원격 MCP 서버를 쓴다.
 - 루트 `.mcp.json` 으로 Claude Code 가 같은 도구를 stdio 로 쓴다 (프로젝트를 열면 `don-oreum` 서버 사용 여부를 묻는다).
 - 점검: `manage.py mcp_smoke [--url http://…/mcp]` — MCP 클라이언트로 붙어 도구 8개 목록, `calculate_savings`·`get_user_profile` 호출을 확인한다 (12/1: 인메모리·HTTP·stdio 모두 통과).
@@ -147,6 +147,23 @@ Gemini 응답이 가끔 수십 초 늦어(측정 중 병렬 1회가 73초) 평�
 
 고지 문구는 항상 붙인다: 공시 기준 금리·가입 시점 변동, 우대 금리 조건부, 혜택 자격은 운영 기관 확인, 권유 아님.
 상품 원천 재조회(`PRODUCT_SOURCE`)와 가입 자격(`PRODUCT_ELIGIBLE`)은 상품 비교 에이전트가 BigQuery 값으로 계산하고 계약 검증기가 막으므로 가드레일에서 다시 하지 않는다.
+
+## 직접 입력 모드 (`POST /api/quick-plan`, `GET /api/quick-plan/stream`)
+
+부스에서 심사위원이 직접 써 보는 경로. 나이·지역(제주시/서귀포시/제주 외)·월 소득·목표 금액·목표 기간만 받는다 (`agents/quick.py`).
+
+- 거래 내역이 필요 없는 두 에이전트만: 혜택 탐색 ∥ 상품 비교 (MCP 도구, 진행 이벤트는 실행 계획과 같은 SSE 형식)
+- 월 납입액 = 목표 금액 ÷ 기간(만 원 올림), 단 월 소득의 절반까지 (가정, 화면에 그대로 보여 줌)
+- 카드 실적·자동이체 우대 조건은 거래 내역이 없어 '확인 필요' (`SpendingAnalysis.transactions_known=False`), 예상 금리에 넣지 않는다
+- 추천 이유 문장은 가드레일 문장 규칙(금칙어·투자상품·개인정보)으로 검사, 걸리면 계산값만 쓴 문장
+- 지출 분석·플래너·가드레일 전체 검사는 돌리지 않는다 (거래 내역이 없어서)
+
+## 탐나는전 절약 제안 (`agents/local_currency.py`)
+
+- 정책(2026-12-01 제주도 발표 확인): 연매출 10억 원 이하 가맹점 결제액 10% 포인트 적립, 월 결제 한도 100만 원 (2026년 12월은 200만 원). 바뀌면 `POLICIES`만 고친다.
+- 대상: 외식·카페·장보기 월평균 지출. 대형마트·하나로마트(매출 10억 초과 가능성)와 배달앱·온라인은 보수적으로 뺀다.
+- MCP 도구 `estimate_local_currency` 가 1단계 데이터 조회에서 같이 돈다 → `SpendingAnalysis.local_currency`, 플래너 행동 `use_local_currency`(ref `tamnajeon`, 가드레일 REF_EXISTS 확인)
+- 실측: 하늘 월 1만 8,280원, 은별 1만 9,483원, 바다 1만 7,870원
 
 ## 시연 안정성 (오류 복구)
 
