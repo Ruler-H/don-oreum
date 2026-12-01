@@ -116,6 +116,8 @@ export interface paths {
     /**
      * User Plan Stream
      * @description 이번 달 실행 계획을 만들며 에이전트 진행 상황을 SSE 로 보낸다 (결과는 POST /plan 과 같다).
+     *
+     *     demo=true 면 시연용 저장 결과를 같은 진행 과정으로 다시 재생한다 (Gemini·BigQuery 호출 없음).
      */
     get: operations['agents_api_user_plan_stream'];
     put?: never;
@@ -534,6 +536,23 @@ export interface components {
       expected_maturity_amount: number;
       /** Preferential Conditions */
       preferential_conditions?: components['schemas']['PreferentialCondition'][];
+      /**
+       * Join Way
+       * @description 가입 방법 원문
+       */
+      join_way?: string | null;
+      /**
+       * Online Signup
+       * @description 인터넷·스마트폰으로 가입할 수 있는지 (모르면 None)
+       */
+      online_signup?: boolean | null;
+      /**
+       * Bank Kind
+       * @description 제주 지역은행 / 다른 지방은행 / 인터넷은행 / 시중은행
+       * @default national
+       * @enum {string}
+       */
+      bank_kind: 'jeju' | 'regional' | 'internet' | 'national';
     };
     /** ProductComparison */
     ProductComparison: {
@@ -696,6 +715,16 @@ export interface components {
       monthly_rent: number;
       /** Has Car */
       has_car: boolean;
+      /**
+       * Marital Status
+       * @description 미혼 / 기혼 (모르면 None)
+       */
+      marital_status?: string | null;
+      /**
+       * Household Size
+       * @description 가구원 수
+       */
+      household_size?: number | null;
     };
     /**
      * ActionType
@@ -935,17 +964,42 @@ export interface components {
       degraded?: ('data' | 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail')[];
       /**
        * Source
-       * @description live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 시연용 저장본
+       * @description live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 실패·지연 때 대신 보낸 저장본, demo: 데모 모드 (저장본을 진행 과정과 함께 다시 재생)
        * @default live
        * @enum {string}
        */
-      source: 'live' | 'cache' | 'snapshot';
+      source: 'live' | 'cache' | 'snapshot' | 'demo';
     };
     /**
      * Verdict
      * @enum {string}
      */
     Verdict: 'pass' | 'revise' | 'block';
+    /** PlanStreamQuery */
+    PlanStreamQuery: {
+      /**
+       * Months
+       * @description 분석할 최근 개월 수
+       * @default 3
+       */
+      months: number;
+      /**
+       * Goal Amount
+       * @description 목표 금액(원). 없으면 사용자 저축 목표
+       */
+      goal_amount?: number | null;
+      /**
+       * Goal Months
+       * @description 목표 기간(개월)
+       */
+      goal_months?: number | null;
+      /**
+       * Demo
+       * @description 데모 모드: 저장한 결과를 진행 과정과 함께 재생
+       * @default false
+       */
+      demo: boolean;
+    };
     /**
      * QuickPlan
      * @description POST /api/quick-plan 응답. 지출 분석·실행 계획 없이 혜택과 적금 추천만.
@@ -1007,6 +1061,26 @@ export interface components {
        * @description 목표 기간(개월)
        */
       goal_months: number;
+      /**
+       * Housing
+       * @description 주거 형태
+       * @default 월세
+       * @enum {string}
+       */
+      housing: '월세' | '전세' | '자가' | '본가';
+      /**
+       * Marital Status
+       * @description 혼인 여부
+       * @default 미혼
+       * @enum {string}
+       */
+      marital_status: '미혼' | '기혼';
+      /**
+       * Household Size
+       * @description 가구원 수 (본인 포함)
+       * @default 1
+       */
+      household_size: number;
     };
   };
   responses: never;
@@ -1165,6 +1239,8 @@ export interface operations {
         goal_amount?: number | null;
         /** @description 목표 기간(개월) */
         goal_months?: number | null;
+        /** @description 데모 모드: 저장한 결과를 진행 과정과 함께 재생 */
+        demo?: boolean;
       };
       header?: never;
       path: {
@@ -1221,6 +1297,12 @@ export interface operations {
         goal_amount: number;
         /** @description 목표 기간(개월) */
         goal_months: number;
+        /** @description 주거 형태 */
+        housing?: '월세' | '전세' | '자가' | '본가';
+        /** @description 혼인 여부 */
+        marital_status?: '미혼' | '기혼';
+        /** @description 가구원 수 (본인 포함) */
+        household_size?: number;
       };
       header?: never;
       path?: never;

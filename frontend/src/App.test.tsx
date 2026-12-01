@@ -45,7 +45,7 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('보통 20~30초');
+    expect(screen.getByRole('status')).toHaveTextContent('보통 15~20초');
     expect(streamPlan).toHaveBeenCalledWith(
       'u002',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -255,7 +255,7 @@ describe('App', () => {
     for (const line of REQUIRED_LINES) expect(screen.getByText(line)).toBeInTheDocument();
   });
 
-  it('직접 입력: 다섯 가지를 넣으면 두 에이전트만 돌려 혜택과 적금을 보여 준다', async () => {
+  it('직접 입력: 조건을 넣으면 두 에이전트만 돌려 혜택과 적금을 보여 준다', async () => {
     let respond: (plan: QuickPlan) => void = () => {};
     const stream = vi
       .spyOn(planApi, 'streamQuickPlan')
@@ -267,6 +267,8 @@ describe('App', () => {
     await userEvent.clear(income);
     await userEvent.type(income, '240');
     await userEvent.selectOptions(screen.getByLabelText('사는 곳'), '서귀포시');
+    await userEvent.selectOptions(screen.getByLabelText('주거 형태'), '전세');
+    await userEvent.selectOptions(screen.getByLabelText('가구원 수 (본인 포함)'), '2');
     await userEvent.click(screen.getByRole('button', { name: '혜택과 적금 찾기' }));
 
     expect(stream).toHaveBeenCalledWith(
@@ -276,6 +278,9 @@ describe('App', () => {
         monthly_income: 2_400_000,
         goal_amount: 6_000_000,
         goal_months: 12,
+        housing: '전세',
+        marital_status: '미혼',
+        household_size: 2,
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
@@ -366,5 +371,37 @@ describe('App', () => {
     expect(within(planSection).getByText('3,000만 원')).toBeInTheDocument();
     expect(within(planSection).getByText('총 49개월')).toBeInTheDocument();
     expect(within(planSection).getByText('자격 충족 시 매달 20만 원')).toBeInTheDocument();
+  });
+
+  it('데모 모드(?demo=1)는 페르소나를 바꿔도 유지하고 결과에 데모 안내를 붙인다', async () => {
+    window.history.replaceState(null, '', '/?demo=1');
+    const stream = vi.spyOn(planApi, 'streamPlan').mockResolvedValue({ ...PLAN, source: 'demo' });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(stream).toHaveBeenCalledWith('u002', expect.objectContaining({ demo: true }));
+    expect(await screen.findByText(/데모 모드: 미리 만들어 둔 결과/)).toBeInTheDocument();
+    expect(window.location.search).toContain('demo=1');
+  });
+
+  it('적금 비교 표에 제주 지역은행과 지방은행 비대면 가입을 표시한다', async () => {
+    const [first, second, ...rest] = PLAN.products.candidates;
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      products: {
+        ...PLAN.products,
+        candidates: [
+          { ...first, bank_name: '제주은행', bank_kind: 'jeju', online_signup: true },
+          { ...second, bank_name: '경남은행', bank_kind: 'regional', online_signup: true },
+          ...rest,
+        ],
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(await screen.findByText('제주 지역은행')).toBeInTheDocument();
+    expect(screen.getAllByText('지방은행 · 비대면 가입').length).toBeGreaterThan(0);
   });
 });

@@ -22,6 +22,11 @@ function initialUser(): string | null {
   return findPersona(id) ? id : null;
 }
 
+/** ?demo=1: 데모 모드 (저장한 결과를 진행 애니메이션과 함께 재생). 페르소나를 바꿔도 유지 */
+function initialDemo(): boolean {
+  return new URLSearchParams(window.location.search).get('demo') === '1';
+}
+
 function initialQuick(): boolean {
   return new URLSearchParams(window.location.search).get('mode') === 'quick';
 }
@@ -37,13 +42,14 @@ function replaceQuery(params: Record<string, string | null>) {
 
 export function App() {
   const [quickMode, setQuickMode] = useState(initialQuick);
+  const [demo] = useState(initialDemo);
   const [userId, setUserId] = useState<string | null>(() =>
     initialQuick() ? null : initialUser(),
   );
   const [attempt, setAttempt] = useState(0);
   const [quickRequest, setQuickRequest] = useState<QuickPlanRequest | null>(null);
   const [quickAttempt, setQuickAttempt] = useState(0);
-  const state = usePlan(quickMode ? null : userId, attempt);
+  const state = usePlan(quickMode ? null : userId, attempt, demo);
   const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
 
@@ -103,7 +109,7 @@ export function App() {
               <>
                 <p className="status" role="status">
                   {persona.name}님의 거래 내역과 청년 정책, 적금 상품을 에이전트 여섯이 나눠
-                  살펴보고 있어요. 보통 20~30초 걸려요.
+                  살펴보고 있어요. {demo ? '데모 모드라 금방 끝나요.' : '보통 15~20초 걸려요.'}
                 </p>
                 <AgentActivity events={state.events} tools={state.tools} />
               </>

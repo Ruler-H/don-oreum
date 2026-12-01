@@ -28,8 +28,15 @@ export type StreamOptions = {
  * 실행 계획을 SSE 로 받는다. 에이전트가 시작·끝날 때마다 onStep, MCP 도구를 부를 때마다 onTool 을
  * 부르고, 결과를 돌려준다.
  */
-export function streamPlan(userId: string, options: StreamOptions = {}): Promise<UserPlan> {
-  return streamResult<UserPlan>(`/api/users/${encodeURIComponent(userId)}/plan/stream`, options);
+export function streamPlan(
+  userId: string,
+  options: StreamOptions & { demo?: boolean } = {},
+): Promise<UserPlan> {
+  const query = options.demo ? '?demo=true' : '';
+  return streamResult<UserPlan>(
+    `/api/users/${encodeURIComponent(userId)}/plan/stream${query}`,
+    options,
+  );
 }
 
 /** 직접 입력 모드 (나이·지역·월 소득·목표만으로 혜택 탐색 + 적금 추천) */

@@ -5,6 +5,13 @@ import { agentLabel } from '../lib/agents';
 type Props = { plan: Pick<UserPlan, 'degraded'> & { source: string } };
 
 export function PlanNotice({ plan }: Props) {
+  if (plan.source === 'demo') {
+    return (
+      <p className="notice" role="status">
+        데모 모드: 미리 만들어 둔 결과로 에이전트가 일하는 과정을 다시 보여 드려요.
+      </p>
+    );
+  }
   if (plan.source === 'snapshot') {
     return (
       <p className="notice" role="status">

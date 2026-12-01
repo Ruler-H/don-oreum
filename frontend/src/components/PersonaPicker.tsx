@@ -41,7 +41,7 @@ export function PersonaPicker({ personas, selectedId, onSelect, quickSelected, o
             >
               <span className="personas__name">내 조건으로 해 보기</span>
               <span className="personas__summary">
-                나이·사는 곳·월 소득·목표만 넣으면 혜택과 적금을 찾아요
+                나이·소득·주거·목표 몇 가지만 넣으면 혜택과 적금을 찾아요
               </span>
             </button>
           </li>

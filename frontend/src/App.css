@@ -527,3 +527,22 @@
 .figures--four {
   grid-template-columns: repeat(2, 1fr);
 }
+
+/* 은행 구분 배지 */
+.badge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--color-basalt-700);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  vertical-align: middle;
+}
+
+.badge--jeju {
+  color: var(--color-oreum-700);
+  border-color: var(--color-oreum-500);
+  background: var(--color-oreum-100);
+}

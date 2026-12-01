@@ -21,7 +21,7 @@ export function QuickResult({ state, onRetry }: Props) {
     return (
       <>
         <p className="status" role="status">
-          입력한 조건으로 청년 정책과 적금 상품을 동시에 살펴보고 있어요. 보통 15~25초 걸려요.
+          입력한 조건으로 청년 정책과 적금 상품을 동시에 살펴보고 있어요. 보통 10초 안팎 걸려요.
         </p>
         <AgentActivity events={state.events} tools={state.tools} only={['benefits', 'products']} />
       </>

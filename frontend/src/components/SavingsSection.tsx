@@ -1,4 +1,4 @@
-import type { DepositBasis, ProductComparison } from '../api/types';
+import type { DepositBasis, ProductCandidate, ProductComparison } from '../api/types';
 import { formatRate, formatWon } from '../lib/format';
 
 type Props = { products: ProductComparison; title?: string };
@@ -72,6 +72,7 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
                 >
                   <th scope="row">
                     {c.bank_name}
+                    <BankBadge candidate={c} />
                     <br />
                     <span className="muted">{c.product_name}</span>
                   </th>
@@ -103,4 +104,18 @@ function DepositBasisNote({ basis }: { basis: DepositBasis }) {
       {formatWon(basis.possible)} → 만 원 단위로 {formatWon(basis.deposit)}
     </p>
   );
+}
+
+/** 제주 지역은행은 표시하고, 다른 지방은행은 비대면 가입 가능 여부를 알린다 */
+function BankBadge({ candidate }: { candidate: ProductCandidate }) {
+  const online = candidate.online_signup;
+  if (candidate.bank_kind === 'jeju')
+    return <span className="badge badge--jeju">제주 지역은행</span>;
+  if (candidate.bank_kind === 'regional') {
+    return (
+      <span className="badge">{online ? '지방은행 · 비대면 가입' : '지방은행 · 영업점 가입'}</span>
+    );
+  }
+  if (online === false) return <span className="badge">영업점 가입</span>;
+  return null;
 }

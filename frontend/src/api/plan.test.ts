@@ -77,6 +77,9 @@ describe('streamQuickPlan', () => {
       monthly_income: 2_400_000,
       goal_amount: 6_000_000,
       goal_months: 12,
+      housing: '월세',
+      marital_status: '미혼',
+      household_size: 1,
     });
 
     expect(result).toEqual({ monthly_deposit: 500000 });
