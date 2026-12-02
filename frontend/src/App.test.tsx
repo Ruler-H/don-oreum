@@ -249,6 +249,12 @@ describe('App', () => {
 
     const benefits = screen.getByRole('region', { name: '2. 혜택 찾기' });
     expect(within(benefits).getByText(note)).toBeInTheDocument();
+    // 자격은 맞아도 모집이 끝났으면 '받을 수 있어요'가 아니라 '다음 모집 대기'
+    const waiting = within(benefits)
+      .getByRole('heading', { name: /자격 맞음 · 다음 모집 대기/ })
+      .closest('div')!;
+    expect(waiting).toHaveTextContent('청년미래적금');
+    expect(within(benefits).queryByRole('heading', { name: /받을 수 있어요/ })).toBeNull();
   });
 
   it('대출·보증은 받을 수 있어요와 나눠 심사가 있다고 알린다', async () => {
@@ -257,7 +263,14 @@ describe('App', () => {
       id: string,
       eligibility: typeof first.eligibility,
       type: typeof first.benefit_type,
-    ) => ({ ...first, benefit_id: id, name: id, eligibility, benefit_type: type });
+    ) => ({
+      ...first,
+      benefit_id: id,
+      name: id,
+      eligibility,
+      benefit_type: type,
+      application_note: null,
+    });
     vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
       ...PLAN,
       benefits: {

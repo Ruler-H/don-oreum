@@ -1,10 +1,15 @@
 import type { Benefit, BenefitSearchResult } from '../api/types';
 import { formatWon } from '../lib/format';
 
-type Group = 'eligible' | 'loan' | 'needs_check' | 'ineligible';
+type Group = 'eligible' | 'waiting' | 'loan' | 'needs_check' | 'ineligible';
 
 const GROUPS: { group: Group; title: string; note?: string }[] = [
   { group: 'eligible', title: '받을 수 있어요' },
+  {
+    group: 'waiting',
+    title: '자격 맞음 · 다음 모집 대기',
+    note: '자격은 맞지만 지금은 신청 기간이 아니에요. 다음 모집 때 신청할 수 있어요.',
+  },
   {
     group: 'loan',
     title: '신청할 수 있는 대출·보증',
@@ -14,8 +19,12 @@ const GROUPS: { group: Group; title: string; note?: string }[] = [
   { group: 'ineligible', title: '해당하지 않아요' },
 ];
 
-/** 대출·보증은 자격이 맞아도 심사가 있어 '받을 수 있어요'와 나눠 보여 준다 */
+/**
+ * 자격이 맞아도 지금 신청할 수 없으면(모집 마감, application_note) '다음 모집 대기',
+ * 대출·보증은 심사가 있어 '받을 수 있어요'와 나눠 보여 준다
+ */
 function groupOf(b: Benefit): Group {
+  if (b.eligibility === 'eligible' && b.application_note) return 'waiting';
   if (b.eligibility === 'eligible' && b.benefit_type === 'loan') return 'loan';
   return b.eligibility;
 }
