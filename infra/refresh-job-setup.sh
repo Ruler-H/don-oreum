@@ -108,7 +108,7 @@ gcloud run jobs deploy "$JOB" \
 # Scheduler 가 인수(--only)를 바꿔 Job 을 실행할 수 있게
 gcloud run jobs add-iam-policy-binding "$JOB" --region="$REGION" \
   --member="serviceAccount:${SA}" --role=roles/run.jobsExecutorWithOverrides \
-  --condition=None --quiet >/dev/null
+  --quiet >/dev/null
 
 echo "3) Cloud Scheduler"
 RUN_URL="https://run.googleapis.com/v2/projects/${PROJECT}/locations/${REGION}/jobs/${JOB}:run"
