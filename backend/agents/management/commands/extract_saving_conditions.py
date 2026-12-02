@@ -3,7 +3,8 @@
 최신 공시월 적금 상품마다 spcl_cnd(우대 조건)·etc_note(기타)를 Gemini 로 한 번 읽어
 월 납입 한도, 가입 기간, 우대 조건 목록(유형, 우대 금리, 기준)을 뽑아 saving_conditions 에 적재한다.
 
-    pdm run python manage.py extract_saving_conditions            # 전체 추출 후 적재 (덮어쓰기)
+    pdm run python manage.py extract_saving_conditions            # 전부 다시 추출해 교체
+    pdm run python manage.py extract_saving_conditions --changed-only   # 원문이 바뀐 상품만
     pdm run python manage.py extract_saving_conditions --limit 3 --dry-run   # 3개만 추출해 출력
 
 추출 품질 확인: 모든 조건을 채웠을 때 우대 금리 합을 공시된 (최고 - 기본) 금리 차와 비교해
@@ -16,15 +17,16 @@ from datetime import UTC, datetime
 from typing import Any
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from google.cloud import bigquery
 from pydantic import Field
 
+from agents import refresh
 from agents.conditions import max_possible_bonus
 from agents.llm import LLMError, generate_json
 from agents.schemas import ConditionType, Contract, ExtractedCondition, SavingConditions
 from agents.tools import CONDITIONS_TABLE
-from core.bigquery import get_client, query, table_id
+from core.bigquery import query, table_id
 
 BONUS_TOLERANCE = 0.05
 
@@ -90,6 +92,9 @@ BQ_SCHEMA = [
     bigquery.SchemaField("source_bonus_gap", "FLOAT64", description="공시 최고-기본 금리 차"),
     bigquery.SchemaField("model", "STRING"),
     bigquery.SchemaField("extracted_at", "TIMESTAMP"),
+    bigquery.SchemaField(
+        "source_hash", "STRING", description="원문·추출 지시문·모델 해시 (바뀐 것만 다시)"
+    ),
 ]
 
 
@@ -100,8 +105,18 @@ class Command(BaseCommand):
         parser.add_argument("--limit", type=int, default=None, help="앞에서 N개만 처리")
         parser.add_argument("--workers", type=int, default=4, help="동시 Gemini 호출 수")
         parser.add_argument("--dry-run", action="store_true", help="적재하지 않고 결과만 출력")
+        parser.add_argument(
+            "--changed-only", action="store_true", help="원문이 바뀐 상품만 (기본은 전부 다시)"
+        )
 
-    def handle(self, *args, limit, workers, dry_run, **options):
+    def handle(self, *args, limit, workers, dry_run, changed_only, **options):
+        if not dry_run:
+            if limit:
+                raise CommandError("--limit 은 --dry-run 과 함께만 쓴다 (적재는 전체를 바꾼다)")
+            self.stdout.write(f"적금 우대 조건 구조화 (모델 {settings.VERTEX_MODEL})")
+            result = refresh.refresh_saving_conditions(force=not changed_only, workers=workers)
+            self.stdout.write(f"{table_id(CONDITIONS_TABLE)}: {result.line()}")
+            return
         products = load_products()[:limit]
         self.stdout.write(f"상품 {len(products)}개 추출 시작 (모델 {settings.VERTEX_MODEL})")
 
@@ -120,11 +135,7 @@ class Command(BaseCommand):
                     mismatches.append(row)
 
         rows.sort(key=lambda r: (r["fin_co_no"], r["product_code"]))
-        if dry_run:
-            self.stdout.write(json.dumps(rows, ensure_ascii=False, indent=2, default=str))
-        else:
-            load(rows)
-            self.stdout.write(f"{table_id(CONDITIONS_TABLE)} 에 {len(rows)}행 적재")
+        self.stdout.write(json.dumps(rows, ensure_ascii=False, indent=2, default=str))
 
         conditions = sum(len(r["conditions"]) for r in rows)
         self.stdout.write(
@@ -193,14 +204,3 @@ def extract(product: dict[str, Any]) -> dict[str, Any]:
         "model": settings.VERTEX_MODEL,
         "extracted_at": datetime.now(UTC).isoformat(),
     }
-
-
-def load(rows: list[dict[str, Any]]) -> None:
-    job = get_client().load_table_from_json(
-        rows,
-        table_id(CONDITIONS_TABLE),
-        job_config=bigquery.LoadJobConfig(
-            schema=BQ_SCHEMA, write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE
-        ),
-    )
-    job.result()

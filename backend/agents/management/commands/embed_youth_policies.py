@@ -4,20 +4,19 @@
 768차원 벡터로 바꿔 저장한다. 혜택 탐색 에이전트는 VECTOR_SEARCH 로 이 테이블을 찾는다.
 
     pdm run python manage.py ingest_youth_policies     # 1) 정책 수집
-    pdm run python manage.py embed_youth_policies      # 2) 임베딩 (정책·모델이 바뀌면 다시)
-"""
+    pdm run python manage.py embed_youth_policies      # 2) 임베딩 (전부 다시)
+    pdm run python manage.py embed_youth_policies --changed-only   # 원문이 바뀐 정책만
 
-from datetime import UTC, datetime
-from typing import Any
+정기 갱신은 refresh_data 가 바뀐 정책만 임베딩한다 (agents.refresh).
+"""
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from google.cloud import bigquery
 
-from agents.embeddings import DIMENSIONS, embed
-from agents.management.commands.ingest_youth_policies import STRING_COLUMNS, to_markdown
-from agents.management.commands.ingest_youth_policies import TABLE as POLICY_TABLE
-from core.bigquery import get_client, query, table_id
+from agents import refresh
+from agents.embeddings import DIMENSIONS
+from core.bigquery import table_id
 
 EMBEDDING_TABLE = "youth_policy_embeddings"
 BQ_SCHEMA = [
@@ -26,41 +25,19 @@ BQ_SCHEMA = [
     bigquery.SchemaField("embedding", "FLOAT64", mode="REPEATED"),
     bigquery.SchemaField("model", "STRING"),
     bigquery.SchemaField("embedded_at", "TIMESTAMP"),
+    bigquery.SchemaField("source_hash", "STRING", description="정책 원문 해시 (바뀐 것만 다시)"),
 ]
 
 
 class Command(BaseCommand):
     help = "youth_policies 의 정책 문서를 임베딩해 youth_policy_embeddings 에 적재한다."
 
-    def handle(self, *args, **options):
-        policies = load_policies()
-        contents = [to_markdown(p) for p in policies]
-        self.stdout.write(
-            f"정책 {len(policies)}개 임베딩 ({settings.EMBEDDING_MODEL}, {DIMENSIONS}차원)"
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--changed-only", action="store_true", help="원문이 바뀐 정책만 (기본은 전부 다시)"
         )
-        vectors = embed(contents)
-        now = datetime.now(UTC).isoformat()
-        rows = [
-            {
-                "policy_id": p["policy_id"],
-                "content": content,
-                "embedding": vector,
-                "model": settings.EMBEDDING_MODEL,
-                "embedded_at": now,
-            }
-            for p, content, vector in zip(policies, contents, vectors, strict=True)
-        ]
-        job = get_client().load_table_from_json(
-            rows,
-            table_id(EMBEDDING_TABLE),
-            job_config=bigquery.LoadJobConfig(
-                schema=BQ_SCHEMA, write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE
-            ),
-        )
-        job.result()
-        self.stdout.write(f"{table_id(EMBEDDING_TABLE)} 에 {len(rows)}행 적재")
 
-
-def load_policies() -> list[dict[str, Any]]:
-    columns = ", ".join([*STRING_COLUMNS, "scope", "min_age", "max_age", "biz_start", "biz_end"])
-    return query(f"SELECT {columns} FROM `{table_id(POLICY_TABLE)}` ORDER BY policy_id")
+    def handle(self, *args, changed_only, **options):
+        self.stdout.write(f"임베딩 ({settings.EMBEDDING_MODEL}, {DIMENSIONS}차원)")
+        result = refresh.refresh_embeddings(refresh.load_policy_rows(), force=not changed_only)
+        self.stdout.write(f"{table_id(EMBEDDING_TABLE)}: {result.line()}")

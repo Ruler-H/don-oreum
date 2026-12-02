@@ -198,6 +198,8 @@ EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
 
 # 온통청년 청년정책 Open API 인증키 (혜택 탐색용 정책 수집)
 YOUTH_API_KEY = os.environ.get("YOUTH_API_KEY", "")
+# 금융감독원 금융상품한눈에 Open API 인증키 (적금 상품 수집)
+FSS_API_KEY = os.environ.get("FSS_API_KEY", "")
 # 쿼리 1건이 스캔할 수 있는 최대 바이트 (초과 시 실행 전에 실패, 비용 보호). 기본 1GB
 BQ_MAX_BYTES_BILLED = int(os.environ.get("BQ_MAX_BYTES_BILLED", str(1024**3)))
 

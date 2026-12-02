@@ -24,7 +24,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from google.cloud import bigquery
 
-from core.bigquery import get_client, table_id
+from core.bigquery import table_id
 
 API_URL = "https://www.youthcenter.go.kr/go/ythip/getPlcy"
 TABLE = "youth_policies"
@@ -208,14 +208,10 @@ def to_markdown(row: dict[str, Any]) -> str:
 
 
 def load(rows: list[dict[str, Any]]) -> None:
-    job = get_client().load_table_from_json(
-        rows,
-        table_id(TABLE),
-        job_config=bigquery.LoadJobConfig(
-            schema=BQ_SCHEMA, write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE
-        ),
-    )
-    job.result()
+    """임시 표에 적재한 뒤 한 번에 바꾼다 (행이 크게 줄면 바꾸지 않음, agents.refresh)."""
+    from agents import refresh
+
+    refresh.replace_table(TABLE, rows, BQ_SCHEMA, previous=refresh.row_count(TABLE))
 
 
 def _clean(value: Any) -> str | None:

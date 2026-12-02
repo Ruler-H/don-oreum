@@ -64,7 +64,7 @@ def test_dry_run_은_적재하지_않고_불일치를_보고한다():
     with (
         patch.object(cmd, "load_products", return_value=[PRODUCT, off]),
         patch.object(cmd, "generate_json", return_value=EXTRACTED),
-        patch.object(cmd, "load") as load,
+        patch.object(cmd.refresh, "replace_table") as load,
     ):
         call_command("extract_saving_conditions", "--dry-run", "--workers", "1", stdout=out)
 
@@ -74,12 +74,3 @@ def test_dry_run_은_적재하지_않고_불일치를_보고한다():
     assert "우대 합계 불일치 1" in text
     rows = json.loads(text[text.index("[") : text.rindex("]") + 1])
     assert [r["product_code"] for r in rows] == ["A", "B"]
-
-
-def test_적재는_덮어쓰기로_한다():
-    with patch.object(cmd, "get_client") as client:
-        cmd.load([{"fin_co_no": "1", "product_code": "A"}])
-
-    config = client.return_value.load_table_from_json.call_args.kwargs["job_config"]
-    assert config.write_disposition == "WRITE_TRUNCATE"
-    assert client.return_value.load_table_from_json.call_args.args[1].endswith(".saving_conditions")
