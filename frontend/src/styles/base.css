@@ -11,13 +11,19 @@ html {
   font-family: var(--font-sans);
   font-size: 100%;
   line-height: var(--leading-normal);
+  /* 금액·개월이 표와 카드에서 자릿수대로 맞도록 모든 숫자를 고정폭으로 */
+  font-variant-numeric: tabular-nums;
+  /* 한글은 어절 단위로 줄을 바꾼다 ('600 / 만 원', '목표적 / 금'처럼 낱자에서 끊기지 않게) */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   color: var(--color-text);
-  background: var(--color-eoksae-50);
+  background: var(--color-background);
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  font-size: var(--font-size-body);
 }
 
 h1,
@@ -43,7 +49,12 @@ button {
 }
 
 a {
-  color: var(--color-bada-600);
+  color: var(--color-info);
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .num {

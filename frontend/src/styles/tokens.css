@@ -1,56 +1,97 @@
 /*
- * 디자인 토큰. 컴포넌트는 이 변수만 쓴다 (frontend/CLAUDE.md "디자인 원칙").
- * 제주 오름 팔레트: 현무암·억새·오름·바다·감귤. 강조색(감귤)은 한 화면에 한 군데만.
+ * 디자인 토큰. 두 층으로 나눈다.
+ *
+ * 1. 팔레트 (--palette-*): 제주에서 따온 원색. 이 파일 안에서만 쓴다.
+ * 2. 역할 (--color-*, --status-*, --font-*, --space-* …): 컴포넌트 CSS 는 이것만 쓴다.
+ *    (src/styles/tokens.test.ts 가 App.css 에 팔레트·hex 가 없는지 검사한다)
+ *
+ * 색의 역할 (frontend/CLAUDE.md "디자인 원칙")
+ * - 오름 초록  primary : 메인 색. 달성·진행 (막대, 선택, 주 버튼, 충족)
+ * - 귤 주황    money   : 돈 숫자 강조 (만기 금액, 아끼는 돈, 더 받는 돈)
+ * - 바다 파랑  info    : 정보·안내 (링크, 진행 안내, 확인 필요, MCP 도구)
+ * - 현무암 회색 neutral : 본문·보조 텍스트·비활성
+ * - 붉은 흙    danger  : 오류 화면에만 (요청 실패). 상태 표시에는 쓰지 않는다
  */
 :root {
-  /* 색: 현무암 (본문·제목) */
-  --color-basalt-900: #23262b;
-  --color-basalt-700: #474b52;
-  --color-basalt-500: #6f737a;
-  --color-basalt-300: #b5b7ba;
+  /* ---- 팔레트 ---------------------------------------------------------- */
+  /* 현무암 */
+  --palette-basalt-900: #23262b;
+  --palette-basalt-700: #474b52;
+  --palette-basalt-500: #6f737a;
+  --palette-basalt-300: #b5b7ba;
+  /* 억새 (배경) */
+  --palette-eoksae-50: #faf7f1;
+  --palette-eoksae-100: #f2ede2;
+  --palette-eoksae-200: #e4dccb;
+  /* 오름 */
+  --palette-oreum-700: #2f5d43;
+  --palette-oreum-500: #4a7c5c;
+  --palette-oreum-100: #e3eee6;
+  /* 바다 */
+  --palette-bada-600: #2c5f7c;
+  --palette-bada-100: #e1ecf2;
+  /* 귤 (500 은 면·선, 600 은 글자: 흰 배경 대비 4.7:1) */
+  --palette-gyul-600: #b35b17;
+  --palette-gyul-500: #d9772b;
+  --palette-gyul-100: #fbecdf;
+  /* 붉은 흙 */
+  --palette-heuk-600: #a4483a;
+  --palette-heuk-100: #f5e3df;
+  --palette-white: #ffffff;
 
-  /* 색: 억새 (배경·구획) */
-  --color-eoksae-50: #faf7f1;
-  --color-eoksae-100: #f2ede2;
-  --color-eoksae-200: #e4dccb;
+  /* ---- 색 역할 --------------------------------------------------------- */
+  --color-background: var(--palette-eoksae-50);
+  --color-surface: var(--palette-white);
+  --color-surface-sunken: var(--palette-eoksae-100); /* 안내 상자·막대 바탕 */
+  --color-border: var(--palette-eoksae-200);
 
-  /* 색: 오름 (주 행동·진행) */
-  --color-oreum-700: #2f5d43;
-  --color-oreum-500: #4a7c5c;
-  --color-oreum-100: #e3eee6;
+  --color-text: var(--palette-basalt-900);
+  --color-text-secondary: var(--palette-basalt-700);
+  --color-text-muted: var(--palette-basalt-500);
+  --color-disabled: var(--palette-basalt-300);
+  --color-chart-neutral: var(--palette-basalt-300); /* 비중 막대처럼 진행이 아닌 그래프 */
 
-  /* 색: 바다 (링크·정보) */
-  --color-bada-600: #2c5f7c;
-  --color-bada-100: #e1ecf2;
+  --color-primary: var(--palette-oreum-500); /* 막대·표시·선택 테두리 */
+  --color-primary-strong: var(--palette-oreum-700); /* 글자·주 버튼 */
+  --color-primary-soft: var(--palette-oreum-100); /* 선택된 바탕 */
+  --color-on-primary: var(--palette-white);
 
-  /* 색: 감귤 (강조 한 군데) */
-  --color-gamgyul-500: #d9772b;
+  --color-money: var(--palette-gyul-600); /* 돈 숫자 글자 */
+  --color-money-accent: var(--palette-gyul-500); /* 돈 구획의 선 */
+  --color-money-soft: var(--palette-gyul-100);
 
-  /* 색: 붉은 흙 (경고·해당 없음) */
-  --color-heuk-600: #a4483a;
-  --color-heuk-100: #f5e3df;
+  --color-info: var(--palette-bada-600);
+  --color-info-soft: var(--palette-bada-100);
 
-  --color-surface: #ffffff;
-  --color-text: var(--color-basalt-900);
-  --color-text-muted: var(--color-basalt-500);
-  --color-border: var(--color-eoksae-200);
+  --color-danger: var(--palette-heuk-600);
+  --color-danger-soft: var(--palette-heuk-100);
 
-  /* 서체 */
+  /* ---- 상태 (충족 / 확인 필요 / 해당 없음) ------------------------------ */
+  --status-met: var(--color-primary-strong);
+  --status-met-soft: var(--color-primary-soft);
+  --status-check: var(--color-info);
+  --status-check-soft: var(--color-info-soft);
+  --status-unmet: var(--color-text-muted);
+  --status-unmet-soft: var(--color-surface-sunken);
+  --status-wait: var(--color-text-secondary); /* 자격은 맞지만 다음 모집 대기 */
+
+  /* ---- 글자: 4단계 ----------------------------------------------------- */
   --font-sans: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace; /* MCP 도구 이름 같은 코드 식별자만 */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --weight-regular: 400;
-  --weight-semibold: 600;
-  --weight-bold: 700;
+
+  --font-size-display: 1.75rem; /* 큰 숫자 (만기 금액, 서비스 이름) */
+  --font-size-title: 1.25rem; /* 제목 (단계 제목, 요약 문장, 돈 한 줄) */
+  --font-size-body: 0.9375rem; /* 본문 */
+  --font-size-caption: 0.8125rem; /* 캡션 (라벨, 근거, 고지) */
+
+  --font-weight-regular: 400;
+  --font-weight-strong: 600;
+  --font-weight-bold: 700;
+
   --leading-tight: 1.3;
   --leading-normal: 1.6;
 
-  /* 간격 (4px 단위) */
+  /* ---- 간격 (4px 단위) ------------------------------------------------- */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -59,20 +100,23 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  /* 모서리·선 */
-  --radius-sm: 4px;
-  --radius-md: 8px;
+  /* ---- 모서리·선·그림자 ------------------------------------------------ */
+  --radius-sm: 4px; /* 배지, 막대, 입력 */
+  --radius-md: 8px; /* 카드, 칩 */
   --border-width: 1px;
-  --border-strong: 3px; /* 오름 단계 발판 */
+  --border-strong: 3px; /* 구획 왼쪽 선, 오름 단계 발판 */
+  --shadow-raised: 0 1px 2px rgb(35 38 43 / 6%); /* 맨 위 요약처럼 한 겹 떠 있는 카드만 */
+  --focus-ring: 2px solid var(--color-primary);
+
   --bar-height: 0.5rem; /* 가로 막대 그래프 */
   --bar-height-lg: 0.875rem; /* 한 줄 요약의 기간 비교 막대 */
 
-  /* 움직임 (prefers-reduced-motion 이면 base.css 가 끈다) */
+  /* ---- 움직임 (prefers-reduced-motion 이면 base.css 가 끈다) ----------- */
   --duration-fast: 150ms;
   --duration-step: 500ms;
   --duration-pulse: 1.4s;
   --ease-climb: cubic-bezier(0.3, 0.7, 0.3, 1);
 
-  /* 레이아웃 */
+  /* ---- 레이아웃 -------------------------------------------------------- */
   --content-max: 30rem;
 }

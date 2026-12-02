@@ -12,15 +12,15 @@
 }
 
 .header__title {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
-  color: var(--color-oreum-700);
+  color: var(--color-primary-strong);
 }
 
 .header__tagline {
   margin-top: var(--space-1);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text-muted);
 }
 
@@ -30,25 +30,25 @@
 }
 
 .section-title {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
   margin-bottom: var(--space-3);
 }
 
 .subsection-title {
   margin: var(--space-5) 0 var(--space-2);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-strong);
 }
 
 .lead {
-  font-size: var(--text-md);
+  font-size: var(--font-size-body);
 }
 
 .muted {
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 /* 페르소나 */
@@ -74,18 +74,18 @@
 }
 
 .personas__item[aria-pressed='true'] {
-  border-color: var(--color-oreum-500);
-  background: var(--color-oreum-100);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 .personas__name {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--font-weight-strong);
 }
 
 .personas__age,
 .personas__summary,
 .personas__goal {
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text-muted);
 }
 
@@ -106,8 +106,8 @@
   /* 발판 높이는 글자 양과 상관없이 칸 번호로만 정한다 */
   margin-top: calc((3 - var(--step)) * var(--space-3));
   padding-top: var(--space-2);
-  border-top: var(--border-strong) solid var(--color-eoksae-200);
-  font-size: var(--text-xs);
+  border-top: var(--border-strong) solid var(--color-border);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
@@ -118,7 +118,7 @@
   left: 0;
   width: 100%;
   height: var(--border-strong);
-  background: var(--color-oreum-500);
+  background: var(--color-primary);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--duration-step) var(--ease-climb);
@@ -135,22 +135,22 @@
 
 .steps__item[data-status='error']::before {
   transform: scaleX(1);
-  background: var(--color-heuk-600);
+  background: var(--color-danger);
 }
 
 .steps__index {
-  font-weight: var(--weight-bold);
-  color: var(--color-basalt-300);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-disabled);
   transition: color var(--duration-step) var(--ease-climb);
 }
 
 .steps__item[data-status='done'] .steps__index {
-  color: var(--color-oreum-500);
+  color: var(--color-primary);
 }
 
 .steps__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-strong);
   color: var(--color-text);
 }
 
@@ -165,20 +165,20 @@
 /* 상태 */
 .status {
   padding: var(--space-4);
-  background: var(--color-bada-100);
+  background: var(--color-info-soft);
   border-radius: var(--radius-md);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .status--error {
-  background: var(--color-heuk-100);
-  color: var(--color-heuk-600);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .button {
   margin-top: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  background: var(--color-oreum-700);
+  background: var(--color-primary-strong);
   color: var(--color-surface);
   border: 0;
   border-radius: var(--radius-sm);
@@ -194,12 +194,12 @@
 }
 
 .figures dt {
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
 .figures dd {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--font-weight-strong);
 }
 
 /* 새는 돈 */
@@ -214,26 +214,27 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--font-weight-strong);
 }
 
 .leaks__tip {
   margin-top: var(--space-1);
-  color: var(--color-basalt-700);
-  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
 }
 
+/* 새는 돈마다 반복되는 절감액은 본문색 굵게 (주황은 화면의 핵심 금액에만) */
 .leaks__saving {
   margin-top: var(--space-1);
-  font-weight: var(--weight-semibold);
-  color: var(--color-oreum-700);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
 }
 
 /* 표 */
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .table th,
@@ -249,12 +250,12 @@
 }
 
 .table thead th {
-  font-weight: var(--weight-regular);
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
 }
 
 .table tr[aria-current='true'] th {
-  color: var(--color-oreum-700);
+  color: var(--color-primary-strong);
 }
 
 /* 혜택 */
@@ -265,12 +266,27 @@
 
 .benefits__unmet {
   margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-basalt-700);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+}
+
+/* 혜택 자격 상태: 받을 수 있음·대출·다음 모집 대기 / 확인 필요 / 해당 없음 */
+.benefits__group[data-eligibility='eligible'] > .subsection-title,
+.benefits__group[data-eligibility='loan'] > .subsection-title {
+  color: var(--status-met);
+}
+
+/* 자격은 맞지만 지금은 신청할 수 없음: 신청 가능(초록)과 나눈다 */
+.benefits__group[data-eligibility='waiting'] > .subsection-title {
+  color: var(--status-wait);
+}
+
+.benefits__group[data-eligibility='needs_check'] > .subsection-title {
+  color: var(--status-check);
 }
 
 .benefits__group[data-eligibility='ineligible'] {
-  color: var(--color-text-muted);
+  color: var(--status-unmet);
 }
 
 /* 적금 */
@@ -284,21 +300,21 @@
 
 .savings__name {
   margin-top: var(--space-1);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--font-weight-strong);
 }
 
 .savings__maturity {
   margin-top: var(--space-2);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  color: var(--color-gamgyul-500);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-money);
 }
 
 .conditions {
   display: grid;
   gap: var(--space-1);
   margin-top: var(--space-3);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .conditions li {
@@ -308,7 +324,7 @@
 }
 
 .conditions li[data-achievable='false'] {
-  color: var(--color-text-muted);
+  color: var(--status-unmet);
 }
 
 /* 이번 달 계획 */
@@ -320,8 +336,8 @@
 
 .actions__type {
   flex: none;
-  font-size: var(--text-xs);
-  color: var(--color-oreum-700);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
 }
 
 .actions__title {
@@ -331,7 +347,7 @@
 /* 고지 */
 .disclaimer {
   margin-top: var(--space-6);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
@@ -339,7 +355,7 @@
 .agents {
   margin-top: var(--space-3);
   border-top: var(--border-width) solid var(--color-border);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .agents__item {
@@ -353,41 +369,41 @@
 }
 
 .agents__mark {
-  font-weight: var(--weight-bold);
-  color: var(--color-oreum-500);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
 }
 
 .agents__name {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--font-weight-strong);
   color: var(--color-text);
   transition: color var(--duration-fast);
 }
 
 .agents__item[data-status='waiting'] .agents__name {
-  color: var(--color-basalt-500);
+  color: var(--color-text-muted);
 }
 
 .agents__detail {
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 .agents__status {
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
   text-align: right;
 }
 
 .agents__item[data-status='running'] .agents__status {
-  color: var(--color-oreum-700);
+  color: var(--color-primary-strong);
   animation: pulse var(--duration-pulse) ease-in-out infinite;
 }
 
 .agents__item[data-status='error'] .agents__status {
-  color: var(--color-heuk-600);
+  color: var(--color-danger);
 }
 
 .agents-summary {
   padding: var(--space-3) 0;
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text-muted);
 }
 
@@ -405,14 +421,14 @@
 .notice {
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-left: var(--border-strong) solid var(--color-basalt-300);
-  background: var(--color-eoksae-100);
-  font-size: var(--text-sm);
-  color: var(--color-basalt-700);
+  border-left: var(--border-strong) solid var(--color-info);
+  background: var(--color-info-soft);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
 }
 
 .agents__item[data-status='fallback'] .agents__status {
-  color: var(--color-basalt-700);
+  color: var(--color-text-secondary);
 }
 
 /* 에이전트가 부른 MCP 도구 */
@@ -422,30 +438,30 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-bada-600);
+  font-size: var(--font-size-caption);
+  color: var(--color-info);
 }
 
 .agents__tool[data-status='start'] {
-  color: var(--color-basalt-500);
+  color: var(--color-text-muted);
   animation: pulse var(--duration-pulse) ease-in-out infinite;
 }
 
 .agents__tool[data-status='error'] {
-  color: var(--color-heuk-600);
+  color: var(--color-danger);
   text-decoration: line-through;
 }
 
 /* 데모·정보 제공용 안내 (머리말, 하단 고지 앞 두 줄) */
 .header__note {
   margin-top: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
 .disclaimer__required {
-  font-weight: var(--weight-semibold);
-  color: var(--color-basalt-700);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text-secondary);
 }
 
 /* 직접 입력 */
@@ -462,15 +478,15 @@
 .quick__field {
   display: grid;
   gap: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-basalt-700);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
 }
 
 .quick__field input,
 .quick__field select {
   padding: var(--space-2) var(--space-3);
   font: inherit;
-  font-size: var(--text-md);
+  font-size: var(--font-size-body);
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
@@ -479,7 +495,7 @@
 
 .quick__field input:focus-visible,
 .quick__field select:focus-visible {
-  outline: 2px solid var(--color-oreum-500);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -487,7 +503,7 @@
   margin-top: var(--space-3);
   padding-left: var(--space-4);
   list-style: disc;
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
@@ -495,9 +511,9 @@
 .local {
   margin-top: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-left: var(--border-strong) solid var(--color-gamgyul-500);
+  border-left: var(--border-strong) solid var(--color-money-accent);
   background: var(--color-surface);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .local .subsection-title {
@@ -505,30 +521,31 @@
 }
 
 .local__saving {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-money);
 }
 
 .local__note {
   margin-top: var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 .savings__basis {
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
 .figures__sub {
   display: block;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-regular);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
 }
 
 .local__merchants {
   margin-top: var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 /* 은행 구분 배지 */
@@ -536,18 +553,18 @@
   display: inline-block;
   margin-left: var(--space-2);
   padding: 0 var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-regular);
-  color: var(--color-basalt-700);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-sm);
   vertical-align: middle;
 }
 
 .badge--jeju {
-  color: var(--color-oreum-700);
-  border-color: var(--color-oreum-500);
-  background: var(--color-oreum-100);
+  color: var(--color-primary-strong);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 /* 페르소나를 고른 뒤: 작은 칩 */
@@ -560,7 +577,7 @@
 
 .chips__item {
   padding: var(--space-1) var(--space-3);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
@@ -569,9 +586,9 @@
 }
 
 .chips__item[aria-pressed='true'] {
-  border-color: var(--color-oreum-500);
-  background: var(--color-oreum-100);
-  font-weight: var(--weight-semibold);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  font-weight: var(--font-weight-strong);
 }
 
 .chips__item--quick {
@@ -589,19 +606,20 @@
   margin-top: var(--space-4);
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
-  border-left: var(--border-strong) solid var(--color-oreum-500);
+  border-left: var(--border-strong) solid var(--color-primary);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
 }
 
 .headline__goal {
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text-muted);
 }
 
 .headline__title {
   margin-top: var(--space-2);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
   font-variant-numeric: tabular-nums;
 }
@@ -613,7 +631,7 @@
 }
 
 .pace__row dt {
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .pace__row dd {
@@ -626,28 +644,28 @@
 .pace__bar {
   display: block;
   block-size: var(--bar-height-lg);
-  background: var(--color-basalt-300);
+  background: var(--color-disabled);
   border-radius: var(--radius-sm);
 }
 
 .pace__row--primary .pace__bar {
-  background: var(--color-oreum-500);
+  background: var(--color-primary);
 }
 
 .pace__value {
   flex: none;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--font-weight-strong);
 }
 
 .pace__row--primary .pace__value {
-  color: var(--color-oreum-700);
+  color: var(--color-primary-strong);
 }
 
 /* 카테고리별 지출 가로 막대 */
 .bars {
   display: grid;
   gap: var(--space-3);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .bars__head {
@@ -660,14 +678,14 @@
   display: block;
   margin-top: var(--space-1);
   block-size: var(--bar-height);
-  background: var(--color-oreum-500);
+  background: var(--color-chart-neutral); /* 지출 비중: 진행·달성이 아니라 중립 */
   border-radius: var(--radius-sm);
 }
 
 /* 목표 달성 막대 */
 .progress {
   margin-top: var(--space-4);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .progress__head {
@@ -680,7 +698,7 @@
   display: block;
   margin-top: var(--space-1);
   block-size: var(--bar-height-lg);
-  background: var(--color-eoksae-100);
+  background: var(--color-surface-sunken);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -688,13 +706,13 @@
 .progress__fill {
   display: block;
   block-size: 100%;
-  background: var(--color-oreum-500);
+  background: var(--color-primary);
 }
 
 /* 먼저 끝난 카드: 최종 결과 전이라는 표시 */
 .early-note {
   margin-top: var(--space-4);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text-muted);
 }
 
@@ -705,17 +723,26 @@
 /* 우대 조건 상태 글자 (충족 / 옮기면 충족 / 미충족 / 확인 필요) */
 .conditions__status {
   margin-left: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
   color: var(--color-text-muted);
 }
 
-.conditions li[data-achievable='switch'] .conditions__status {
-  color: var(--color-bada-600);
+/* 우대 조건 상태: 충족 / 옮기면 충족·확인 필요 / 미충족 */
+.conditions li[data-achievable='true'] .conditions__status,
+.conditions li[data-achievable='true'] .conditions__mark {
+  color: var(--status-met);
+}
+
+.conditions li[data-achievable='switch'] .conditions__status,
+.conditions li[data-achievable='null'] .conditions__status,
+.conditions li[data-achievable='switch'] .conditions__mark,
+.conditions li[data-achievable='null'] .conditions__mark {
+  color: var(--status-check);
 }
 
 .conditions__note {
   display: block;
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 .savings__switch-note {
@@ -727,14 +754,14 @@
   display: grid;
   gap: var(--space-1);
   margin-top: var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 /* 정부 기여금 적금(청년미래적금)과 추천 적금 비교 */
 .policy {
   margin-top: var(--space-5);
   padding: var(--space-3) var(--space-4);
-  border-left: var(--border-strong) solid var(--color-oreum-500);
+  border-left: var(--border-strong) solid var(--color-primary);
   background: var(--color-surface);
 }
 
@@ -743,18 +770,18 @@
 }
 
 .policy__extra {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
 }
 
 .policy__extra .num {
-  color: var(--color-oreum-700);
+  color: var(--color-money);
 }
 
 .policy__basis {
   margin-top: var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 .policy__table {
@@ -765,10 +792,15 @@
   text-align: right;
 }
 
-.policy__table tr[aria-current='true'] th,
+/* 합계 행: 라벨은 본문색 굵게, 청년미래적금 금액만 돈 색 */
+.policy__table tr[aria-current='true'] th {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
 .policy__total {
-  font-weight: var(--weight-semibold);
-  color: var(--color-oreum-700);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-money);
 }
 
 .policy__notes {
@@ -777,25 +809,25 @@
   margin-top: var(--space-3);
   padding-left: var(--space-4);
   list-style: disc;
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 .policy__source {
   display: inline-block;
   margin-top: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 .benefits__closed {
   margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-basalt-700);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
 }
 
 /* 보증금 목표: 전월세 대출보증을 반영한 계산 */
 .headline__loan {
   margin-top: var(--space-3);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .headline__loan ul {
@@ -804,35 +836,49 @@
   margin-top: var(--space-1);
   padding-left: var(--space-4);
   list-style: disc;
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 /* 가구 소득 비율(중위소득 약 N%)의 근거와 가정 */
 .benefits__basis {
   margin-bottom: var(--space-3);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
 }
 
 /* 목표 기간과의 차이 */
 .headline__gap {
   margin-top: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-heuk-600);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text-secondary);
 }
 
 /* 청년미래적금 우대형 (회사가 중소기업이면) */
 .policy__preferred {
   margin-top: var(--space-3);
-  font-size: var(--text-sm);
+  font-size: var(--font-size-body);
 }
 
 .policy__preferred .num {
-  font-weight: var(--weight-semibold);
-  color: var(--color-oreum-700);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-money);
 }
 
 .policy__preferred .muted {
   margin-top: var(--space-1);
-  font-size: var(--text-xs);
+  font-size: var(--font-size-caption);
+}
+
+/* 청년미래적금 비교 안의 모집 안내: 카드 안 상자 대신 한 줄 */
+.policy .notice {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--font-size-caption);
+}
+
+/* 표의 금액 칸은 한 줄로 ('2,046만 / 7,500원'처럼 끊기지 않게). 줄은 라벨 칸이 나눈다 */
+.table td {
+  padding-left: var(--space-3);
+  white-space: nowrap;
 }

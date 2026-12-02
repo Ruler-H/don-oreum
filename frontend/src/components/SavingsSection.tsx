@@ -11,7 +11,7 @@ function conditionStatus(c: Condition): { mark: string; label: string; state: st
   if (c.achievable === true && c.requires_switch) {
     return { mark: '△', label: '옮기면 충족', state: 'switch' };
   }
-  if (c.achievable === true) return { mark: '○', label: '충족', state: 'true' };
+  if (c.achievable === true) return { mark: '●', label: '충족', state: 'true' };
   if (c.achievable === false) return { mark: '×', label: '미충족', state: 'false' };
   return { mark: '?', label: '확인 필요', state: 'null' };
 }
