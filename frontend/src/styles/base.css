@@ -78,3 +78,10 @@ a {
     transition: none !important;
   }
 }
+
+/* 아주 큰 화면(1920px 부스 모니터·TV)에서는 기준 글자를 조금 키운다 (멀리서 읽히게) */
+@media (min-width: 110rem) {
+  html {
+    font-size: 112.5%;
+  }
+}

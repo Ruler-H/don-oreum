@@ -49,6 +49,14 @@ const STEPS: Step[] = [
   },
 ];
 
+// 단계 아이콘 (24×24 선): 지출 점검 돋보기 / 혜택 선물 / 적금 동전 / 계획 체크 목록
+const ICONS = [
+  'M10.5 4a6.5 6.5 0 1 0 0.01 0 M15.5 15.5 20 20',
+  'M4 11h16v9H4z M3 7h18v4H3z M12 7v13 M12 7c-2-3-6-3-5 0 M12 7c2-3 6-3 5 0',
+  'M4 17c0 1.7 3.6 3 8 3s8-1.3 8-3 M4 13c0 1.7 3.6 3 8 3s8-1.3 8-3 M4 9c0 1.7 3.6 3 8 3s8-1.3 8-3-3.6-3-8-3-8 1.3-8 3Z M4 9v8 M20 9v8',
+  'M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2',
+];
+
 const LOADING_TEXT: Record<AgentStatus, string> = {
   waiting: '',
   running: '살펴보는 중',
@@ -74,7 +82,21 @@ export function OreumSteps({ plan, events }: Props) {
               data-status={status}
               style={{ '--step': i } as CSSProperties}
             >
-              <span className="steps__index num">{i + 1}</span>
+              <span className="steps__mark">
+                <span className="steps__index num">{i + 1}</span>
+                <svg
+                  className="steps__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={ICONS[i]} />
+                </svg>
+              </span>
               {plan ? (
                 <a href={`#${step.id}`} className="steps__label">
                   {step.label}

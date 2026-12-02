@@ -112,72 +112,82 @@ export function App() {
 
         {persona && (
           <div ref={result} className="result">
-            {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
-              <PlanHeadline name={persona.name} plan={state.plan.plan} />
-            )}
+            {/* 큰 화면에서는 왼쪽(요약·단계·진행 상황)과 오른쪽(상세) 2단, 모바일은 한 줄 흐름 */}
+            <div className="result__aside">
+              {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
+                <PlanHeadline name={persona.name} plan={state.plan.plan} />
+              )}
 
-            {state.status === 'loading' ? (
-              // 기다리는 동안: 에이전트가 끝날 때마다 깃발이 오름을 한 칸씩 오른다
-              <OreumHero statuses={stepStatuses(agentProgress(state.events))} />
-            ) : (
-              <OreumSteps
-                plan={
-                  state.status === 'success' && state.plan.guardrail.verdict !== 'block'
-                    ? state.plan
-                    : null
-                }
-                events={null}
-              />
-            )}
+              {state.status === 'loading' ? (
+                // 기다리는 동안: 에이전트가 끝날 때마다 깃발이 오름을 한 칸씩 오른다
+                <OreumHero statuses={stepStatuses(agentProgress(state.events))} />
+              ) : (
+                <OreumSteps
+                  plan={
+                    state.status === 'success' && state.plan.guardrail.verdict !== 'block'
+                      ? state.plan
+                      : null
+                  }
+                  events={null}
+                />
+              )}
 
-            {state.status === 'loading' && (
-              <>
-                <p className="status" role="status">
-                  {persona.name}님의 거래 내역과 청년 정책, 적금 상품을 에이전트 여섯이 나눠
-                  살펴보고 있어요. {demo ? '데모 모드라 금방 끝나요.' : '보통 15~20초 걸려요.'}
-                </p>
-                <AgentActivity events={state.events} tools={state.tools} />
-                <EarlyResults partials={state.partials} />
-              </>
-            )}
+              {state.status === 'loading' && (
+                <>
+                  <p className="status" role="status">
+                    {persona.name}님의 거래 내역과 청년 정책, 적금 상품을 에이전트 여섯이 나눠
+                    살펴보고 있어요. {demo ? '데모 모드라 금방 끝나요.' : '보통 15~20초 걸려요.'}
+                  </p>
+                  <AgentActivity events={state.events} tools={state.tools} />
+                </>
+              )}
 
-            {state.status === 'error' && (
-              <div className="status status--error" role="alert">
-                <p>{state.message}</p>
-                <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
-                  다시 시도
-                </button>
-              </div>
-            )}
+              {state.status === 'error' && (
+                <div className="status status--error" role="alert">
+                  <p>{state.message}</p>
+                  <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
+                    다시 시도
+                  </button>
+                </div>
+              )}
 
-            {state.status === 'success' && state.plan.guardrail.verdict === 'block' && (
-              <div className="status status--error" role="alert">
-                <p>
-                  자동 점검에서 다시 확인이 필요한 내용이 나와 이번 계획은 보여 드리지 않아요. 잠시
-                  뒤 다시 시도하거나, 금융 상담 창구에서 상담을 받아 보세요.
-                </p>
-                <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
-                  다시 시도
-                </button>
-              </div>
-            )}
+              {state.status === 'success' && state.plan.guardrail.verdict === 'block' && (
+                <div className="status status--error" role="alert">
+                  <p>
+                    자동 점검에서 다시 확인이 필요한 내용이 나와 이번 계획은 보여 드리지 않아요.
+                    잠시 뒤 다시 시도하거나, 금융 상담 창구에서 상담을 받아 보세요.
+                  </p>
+                  <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
+                    다시 시도
+                  </button>
+                </div>
+              )}
 
-            {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
-              <>
-                <PlanNotice plan={state.plan} />
-                {state.plan.source !== 'snapshot' && (
-                  <AgentSummary
-                    steps={state.plan.steps}
-                    totalSeconds={state.plan.total_seconds}
-                    toolCount={state.plan.tool_calls.length}
-                  />
-                )}
-                <SpendingSection spending={state.plan.spending} />
-                <BenefitsSection benefits={state.plan.benefits} />
-                <SavingsSection products={state.plan.products} />
-                <PlanSection plan={state.plan.plan} />
-              </>
-            )}
+              {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
+                <>
+                  <PlanNotice plan={state.plan} />
+                  {state.plan.source !== 'snapshot' && (
+                    <AgentSummary
+                      steps={state.plan.steps}
+                      totalSeconds={state.plan.total_seconds}
+                      toolCount={state.plan.tool_calls.length}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="result__main">
+              {state.status === 'loading' && <EarlyResults partials={state.partials} />}
+              {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
+                <>
+                  <SpendingSection spending={state.plan.spending} />
+                  <BenefitsSection benefits={state.plan.benefits} />
+                  <SavingsSection products={state.plan.products} />
+                  <PlanSection plan={state.plan.plan} />
+                </>
+              )}
+            </div>
           </div>
         )}
       </main>

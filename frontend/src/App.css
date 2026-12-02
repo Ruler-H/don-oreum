@@ -138,9 +138,25 @@
   background: var(--color-danger);
 }
 
+.steps__mark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.steps__item[data-status='done'] .steps__mark {
+  color: var(--color-primary-strong);
+}
+
+.steps__icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
 .steps__index {
   font-weight: var(--font-weight-bold);
-  color: var(--color-disabled);
+  color: var(--color-text-muted);
   transition: color var(--duration-step) var(--ease-climb);
 }
 
@@ -1354,7 +1370,7 @@
 }
 
 .hero__steps li[data-status='waiting'] .hero__index {
-  color: var(--color-disabled);
+  color: var(--color-text-muted);
 }
 
 .hero__steps li[data-status='running'] .hero__label {
@@ -1594,4 +1610,73 @@
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
+}
+
+.hills__within {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+}
+
+/* 좁은 화면: 단계 설명은 숨기고 번호·아이콘·이름만 (칸마다 줄 수가 달라 들쭉날쭉하지 않게) */
+@media (max-width: 40rem) {
+  .steps__detail {
+    display: none;
+  }
+}
+
+/* 큰 화면 (노트북·외부 모니터·TV): 결과는 2단, 왼쪽 요약은 스크롤해도 따라온다 */
+@media (min-width: 64rem) {
+  .page:has(.result) {
+    max-width: var(--content-wide);
+  }
+
+  .page:has(.result) .header,
+  .page:has(.result) .chips {
+    max-width: none;
+  }
+
+  .result {
+    display: grid;
+    grid-template-columns: var(--aside-width) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+
+  .result__aside {
+    position: sticky;
+    top: var(--space-4);
+    max-block-size: calc(100vh - var(--space-6));
+    overflow-y: auto;
+  }
+
+  .result__main > .section:first-child,
+  .result__main > .early-note:first-child {
+    padding-top: 0;
+  }
+}
+
+/* 큰 화면 첫 화면: 왼쪽 서비스 이름·오름 일러스트, 오른쪽 사람 고르기 (양옆이 비지 않게) */
+@media (min-width: 64rem) {
+  .page:has(.personas) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-7);
+    max-width: var(--content-wide);
+  }
+
+  .page:has(.personas) .header {
+    position: sticky;
+    top: var(--space-5);
+    border-bottom: 0;
+  }
+
+  .page:has(.personas) .personas {
+    padding-top: 0;
+  }
+
+  .page:has(.personas) > :last-child {
+    grid-column: 1 / -1;
+  }
 }
