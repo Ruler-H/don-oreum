@@ -1675,6 +1675,11 @@
     padding-top: 0;
   }
 
+  /* 오름 그림 속 단계 이름은 그림 폭을 따라 커지니, 큰 화면에서는 그림 폭에 상한 */
+  .page:has(.personas) .hero__art {
+    max-inline-size: 28rem;
+  }
+
   .page:has(.personas) > :last-child {
     grid-column: 1 / -1;
   }
