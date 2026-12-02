@@ -14,6 +14,7 @@ import { QuickResult } from './components/QuickResult';
 import { SavingsSection } from './components/SavingsSection';
 import { SpendingSection } from './components/SpendingSection';
 import { usePlan } from './hooks/usePlan';
+import { useFitsViewport } from './hooks/useFitsViewport';
 import { useQuickPlan } from './hooks/useQuickPlan';
 import { agentProgress } from './lib/agents';
 import { prefetchSnapshots } from './lib/snapshots';
@@ -58,6 +59,9 @@ export function App() {
   const state = usePlan(quickMode ? null : userId, attempt, demo);
   const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
+  // 큰 화면 왼쪽 요약 칸: 화면 높이에 다 들어올 때만 고정 (낮은 노트북 화면에서는 함께 스크롤)
+  const aside = useRef<HTMLDivElement>(null);
+  const asideFits = useFitsViewport(aside);
 
   // 브라우저 탭 제목: 누구의 계획을 보고 있는지
   useEffect(() => {
@@ -124,7 +128,7 @@ export function App() {
         {persona && (
           <div ref={result} className="result">
             {/* 큰 화면에서는 왼쪽(요약·단계·진행 상황)과 오른쪽(상세) 2단, 모바일은 한 줄 흐름 */}
-            <div className="result__aside">
+            <div ref={aside} className="result__aside" data-sticky={asideFits}>
               {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
                 <PlanHeadline name={persona.name} plan={state.plan.plan} />
               )}

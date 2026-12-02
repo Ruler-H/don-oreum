@@ -1643,11 +1643,10 @@
     gap: var(--space-6);
   }
 
-  .result__aside {
+  /* 칸 안 스크롤은 두지 않는다. 화면 높이에 다 들어올 때만 고정 (useFitsViewport) */
+  .result__aside[data-sticky='true'] {
     position: sticky;
     top: var(--space-4);
-    max-block-size: calc(100vh - var(--space-6));
-    overflow-y: auto;
   }
 
   .result__main > .section:first-child,
