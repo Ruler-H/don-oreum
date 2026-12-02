@@ -60,8 +60,7 @@ export function App() {
   const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
   // 큰 화면 왼쪽 요약 칸: 늘 따라오되, 화면보다 길면 아래가 바닥에 닿은 뒤에 고정 (칸 안 스크롤 없음)
-  const aside = useRef<HTMLDivElement>(null);
-  const asideTop = useStickyTop(aside);
+  const { ref: aside, top: asideTop } = useStickyTop();
 
   // 브라우저 탭 제목: 누구의 계획을 보고 있는지
   useEffect(() => {
