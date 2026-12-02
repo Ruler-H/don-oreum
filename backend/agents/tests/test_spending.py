@@ -80,7 +80,7 @@ def test_숫자는_코드가_계산한_값으로_채운다():
     assert result.ai_explained is True
     assert result.summary == (
         "최근 3개월 평균 230만 원을 벌고 197만 원을 썼어요. "
-        "셋만 줄여도 매달 27만 1,000원, 일 년이면 325만 2,000원이에요."
+        "셋만 줄여도 매달 27만 1,000원, 1년이면 325만 2,000원이에요."
     )
     assert result.leaks[0].reason == "한 달 14회, 33만 5,000원이 나가요."
     assert result.leaks[0].tip == "줄이면 16만 7,000원"

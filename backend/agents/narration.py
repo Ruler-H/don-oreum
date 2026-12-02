@@ -53,11 +53,32 @@ def render(text: str, values: Mapping[str, str]) -> str:
     # 값이 '2회'인데 문장이 '{count}번'이면 '2회번'이 된다
     rendered = _COUNT_DOUBLED.sub(r"\1회", rendered)
     # 숫자를 못 쓰게 하면 'TOP 3'을 'TOP 삼'·'TOP 세'로 쓴다. 숫자로 되돌리고 조사를 맞춘다
-    return _TOP_THREE.sub(lambda m: "TOP 3" + _top_particle(m[1]), rendered)
+    rendered = _TOP_THREE.sub(lambda m: "TOP 3" + _top_particle(m[1]), rendered)
+    # 숫자를 못 쓰게 하면 기간을 '삼개월'·'십이 개월'처럼 한글로 풀어 쓴다. 아라비아 숫자로 되돌린다
+    return _KOREAN_PERIOD.sub(lambda m: f"{_SINO[m[1]]}{m[2]}", rendered)
 
 
 _BOTH_PARTICLES = re.compile(r"\}(을|를|이|가|은|는|과|와)\((?:을|를|이|가|은|는|과|와)\)")
 _COUNT_DOUBLED = re.compile(r"(\d)회\s?번")
+# 한자어 수 (기간에 쓰는 것만). 긴 것부터 맞춘다
+_SINO = {
+    "삼십육": 36,
+    "이십사": 24,
+    "십이": 12,
+    "십일": 11,
+    "십": 10,
+    "일": 1,
+    "이": 2,
+    "삼": 3,
+    "사": 4,
+    "오": 5,
+    "육": 6,
+    "칠": 7,
+    "팔": 8,
+    "구": 9,
+}
+# 앞이 글자가 아닐 때만 ('최근 삼개월', '(십이 개월') — '이 개월'처럼 지시어로 읽힐 말은 거의 없다
+_KOREAN_PERIOD = re.compile(r"(?<![가-힣])(" + "|".join(_SINO) + r")\s?(개월|년)")
 _TOP_THREE = re.compile(r"TOP\s*(?:삼|셋)(을|를|이|가|은|는|과|와|으로|로|의)?(?![가-힣])")
 
 
@@ -95,7 +116,8 @@ def _top_particle(particle: str | None) -> str:
 
 def _particle(value: str, particle: str) -> str:
     with_batchim, without = _PARTICLES[particle]
-    last = value.rstrip()[-1:] or " "
+    # '첫 적금 시작 (월 30만 원)'처럼 괄호·따옴표로 끝나면 그 안의 마지막 글자로 읽는다
+    last = value.rstrip(" )]}\"'’”」』")[-1:] or " "
     if "가" <= last <= "힣":
         jong = (ord(last) - ord("가")) % 28
         if particle in ("으로", "로") and jong == 8:  # ㄹ 받침 뒤는 '로'

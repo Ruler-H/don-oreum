@@ -126,3 +126,31 @@ def test_이나_이라_이에요도_값에_맞춘다(template, value, expected):
 )
 def test_TOP_삼은_숫자로_되돌린다(text, expected):
     assert render(text, {}) == expected
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        ("{goal}를 이루려면", "첫 적금 시작 (월 30만 원)을 이루려면"),
+        ("{goal}가 목표예요", "첫 적금 시작 (월 30만 원)이 목표예요"),
+        ("{goal}와 함께", "첫 적금 시작 (월 30만 원)과 함께"),
+    ],
+)
+def test_괄호로_끝나는_값은_괄호_안_마지막_글자로_조사를_맞춘다(template, expected):
+    assert render(template, {"goal": "첫 적금 시작 (월 30만 원)"}) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("최근 삼개월 동안", "최근 3개월 동안"),
+        ("최근 삼 개월", "최근 3개월"),
+        ("(십이 개월)", "(12개월)"),
+        ("이십사개월 뒤", "24개월 뒤"),
+        ("일 년 뒤", "1년 뒤"),
+        ("삼성 카드", "삼성 카드"),  # 기간이 아니면 그대로
+        ("세 가지", "세 가지"),  # 고유어 수는 그대로
+    ],
+)
+def test_한글로_풀어_쓴_기간은_아라비아_숫자로(text, expected):
+    assert render(text, {}) == expected
