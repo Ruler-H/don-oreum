@@ -1,6 +1,13 @@
 import type { CSSProperties } from 'react';
 import type { Agent, ProgressEvent, StepTiming, ToolEvent } from '../api/types';
-import { AGENTS, agentProgress, parallelGain, toolCalls, type AgentStatus } from '../lib/agents';
+import {
+  AGENTS,
+  agentProgress,
+  parallelGain,
+  toolCalls,
+  toolLabel,
+  type AgentStatus,
+} from '../lib/agents';
 
 const STATUS_TEXT: Record<AgentStatus, string> = {
   waiting: '기다리는 중',
@@ -71,12 +78,12 @@ export function AgentActivity({ events, tools = [], only }: Props) {
                   {agentCalls && (
                     <details className="agents__more">
                       <summary>
-                        도구 <span className="num">{agentCalls.length}</span>번
+                        도구 <span className="num">{agentCalls.length}</span>개
                       </summary>
                       <ul className="agents__tools" aria-label={`${agent.label}가 부른 MCP 도구`}>
                         {agentCalls.map((call, i) => (
                           <li key={i} className="agents__tool" data-status={call.status}>
-                            {call.tool}
+                            {toolLabel(call.tool)}
                           </li>
                         ))}
                       </ul>
@@ -115,7 +122,7 @@ export function AgentSummary({
       에이전트 <strong className="num">{agents}개</strong>
       {toolCount > 0 && (
         <>
-          가 MCP 도구를 <strong className="num">{toolCount}번</strong> 불러
+          가 MCP 도구 <strong className="num">{toolCount}개</strong>를 불러
         </>
       )}
       {toolCount > 0 ? ' ' : '가 '}

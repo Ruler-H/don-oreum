@@ -363,7 +363,7 @@ describe('App', () => {
     // 에이전트·도구 호출 수를 먼저 보여 주고, 동시 실행 효과가 작으면(1초) 비교하지 않는다
     const summary = await screen.findByText(/만에 계획을 만들었어요/);
     expect(summary).toHaveTextContent(
-      new RegExp(`에이전트 \\d개가 MCP 도구를 ${PLAN.tool_calls.length}번 불러 [\\d.]+초 만에`),
+      new RegExp(`에이전트 \\d개가 MCP 도구 ${PLAN.tool_calls.length}개를 불러 [\\d.]+초 만에`),
     );
     expect(summary).not.toHaveTextContent('하나씩 차례로');
     const steps = screen.getByRole('navigation', { name: '오름 단계' });
@@ -626,15 +626,16 @@ describe('App', () => {
     tool('done', 'search_savings');
     tool('start', 'get_saving_conditions');
 
-    // 도구 이름은 기본으로 접혀 있고, 몇 번 불렀는지만 보인다
+    // 도구는 기본으로 접혀 있고 개수만 보인다. 함수 이름 대신 역할 이름
     const more = screen.getByText(/도구/, { selector: 'summary' }).closest('details')!;
     expect(more).not.toHaveAttribute('open');
-    expect(more.querySelector('summary')).toHaveTextContent('도구 2번');
+    expect(more.querySelector('summary')).toHaveTextContent('도구 2개');
     await userEvent.click(more.querySelector('summary')!);
     expect(more).toHaveAttribute('open');
     const list = screen.getByRole('list', { name: '상품 비교가 부른 MCP 도구' });
-    expect(within(list).getByText('search_savings')).toHaveAttribute('data-status', 'done');
-    expect(within(list).getByText('get_saving_conditions')).toHaveAttribute('data-status', 'start');
+    expect(within(list).getByText('적금 상품 검색')).toHaveAttribute('data-status', 'done');
+    expect(within(list).getByText('우대 조건 확인')).toHaveAttribute('data-status', 'start');
+    expect(list).not.toHaveTextContent(/search_savings|get_saving_conditions/);
   });
 
   it('정보 제공용·합성 데이터 안내는 첫 화면부터, 예전 스냅샷을 보여 줄 때도 항상 보인다', async () => {

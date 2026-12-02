@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProgressEvent } from '../api/types';
-import { agentProgress, parallelGain, toolCalls } from './agents';
+import { agentProgress, parallelGain, toolCalls, toolLabel } from './agents';
 
 const ev = (
   status: ProgressEvent['status'],
@@ -49,5 +49,13 @@ describe('toolCalls', () => {
       { tool: 'search_policies', status: 'done' },
       { tool: 'search_policies', status: 'start' },
     ]);
+  });
+});
+
+describe('toolLabel', () => {
+  it('함수 이름 대신 역할 이름을 보여 주고, 모르는 도구도 함수 이름을 드러내지 않는다', () => {
+    expect(toolLabel('search_policies')).toBe('청년 정책 검색');
+    expect(toolLabel('calculate_savings')).toBe('만기 금액 계산');
+    expect(toolLabel('new_tool_x')).toBe('자료 조회');
   });
 });

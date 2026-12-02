@@ -49,6 +49,25 @@ export function isFinished(status: AgentStatus): boolean {
   return status === 'done' || status === 'fallback';
 }
 
+// MCP 도구의 함수 이름 대신 보여 줄 역할 이름 (backend agents/mcp_server.py 의 도구)
+const TOOL_LABELS: Record<string, string> = {
+  get_user_profile: '프로필 확인',
+  get_savings_goal: '저축 목표 확인',
+  get_monthly_spending: '월별 지출 집계',
+  find_leaks: '새는 돈 찾기',
+  estimate_local_currency: '탐나는전 적립 계산',
+  search_savings: '적금 상품 검색',
+  get_saving_conditions: '우대 조건 확인',
+  search_policies: '청년 정책 검색',
+  get_policies: '핵심 정책 확인',
+  calculate_savings: '만기 금액 계산',
+};
+
+/** 도구 함수 이름 → 사용자에게 보여 줄 역할 이름 (모르는 도구는 함수 이름을 드러내지 않는다) */
+export function toolLabel(tool: string): string {
+  return TOOL_LABELS[tool] ?? '자료 조회';
+}
+
 export function agentLabel(id: Agent): string {
   return AGENTS.find((a) => a.id === id)?.label ?? id;
 }
