@@ -6,6 +6,8 @@ import {
   NO_SPENDING,
   type SpendingValue,
 } from '../lib/spending';
+import { fromEnrolled, toEnrolled, type EnrolledValue } from '../lib/enrolled';
+import { EnrolledSavingsInput } from './EnrolledSavingsInput';
 import { SpendingInput } from './SpendingInput';
 
 const REGIONS: QuickPlanRequest['region'][] = ['제주시', '서귀포시', '제주 외 지역'];
@@ -77,6 +79,9 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
   const [form, setForm] = useState(() => (initial ? fromRequest(initial) : DEFAULTS));
   const [spending, setSpending] = useState<SpendingValue>(initialSpending ?? NO_SPENDING);
   const [reading, setReading] = useState(false);
+  const [enrolled, setEnrolled] = useState<EnrolledValue>(() =>
+    fromEnrolled(initial?.enrolled_savings),
+  );
   const categories = categoryInputs(spending.amounts);
   const transactions = chosenTransactions(spending);
   // 고른 방식의 지출 정보가 아직 없으면 제출할 수 없다
@@ -108,6 +113,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
           spending.mode === 'statement' ? (spending.statement?.period_start ?? null) : null,
         period_end: spending.mode === 'statement' ? (spending.statement?.period_end ?? null) : null,
         category_spending: spending.mode === 'categories' ? categories : null,
+        enrolled_savings: toEnrolled(enrolled),
       },
       spending,
     );
@@ -255,6 +261,12 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
           </label>
         </>
       )}
+
+      <EnrolledSavingsInput
+        value={enrolled}
+        onChange={setEnrolled}
+        detected={spending.mode === 'statement' ? spending.statement?.detected_savings : undefined}
+      />
 
       <SpendingInput value={spending} onChange={setSpending} onBusy={setReading} />
 

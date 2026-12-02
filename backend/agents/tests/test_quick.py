@@ -383,3 +383,60 @@ def test_POST_statements_preview_기간이_짧으면_422(client):
     )
 
     assert response.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# 이미 가입한 정책 적금
+# ---------------------------------------------------------------------------
+
+
+def _with_future_savings(mocked):  # noqa: F811
+    from agents.tests.test_orchestrator import POLICY
+
+    core = POLICY.model_copy(
+        update={"policy_id": "20260605005400113228", "name": "청년미래적금", "distance": 0.0}
+    )
+    mocked["get_policies"].return_value = [core]
+
+
+def test_이미_가입한_정책_적금은_해당_없음_가입_중으로_다시_추천하지_않는다(mocked):  # noqa: F811
+    from agents.schemas import EnrolledSaving
+
+    _with_future_savings(mocked)
+    req = WITH_STATEMENT.model_copy(
+        update={"enrolled_savings": [EnrolledSaving(name="청년미래적금", monthly_amount=500_000)]}
+    )
+
+    result = asyncio.run(quick.run_quick(req))
+
+    [future] = [b for b in result.benefits.benefits if b.name == "청년미래적금"]
+    assert future.eligibility == "ineligible"
+    assert future.unmet_conditions == ["이미 가입해 넣고 있어요"]
+    assert result.products.policy_option is None  # 요약 카드의 비교도 없다
+    assert not [a for a in result.plan.actions if "청년미래적금" in a.title]
+    assert result.profile.enrolled_savings == ["청년미래적금"]
+    assert any("다시 추천하지 않았어요" in a for a in result.assumptions)
+
+
+def test_가입한_적금_납입액은_저축_여력에서_뺀다(mocked):  # noqa: F811
+    from agents.schemas import EnrolledSaving
+
+    before = asyncio.run(quick.run_quick(WITH_STATEMENT))
+    req = WITH_STATEMENT.model_copy(
+        update={"enrolled_savings": [EnrolledSaving(name="청년미래적금", monthly_amount=500_000)]}
+    )
+    after = asyncio.run(quick.run_quick(req))
+
+    assert after.spending.savings_capacity == before.spending.savings_capacity - 500_000
+    assert "가입 중인 적금" in [c.category for c in after.spending.category_breakdown]
+    assert any("50만 원은 이미 나가는 돈" in a for a in after.assumptions)
+
+
+def test_지출_정보가_없으면_소득_절반에서_가입한_적금_납입액을_뺀다(mocked):  # noqa: F811
+    from agents.schemas import EnrolledSaving
+
+    req = REQ.model_copy(
+        update={"enrolled_savings": [EnrolledSaving(name="청년미래적금", monthly_amount=500_000)]}
+    )
+
+    assert quick.numbers_of(req).savings_capacity == 700_000  # 240만 원 절반 120만 - 50만

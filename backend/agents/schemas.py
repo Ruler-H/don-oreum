@@ -59,6 +59,22 @@ class UserProfile(Contract):
     workplace_region: str | None = Field(
         default=None, description="회사 소재지 (예: 제주시, 서귀포시, 제주 외 지역). 모르면 None"
     )
+    enrolled_savings: list[str] = Field(
+        default_factory=list,
+        description="이미 가입해 넣고 있는 정책 적금 이름 (예: 청년미래적금). 다시 추천하지 않는다",
+    )
+
+
+# 직접 입력 모드에서 '이미 가입 중'으로 고를 수 있는 정책 적금 (온통청년 정책 이름에 들어 있는 말)
+EnrollableSaving = Literal["청년미래적금", "청년도약계좌", "청년내일저축계좌"]
+ENROLLABLE_SAVINGS: tuple[str, ...] = ("청년미래적금", "청년도약계좌", "청년내일저축계좌")
+
+
+class EnrolledSaving(Contract):
+    """이미 가입해 매달 넣고 있는 정책 적금."""
+
+    name: EnrollableSaving
+    monthly_amount: int = Field(ge=0, le=5_000_000, description="월 납입액(원). 모르면 0")
 
 
 class SavingsGoal(Contract):
@@ -340,6 +356,9 @@ class Statement(Contract):
     ai_classified_count: int = Field(ge=0, description="규칙에 없어 Gemini 가 분류한 가맹점 수")
     monthly_spending: NonNegWon = Field(description="월평균 지출 (미리 보기)")
     categories: list[CategorySpending] = Field(description="카테고리별 월평균 (미리 보기, 큰 순)")
+    detected_savings: list[EnrollableSaving] = Field(
+        default_factory=list, description="내역에 이름이 보인 정책 적금 (이미 가입 중일 수 있음)"
+    )
     set_aside: list[SetAsideTx] = Field(
         default_factory=list,
         max_length=200,

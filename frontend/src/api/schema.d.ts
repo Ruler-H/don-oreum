@@ -936,6 +936,11 @@ export interface components {
        * @description 회사 소재지 (예: 제주시, 서귀포시, 제주 외 지역). 모르면 None
        */
       workplace_region?: string | null;
+      /**
+       * Enrolled Savings
+       * @description 이미 가입해 넣고 있는 정책 적금 이름 (예: 청년미래적금). 다시 추천하지 않는다
+       */
+      enrolled_savings?: string[];
     };
     /**
      * ActionType
@@ -1362,6 +1367,11 @@ export interface components {
        */
       categories: components['schemas']['CategorySpending'][];
       /**
+       * Detected Savings
+       * @description 내역에 이름이 보인 정책 적금 (이미 가입 중일 수 있음)
+       */
+      detected_savings?: ('청년미래적금' | '청년도약계좌' | '청년내일저축계좌')[];
+      /**
        * Set Aside
        * @description 대출 상환·보증금·큰 일회성 출금 (지출에서 뺌. 넣으려면 transactions 에)
        */
@@ -1533,6 +1543,22 @@ export interface components {
       /** Monthly Amount */
       monthly_amount: number;
     };
+    /**
+     * EnrolledSaving
+     * @description 이미 가입해 매달 넣고 있는 정책 적금.
+     */
+    EnrolledSaving: {
+      /**
+       * Name
+       * @enum {string}
+       */
+      name: '청년미래적금' | '청년도약계좌' | '청년내일저축계좌';
+      /**
+       * Monthly Amount
+       * @description 월 납입액(원). 모르면 0
+       */
+      monthly_amount: number;
+    };
     /** QuickPlanRequest */
     QuickPlanRequest: {
       /**
@@ -1611,6 +1637,11 @@ export interface components {
        * @description Statement.period_end
        */
       period_end?: string | null;
+      /**
+       * Enrolled Savings
+       * @description 이미 가입한 정책 적금 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다)
+       */
+      enrolled_savings?: components['schemas']['EnrolledSaving'][];
       /**
        * Category Spending
        * @description 항목별 한 달 지출. 주면 지출 분석·계획까지 (새는 돈은 모름)

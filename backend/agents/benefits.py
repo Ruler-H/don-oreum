@@ -132,7 +132,11 @@ def judge(
     docs = docs[:MAX_JUDGED]
     age_failed = {d.policy_id for d in docs if not _age_ok(d, inp.profile.age)}
     to_judge = [
-        d for d in docs if d.policy_id not in age_failed and d.policy_id not in CLOSED_TO_NEW
+        d
+        for d in docs
+        if d.policy_id not in age_failed
+        and d.policy_id not in CLOSED_TO_NEW
+        and not enrolled_in(d.name, inp.profile)
     ]
     requirements = {d.policy_id: d.requirements for d in to_judge if d.requirements}
     missing = [d for d in to_judge if d.policy_id not in requirements]
@@ -144,7 +148,9 @@ def judge(
     ratio = income_ratio(inp.profile)
     benefits = []
     for doc in docs:
-        if doc.policy_id in CLOSED_TO_NEW:
+        if enrolled_in(doc.name, inp.profile):
+            benefits.append(_enrolled(doc))
+        elif doc.policy_id in CLOSED_TO_NEW:
             benefits.append(_closed(doc))
         elif doc.policy_id in age_failed:
             benefits.append(_age_ineligible(doc))
@@ -262,6 +268,27 @@ def _age_ineligible(doc: PolicyDoc) -> Benefit:
         related=[],
         conditions=[f"{age} 대상"],
         unmet=[f"나이 조건({age}) 밖"],
+    )
+
+
+ENROLLED_NOTE = "이미 가입해 넣고 있어요"
+
+
+def enrolled_in(name: str, profile: UserProfile) -> bool:
+    """이미 가입한 정책 적금인지 (정책 이름에 가입한 상품 이름이 들어 있으면)."""
+    return any(saving in name for saving in profile.enrolled_savings)
+
+
+def _enrolled(doc: PolicyDoc) -> Benefit:
+    """이미 가입한 정책: 다시 신청하라고 하지 않게 '해당 없음'으로 (이유에 가입 중이라고)."""
+    return _benefit(
+        doc,
+        eligibility=Eligibility.INELIGIBLE,
+        benefit_type=_type_of(doc),
+        value=0,
+        related=[],
+        conditions=[c for c in (doc.income_condition, doc.extra_qualification) if c][:2],
+        unmet=[ENROLLED_NOTE],
     )
 
 

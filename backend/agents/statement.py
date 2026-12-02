@@ -22,6 +22,7 @@ from typing import Any
 
 from agents import categorize, local_currency, tools
 from agents.schemas import (
+    ENROLLABLE_SAVINGS,
     MAX_STATEMENT_TRANSACTIONS,
     CategoryInput,
     CategorySpending,
@@ -155,6 +156,10 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
         skipped += len(recent) - MAX_STATEMENT_TRANSACTIONS
         recent = recent[-MAX_STATEMENT_TRANSACTIONS:]
 
+    # 정책 적금 이름이 보이면 (예: 적요 '청년미래적금') 이미 가입 중일 수 있다고 화면에 알린다
+    detected = [
+        name for name in ENROLLABLE_SAVINGS if any(name in f"{r.memo} {r.merchant}" for r in recent)
+    ]
     merchant_labels, ai_count = categorize.classify(
         [r.merchant for r in recent if not categorize.by_memo(r.memo)], use_llm=use_llm
     )
@@ -197,6 +202,7 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
         monthly_spending=shown.monthly_spending if shown else 0,
         categories=shown.categories if shown else [],
         set_aside=set_aside[:200],
+        detected_savings=detected,
     )
 
 
@@ -659,6 +665,33 @@ def local_saving(
         for (sub, merchant), total in totals.items()
     ]
     return tools.local_currency_saving(rows, months, today or date.today())
+
+
+COMMITTED_CATEGORY = "가입 중인 적금"
+
+
+def with_committed(summary: SpendingSummary, monthly: int) -> SpendingSummary:
+    """이미 넣고 있는 정책 적금 납입액을 매달 나가는 돈으로 더한다 (그만큼 저축 여력이 준다).
+
+    새 적금을 같은 돈으로 또 넣으라고 계산하지 않게 한다.
+    """
+    if monthly <= 0:
+        return summary
+    amounts = {c.category: c.monthly_amount for c in summary.categories}
+    amounts[COMMITTED_CATEGORY] = amounts.get(COMMITTED_CATEGORY, 0) + monthly
+    spending = summary.monthly_spending + monthly
+    return summary.model_copy(
+        update={
+            "monthly_spending": spending,
+            "savings_capacity": summary.monthly_income - spending,
+            "categories": [
+                CategorySpending(
+                    category=cat, monthly_amount=amount, share=round(amount / spending, 4)
+                )
+                for cat, amount in sorted(amounts.items(), key=lambda kv: -kv[1])
+            ],
+        }
+    )
 
 
 def from_categories(

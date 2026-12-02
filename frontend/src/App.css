@@ -955,6 +955,55 @@
   overflow-wrap: anywhere;
 }
 
+/* 이미 가입한 정책 적금 */
+.enrolled {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.enrolled__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.enrolled__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.enrolled__check input {
+  accent-color: var(--color-primary-strong);
+}
+
+.enrolled__amount {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.enrolled__amount input {
+  width: 6em;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
 /* 지출에서 빼 둔 출금 (대출 상환·보증금·계좌 이체·큰 출금): 체크하면 지출에 넣는다 */
 .aside-tx {
   display: grid;

@@ -698,6 +698,7 @@ describe('App', () => {
         period_start: null,
         period_end: null,
         category_spending: null,
+        enrolled_savings: [],
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );

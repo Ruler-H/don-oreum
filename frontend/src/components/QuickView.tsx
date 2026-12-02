@@ -210,6 +210,7 @@ function QuickConditions({
       .filter(Boolean)
       .join(' '),
     spendingLabel(request, spending),
+    (request.enrolled_savings ?? []).map((e) => `${e.name} 가입 중`).join(' · '),
   ].filter(Boolean);
   return (
     <div className="quick-cond">

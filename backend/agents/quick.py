@@ -45,6 +45,7 @@ from agents.schemas import (
     BenefitSearchResult,
     CategoryInput,
     Contract,
+    EnrolledSaving,
     GuardrailResult,
     Leak,
     LocalCurrencySaving,
@@ -95,6 +96,11 @@ class QuickPlanRequest(Contract):
         None, description="올린 거래 내역 파일 전체의 기간 (Statement.period_start)"
     )
     period_end: date | None = Field(None, description="Statement.period_end")
+    enrolled_savings: list[EnrolledSaving] = Field(
+        default_factory=list,
+        max_length=3,
+        description="이미 가입한 정책 적금 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다)",
+    )
     category_spending: list[CategoryInput] | None = Field(
         None,
         max_length=20,
@@ -106,6 +112,11 @@ class QuickPlanRequest(Contract):
         if self.transactions and self.category_spending:
             raise ValueError("거래 내역과 항목별 지출 중 하나만 보낼 수 있습니다")
         return self
+
+    @property
+    def committed(self) -> int:
+        """이미 가입한 정책 적금에 매달 넣는 돈."""
+        return sum(e.monthly_amount for e in self.enrolled_savings)
 
     @property
     def bounds(self) -> tuple[date, date] | None:
@@ -166,6 +177,7 @@ def profile_of(req: QuickPlanRequest) -> UserProfile:
         has_car=any(t.subcategory == "유류비" for t in req.transactions or []),
         company_size=req.company_size if req.employment_type in WORKING else None,
         workplace_region=req.workplace_region if req.employment_type in WORKING else None,
+        enrolled_savings=[e.name for e in req.enrolled_savings],
     )
 
 
@@ -195,8 +207,12 @@ def goal_of(req: QuickPlanRequest) -> SavingsGoal:
 
 
 def numbers_of(req: QuickPlanRequest) -> SpendingAnalysis:
-    """거래 내역 대신 쓰는 숫자: 저축 여력 = 월 소득의 절반 (만 원 단위 버림)."""
-    capacity = int(req.monthly_income * INCOME_SHARE_LIMIT) // DEPOSIT_UNIT * DEPOSIT_UNIT
+    """거래 내역 대신 쓰는 숫자: 저축 여력 = 월 소득의 절반 (만 원 단위 버림).
+
+    이미 넣고 있는 정책 적금 납입액은 그 절반에서 뺀다 (같은 돈을 새 적금에 또 넣지 않게).
+    """
+    half = int(req.monthly_income * INCOME_SHARE_LIMIT) // DEPOSIT_UNIT * DEPOSIT_UNIT
+    capacity = max(0, half - req.committed // DEPOSIT_UNIT * DEPOSIT_UNIT)
     today = date.today()
     return SpendingAnalysis(
         user_id=GUEST_ID,
@@ -279,6 +295,7 @@ async def run_quick(
                 if req.employment_type
                 else "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
             ),
+            *enrolled_notes(req),
         ],
         benefits=benefits,
         products=comparison,
@@ -299,10 +316,11 @@ def spending_data(req: QuickPlanRequest) -> Data:
     """1단계 데이터: 페르소나의 MCP 도구 3개(월 지출·새는 돈·탐나는전)와 같은 계산."""
     if req.transactions:
         txs = req.transactions
+        summary = statement.summarize(
+            txs, monthly_income=req.monthly_income, user_id=GUEST_ID, bounds=req.bounds
+        )
         return (
-            statement.summarize(
-                txs, monthly_income=req.monthly_income, user_id=GUEST_ID, bounds=req.bounds
-            ),
+            statement.with_committed(summary, req.committed),
             statement.leaks(txs, req.bounds),
             (
                 statement.local_saving(txs, bounds=req.bounds)
@@ -313,7 +331,7 @@ def spending_data(req: QuickPlanRequest) -> Data:
     summary = statement.from_categories(
         req.category_spending or [], monthly_income=req.monthly_income, user_id=GUEST_ID
     )
-    return summary, [], None
+    return statement.with_committed(summary, req.committed), [], None
 
 
 async def _run_full(
@@ -372,6 +390,7 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
         if req.employment_type
         else "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
     )
+    basis += enrolled_notes(req)
     return QuickPlan(
         profile=plan.profile,
         goal=plan.goal,
@@ -389,6 +408,20 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
         guardrail=plan.guardrail,
         revisions=plan.revisions,
     )
+
+
+def enrolled_notes(req: QuickPlanRequest) -> list[str]:
+    """이미 가입한 정책 적금을 어떻게 다뤘는지."""
+    if not req.enrolled_savings:
+        return []
+    names = "·".join(e.name for e in req.enrolled_savings)
+    notes = [f"이미 가입한 {names}은 다시 추천하지 않았어요."]
+    if req.committed > 0:
+        notes.append(
+            f"{names}에 매달 넣는 {won(req.committed)}은 이미 나가는 돈으로 보고 "
+            "저축 여력에서 뺐어요."
+        )
+    return notes
 
 
 def _safe_reason(comparison: ProductComparison) -> ProductComparison:
