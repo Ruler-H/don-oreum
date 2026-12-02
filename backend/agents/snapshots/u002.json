@@ -85,8 +85,8 @@
         "monthly_amount": 115333,
         "monthly_count": 21.0,
         "reducible_amount": 34000,
-        "reason": "카페에서 커피를 자주 마시며 11만 5,333원을 지출했습니다.",
-        "tip": "텀블러를 사용하고 방문 횟수를 줄여서 매달 3만 4,000원을 아껴보세요.",
+        "reason": "교대 근무 중 카페에서 커피를 마시며 21회 동안 11만 5,333원을 썼습니다.",
+        "tip": "텀블러를 사용해 카페 방문 횟수를 줄이면 매달 3만 4,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0193",
           "u002-0189",
@@ -118,8 +118,8 @@
         "monthly_amount": 60967,
         "monthly_count": 2.7,
         "reducible_amount": 30000,
-        "reason": "밤늦게 배달 음식을 시켜 먹으며 6만 967원을 사용했습니다.",
-        "tip": "야간 근무 후에는 미리 준비한 간식을 드시고 매달 3만 원을 절약해 보세요.",
+        "reason": "밤늦게 퇴근한 후 배달 음식을 3회 시키면서 6만 967원이 나갔습니다.",
+        "tip": "야간 근무 전 간단한 간식을 미리 준비하면 매달 3만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0192",
           "u002-0183",
@@ -139,8 +139,8 @@
         "monthly_amount": 79500,
         "monthly_count": 12.7,
         "reducible_amount": 23000,
-        "reason": "편의점에서 소액으로 7만 9,500원을 반복해서 썼습니다.",
-        "tip": "장보기 횟수를 줄이고 필요한 물품만 구매해 매달 2만 3,000원을 아껴보세요.",
+        "reason": "편의점에서 소액으로 13회 동안 7만 9,500원을 지출했습니다.",
+        "tip": "장보기 목록을 미리 작성해 방문을 줄이면 매달 2만 3,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u002-0180",
           "u002-0177",
@@ -212,7 +212,7 @@
       ]
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 215만 원 중 161만 7,200원을 쓰고 53만 2,800원의 저축 여력이 있습니다. 새는 돈을 정리하면 매달 8만 7,000원을 더 모을 수 있습니다. 은별님의 알찬 서귀포 생활을 응원합니다.",
+    "summary": "최근 3개월 동안 수입 215만 원 중에서 161만 7,200원을 쓰고 53만 2,800원의 저축 여력이 있습니다. 새는 돈을 줄여서 총 8만 7,000원을 아끼고 저축 여력을 늘려보세요. 은별님의 알뜰한 일상을 응원합니다.",
     "ai_explained": true
   },
   "benefits": {
@@ -234,7 +234,8 @@
         ],
         "unmet_conditions": [],
         "apply_url": "https://fill4young.kinfa.or.kr/yfs/main",
-        "source": "온통청년 정책 20260605005400113228 (전국)"
+        "source": "온통청년 정책 20260605005400113228 (전국)",
+        "application_note": "지금은 신청 기간이 아니에요. 2차 모집(2026년 10월 7~16일)이 끝났고, 3차 모집은 2027년 정부 예산이 확정된 뒤 공고될 예정이에요."
       },
       {
         "benefit_id": "20260923005400113576",
@@ -252,7 +253,8 @@
         ],
         "unmet_conditions": [],
         "apply_url": "https://www.hf.go.kr/",
-        "source": "온통청년 정책 20260923005400113576 (전국)"
+        "source": "온통청년 정책 20260923005400113576 (전국)",
+        "application_note": null
       },
       {
         "benefit_id": "20260421005400212785",
@@ -274,7 +276,8 @@
           "직전 3개월 평균 임금총액이 전국 5인 이상 사업체 평균 임금 미만인지 여부"
         ],
         "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
-        "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)"
+        "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)",
+        "application_note": null
       },
       {
         "benefit_id": "20260422005400212848",
@@ -295,7 +298,8 @@
           "전년도 도시근로자 가구원수별 월평균 소득 130% 이하 여부 확인 필요"
         ],
         "apply_url": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2143516&bnefType=all&svcId=650000001121",
-        "source": "온통청년 정책 20260422005400212848 (제주, 사업 종료 2026-12-31)"
+        "source": "온통청년 정책 20260422005400212848 (제주, 사업 종료 2026-12-31)",
+        "application_note": null
       },
       {
         "benefit_id": "20240109005400100005",
@@ -315,7 +319,8 @@
           "임차 주택의 전용면적 및 보증금/월세 조건 충족 여부 확인 필요"
         ],
         "apply_url": "http://nhuf.molit.go.kr/FP/FP05/FP0502/FP05020701.jsp",
-        "source": "온통청년 정책 20240109005400100005 (전국)"
+        "source": "온통청년 정책 20240109005400100005 (전국)",
+        "application_note": null
       },
       {
         "benefit_id": "20260421005400212786",
@@ -338,7 +343,8 @@
           "기업이 숙소를 임차하여 제공하거나 급여에 주거지원비를 포함하여 지급하는지 여부"
         ],
         "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
-        "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)"
+        "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)",
+        "application_note": null
       },
       {
         "benefit_id": "20260421005400212780",
@@ -359,7 +365,8 @@
           "가구 기준 중위소득 50% 이하 (현재 약 84%)"
         ],
         "apply_url": "https://www.bokjiro.go.kr/",
-        "source": "온통청년 정책 20260421005400212780 (제주)"
+        "source": "온통청년 정책 20260421005400212780 (제주)",
+        "application_note": null
       },
       {
         "benefit_id": "20260422005400212846",
@@ -376,7 +383,8 @@
           "나이 조건(만 35~39세) 밖"
         ],
         "apply_url": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2130316&bnefType=all&svcId=650000001119",
-        "source": "온통청년 정책 20260422005400212846 (제주, 사업 종료 2026-12-31)"
+        "source": "온통청년 정책 20260422005400212846 (제주, 사업 종료 2026-12-31)",
+        "application_note": null
       },
       {
         "benefit_id": "20250618005400111001",
@@ -394,7 +402,8 @@
           "2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)"
         ],
         "apply_url": "https://ylaccount.kinfa.or.kr/main",
-        "source": "온통청년 정책 20250618005400111001 (전국)"
+        "source": "온통청년 정책 20250618005400111001 (전국)",
+        "application_note": null
       }
     ],
     "query": "제주 서귀포시 동홍동 거주 29세 정규직 호텔 프런트 (교대 근무) 청년, 월 소득 215만 원, 행복주택 월세 22만 원 / 청년 2년 뒤 전세 보증금 마련 지원 (주거비·보증금·대출 이자) / 제주 청년 자산형성 적금 저축 정부 매칭 지원 (재형저축, 도약계좌, 내일저축계좌)",
@@ -622,7 +631,7 @@
       }
     ],
     "recommended_product_code": "01012000210000000000",
-    "recommendation_reason": "매월 61만 원씩 24개월 동안 저축하여 1,516만 8,970원의 목돈을 마련하고자 하는 청년에게 추천하며, 급여 계좌를 이 은행으로 옮기면 우대 혜택을 적용받아 연 4.1%의 금리를 기대할 수 있습니다.",
+    "recommendation_reason": "급여 계좌를 이 은행으로 옮기면 우대 금리를 챙길 수 있어, 매월 61만 원씩 24개월 동안 꾸준히 저축하여 연 4.1%의 금리로 1,516만 8,970원을 모으기에 안성맞춤인 상품입니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 532800,
@@ -631,6 +640,37 @@
       "needed": 1250000,
       "deposit": 610000,
       "limited_by": "capacity"
+    },
+    "policy_option": {
+      "benefit_id": "20260605005400113228",
+      "name": "청년미래적금",
+      "monthly_deposit": 500000,
+      "monthly_limit": 500000,
+      "term_months": 36,
+      "base_rate": 5.0,
+      "contribution_rate": 6.0,
+      "preferred_contribution_rate": 12.0,
+      "interest": 1387500,
+      "government_contribution": 1080000,
+      "maturity_amount": 20467500,
+      "compare_product_code": "01012000210000000000",
+      "compare_bank_name": "케이뱅크",
+      "compare_product_name": "주거래우대 자유적금",
+      "compare_rate": 4.1,
+      "compare_after_tax_interest": 962550,
+      "compare_maturity_amount": 18962550,
+      "extra_amount": 1504950,
+      "open_now": false,
+      "application_note": "지금은 신청 기간이 아니에요. 2차 모집(2026년 10월 7~16일)이 끝났고, 3차 모집은 2027년 정부 예산이 확정된 뒤 공고될 예정이에요.",
+      "notes": [
+        "청년미래적금은 기본 금리 연 5% 기준이에요. 은행마다 다른 우대 금리는 빼고 계산했어요.",
+        "케이뱅크 주거래우대 자유적금은 지금 예상 금리(연 4.1%)가 36개월 동안 이어진다고 가정했어요.",
+        "36개월을 채워야 기여금과 비과세를 받아요. 일반 중도해지하면 둘 다 받지 못해요.",
+        "중소기업 재직 청년 등 우대형이면 기여금이 납입액의 12%로 늘어요.",
+        "매달 50만 원까지만 넣을 수 있어 50만 원 기준으로 비교했어요.",
+        "목표 기간(24개월)보다 길어요. 목표 시점에 꺼내 쓸 돈이라면 일반 적금이 맞아요."
+      ],
+      "source_url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972819"
     },
     "ai_explained": true
   },
@@ -645,27 +685,27 @@
     "actions": [
       {
         "order": 1,
-        "action_type": "apply_benefit",
-        "title": "정부 매칭 청년미래적금 가입 알아보기",
-        "detail": "내가 저축하는 금액에 정부가 기여금을 더해 주므로 일반 적금보다 먼저 가입을 신청하는 것이 유리합니다.",
-        "monthly_impact": 0,
-        "ref_id": "20260605005400113228",
-        "conditional": false
-      },
-      {
-        "order": 2,
         "action_type": "open_product",
         "title": "케이뱅크 주거래우대 자유적금 가입하기",
-        "detail": "12월 10일에 맞춰 매달 61만 원을 저축하며, 우대금리 조건을 충족하기 위해 급여 계좌나 카드를 해당 은행으로 변경하는 것을 추천합니다.",
+        "detail": "다가오는 급여일인 12월 10일에 맞춰 매달 61만 원씩 저축하는 24개월 만기 적금에 가입합니다. 우대금리를 받기 위해 급여 계좌와 카드를 해당 은행으로 변경하는 것을 추천합니다.",
         "monthly_impact": 610000,
         "ref_id": "01012000210000000000",
         "conditional": false
       },
       {
+        "order": 2,
+        "action_type": "apply_benefit",
+        "title": "청년미래적금 다음 모집 공고 확인하기",
+        "detail": "지금은 신청 기간이 아니므로 이번 달에는 일반 적금으로 저축을 시작하고, 다음 공고가 나오면 신청하여 일반 적금보다 150만 4,950원 더 많이 모일 것으로 예상되는 혜택을 준비합니다.",
+        "monthly_impact": 0,
+        "ref_id": "20260605005400113228",
+        "conditional": false
+      },
+      {
         "order": 3,
         "action_type": "apply_benefit",
-        "title": "제주청년 희망사다리 재형저축 사업 자격 확인 및 신청",
-        "detail": "해당 사업의 자격을 확인하고 신청해 보세요. 자격이 확인되면 매달 25만 원을 지원받을 수 있습니다.",
+        "title": "제주청년 희망사다리 재형저축 사업 자격 확인하기",
+        "detail": "해당 사업의 자격을 확인하고 신청을 진행하며, 자격이 확인되면 매달 25만 원을 지원받을 것으로 예상됩니다.",
         "monthly_impact": 250000,
         "ref_id": "20260421005400212785",
         "conditional": true
@@ -673,8 +713,8 @@
       {
         "order": 4,
         "action_type": "apply_benefit",
-        "title": "3만원 주택 자격 확인 및 신청",
-        "detail": "해당 혜택의 자격을 확인하고 신청해 보세요. 자격이 충족되면 매달 19만 원의 주거 비용을 아낄 수 있습니다.",
+        "title": "3만원 주택 자격 확인하기",
+        "detail": "해당 주거 지원의 신청 자격을 확인하고 신청을 진행하며, 자격이 되면 매달 19만 원의 주거비를 절약할 수 있을 것으로 예상됩니다.",
         "monthly_impact": 190000,
         "ref_id": "20260422005400212848",
         "conditional": true
@@ -682,8 +722,8 @@
       {
         "order": 5,
         "action_type": "use_local_currency",
-        "title": "제주 지역화폐 포인트 적립 활용",
-        "detail": "연매출 10억 원 이하 가맹점에서 결제하여 매달 1만 3,256원 상당의 포인트를 적립하고, 이를 가맹점에서 현금처럼 유용하게 사용해 보세요.",
+        "title": "지역화폐 가맹점 결제하기",
+        "detail": "연매출 10억 원 이하 가맹점에서 지역화폐로 결제하면 10% 비율로 포인트가 적립되며, 이번 달에는 1만 3,256원 상당의 포인트를 적립하여 현금처럼 사용할 수 있습니다.",
         "monthly_impact": 13256,
         "ref_id": "tamnajeon",
         "conditional": false
@@ -691,8 +731,8 @@
       {
         "order": 6,
         "action_type": "cut_spending",
-        "title": "카페 소액 결제 줄이기",
-        "detail": "개인 텀블러를 사용하고 방문 횟수를 줄여서 매달 3만 4,000원을 아껴보세요.",
+        "title": "카페 방문 횟수 줄이기",
+        "detail": "개인 텀블러를 사용하고 카페 방문 횟수를 줄여서 매달 3만 4,000원을 아낍니다.",
         "monthly_impact": 34000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -701,7 +741,7 @@
         "order": 7,
         "action_type": "cut_spending",
         "title": "심야 배달 이용 줄이기",
-        "detail": "야간 근무를 마친 후에는 미리 준비한 간식을 먹는 습관을 들여 매달 3만 원을 절약해 보세요.",
+        "detail": "야간 교대 근무 전에 간단한 간식을 미리 준비해 가며 심야 배달을 줄여 매달 3만 원을 아낍니다.",
         "monthly_impact": 30000,
         "ref_id": "delivery",
         "conditional": false
@@ -710,7 +750,7 @@
         "order": 8,
         "action_type": "cut_spending",
         "title": "편의점 소액 결제 줄이기",
-        "detail": "편의점 방문 횟수를 줄이고 필요한 물품만 계획적으로 구매하여 매달 2만 3,000원을 아껴보세요.",
+        "detail": "필요한 물품 목록을 미리 작성하여 편의점 방문 횟수를 줄이고 매달 2만 3,000원을 아낍니다.",
         "monthly_impact": 23000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -721,7 +761,7 @@
     "months_to_goal": 49,
     "current_monthly_saving": 532800,
     "current_pace_months": 57,
-    "summary": "은별 님의 목표 달성을 위해 매달 61만 원을 저축하면 만기 시 1,516만 8,970원이 모일 것으로 예상돼요. 목표 금액에 도달하기에는 1,483만 1,030원이 부족하여, 목표를 달성하기까지는 총 49개월이 걸려요. 매달 새는 돈을 줄여 8만 7,000원을 추가로 확보하고 정부 혜택 자격을 꼼꼼히 확인하여 저축액을 더 늘려보세요.",
+    "summary": "은별 님의 목표인 2년 뒤 전세 보증금 마련을 위해 매달 61만 원씩 모으면 만기 시 1,516만 8,970원이 모일 것으로 예상됩니다. 목표 금액에 도달하기에는 1,483만 1,030원이 부족하여, 목표를 달성하기까지는 총 49개월이 걸려요. 이번 달에는 새는 돈을 줄여 매달 8만 7,000원을 추가로 확보하고 정부 혜택 자격을 꼼꼼히 확인해 보세요.",
     "ai_explained": true
   },
   "guardrail": {
@@ -749,35 +789,35 @@
       "agent": "spending",
       "step": "지출 분석",
       "started_at": 1.45,
-      "seconds": 1.8,
-      "fallback": false
-    },
-    {
-      "agent": "products",
-      "step": "상품 비교",
-      "started_at": 1.45,
-      "seconds": 6.36,
+      "seconds": 2.22,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
       "started_at": 1.45,
-      "seconds": 7.52,
+      "seconds": 7.02,
+      "fallback": false
+    },
+    {
+      "agent": "products",
+      "step": "상품 비교",
+      "started_at": 1.45,
+      "seconds": 8.9,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 8.97,
-      "seconds": 5.47,
+      "started_at": 10.35,
+      "seconds": 4.13,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 14.44,
-      "seconds": 1.02,
+      "started_at": 14.48,
+      "seconds": 1.71,
       "fallback": false
     }
   ],
@@ -794,7 +834,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 15.46,
+  "total_seconds": 16.19,
   "degraded": [],
   "source": "live"
 }
