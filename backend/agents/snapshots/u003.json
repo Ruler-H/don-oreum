@@ -629,7 +629,9 @@
         "중소기업 재직 청년 등 우대형이면 기여금이 납입액의 12%로 늘어요.",
         "목표 기간(12개월)보다 길어요. 목표 시점에 꺼내 쓸 돈이라면 일반 적금이 맞아요."
       ],
-      "source_url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972819"
+      "source_url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972819",
+      "preferred_extra_contribution": null,
+      "preferred_note": null
     },
     "ai_explained": true
   },
