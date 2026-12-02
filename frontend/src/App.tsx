@@ -20,6 +20,8 @@ import { prefetchSnapshots } from './lib/snapshots';
 import { stepStatuses } from './lib/steps';
 import { findPersona, PERSONAS } from './personas';
 
+const SITE_TITLE = '돈오름';
+
 /** ?user=u002 · ?mode=quick 으로 바로 열 수 있다 (시연·스크린샷용) */
 function initialUser(): string | null {
   const id = new URLSearchParams(window.location.search).get('user');
@@ -56,6 +58,15 @@ export function App() {
   const state = usePlan(quickMode ? null : userId, attempt, demo);
   const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
+
+  // 브라우저 탭 제목: 누구의 계획을 보고 있는지
+  useEffect(() => {
+    document.title = quickMode
+      ? `내 조건으로 찾기 · ${SITE_TITLE}`
+      : persona
+        ? `${persona.name}님의 이번 달 계획 · ${SITE_TITLE}`
+        : `${SITE_TITLE} · 제주 청년 머니 코치`;
+  }, [persona, quickMode]);
   const result = useRef<HTMLDivElement>(null);
 
   // 페르소나를 고르면 진행 영역으로, 결과가 오면 맨 위 요약으로 화면을 옮긴다

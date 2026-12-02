@@ -574,8 +574,11 @@ describe('App', () => {
     const quick = screen.getByRole('button', { name: '내 조건으로 해 보기' });
     expect(quick).toHaveClass('button');
 
-    // 사람을 고르면 일러스트는 접고 결과의 오름 단계를 보여 준다
+    expect(document.title).toBe('돈오름 · 제주 청년 머니 코치');
+
+    // 사람을 고르면 일러스트는 접고 결과의 오름 단계를 보여 준다. 탭 제목도 그 사람으로
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    expect(document.title).toBe('은별님의 이번 달 계획 · 돈오름');
     expect(screen.queryByRole('img', { name: /오름을 오르는 네 단계/ })).not.toBeInTheDocument();
   });
 
