@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Partials, QuickPlanRequest } from './api/types';
 import { AgentActivity, AgentSummary } from './components/AgentActivity';
 import { BenefitsSection } from './components/BenefitsSection';
@@ -14,7 +14,7 @@ import { QuickResult } from './components/QuickResult';
 import { SavingsSection } from './components/SavingsSection';
 import { SpendingSection } from './components/SpendingSection';
 import { usePlan } from './hooks/usePlan';
-import { useFitsViewport } from './hooks/useFitsViewport';
+import { useStickyTop } from './hooks/useStickyTop';
 import { useQuickPlan } from './hooks/useQuickPlan';
 import { agentProgress } from './lib/agents';
 import { prefetchSnapshots } from './lib/snapshots';
@@ -59,9 +59,9 @@ export function App() {
   const state = usePlan(quickMode ? null : userId, attempt, demo);
   const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
-  // 큰 화면 왼쪽 요약 칸: 화면 높이에 다 들어올 때만 고정 (낮은 노트북 화면에서는 함께 스크롤)
+  // 큰 화면 왼쪽 요약 칸: 늘 따라오되, 화면보다 길면 아래가 바닥에 닿은 뒤에 고정 (칸 안 스크롤 없음)
   const aside = useRef<HTMLDivElement>(null);
-  const asideFits = useFitsViewport(aside);
+  const asideTop = useStickyTop(aside);
 
   // 브라우저 탭 제목: 누구의 계획을 보고 있는지
   useEffect(() => {
@@ -128,7 +128,16 @@ export function App() {
         {persona && (
           <div ref={result} className="result">
             {/* 큰 화면에서는 왼쪽(요약·단계·진행 상황)과 오른쪽(상세) 2단, 모바일은 한 줄 흐름 */}
-            <div ref={aside} className="result__aside" data-sticky={asideFits}>
+            <div
+              ref={aside}
+              className="result__aside"
+              data-sticky={asideTop !== null}
+              style={
+                asideTop === null
+                  ? undefined
+                  : ({ '--aside-top': `${asideTop}px` } as CSSProperties)
+              }
+            >
               {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
                 <PlanHeadline
                   name={persona.name}
@@ -181,9 +190,13 @@ export function App() {
                   </button>
                 </div>
               )}
+            </div>
 
+            <div className="result__main">
+              {state.status === 'loading' && <EarlyResults partials={state.partials} />}
               {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
                 <>
+                  {/* 안내·처리 시간은 오른쪽 맨 위 (왼쪽 요약 칸을 짧게 해 화면에 붙어 따라오게) */}
                   <PlanNotice plan={state.plan} />
                   {state.plan.source !== 'snapshot' && (
                     <AgentSummary
@@ -192,14 +205,6 @@ export function App() {
                       toolCount={state.plan.tool_calls.length}
                     />
                   )}
-                </>
-              )}
-            </div>
-
-            <div className="result__main">
-              {state.status === 'loading' && <EarlyResults partials={state.partials} />}
-              {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
-                <>
                   <SpendingSection spending={state.plan.spending} />
                   <BenefitsSection benefits={state.plan.benefits} />
                   <SavingsSection products={state.plan.products} />

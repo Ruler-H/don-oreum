@@ -245,11 +245,15 @@ function LoanHeadline({
           {formatWon(loan.own_amount)}만 직접 모으는 계산이에요 ({loan.name}). 목표 {house.months}
           개월 안에 모여요.
         </p>
-        <ul className="muted">
-          {(loan.notes ?? []).map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
+        {/* 계산 가정은 접어 둔다 (요약 칸을 짧게) */}
+        <details className="headline__assume">
+          <summary>계산 가정 보기</summary>
+          <ul className="muted">
+            {(loan.notes ?? []).map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </details>
       </div>
     </section>
   );

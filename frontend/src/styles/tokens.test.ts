@@ -23,6 +23,7 @@ const LOCAL = new Set([
   '--policy',
   '--compare',
   '--base',
+  '--aside-top', // 큰 화면 왼쪽 요약 칸의 sticky 위치 (useStickyTop)
 ]);
 
 describe('디자인 토큰', () => {

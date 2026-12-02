@@ -1643,10 +1643,10 @@
     gap: var(--space-6);
   }
 
-  /* 칸 안 스크롤은 두지 않는다. 화면 높이에 다 들어올 때만 고정 (useFitsViewport) */
+  /* 칸 안 스크롤은 두지 않는다. 늘 따라오되, 화면보다 긴 칸은 아래가 바닥에 닿은 뒤 고정 (useStickyTop) */
   .result__aside[data-sticky='true'] {
     position: sticky;
-    top: var(--space-4);
+    top: var(--aside-top);
   }
 
   .result__main > .section:first-child,
@@ -1801,4 +1801,19 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+}
+
+.headline__assume {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+}
+
+.headline__assume summary {
+  cursor: pointer;
+  color: var(--color-info);
+}
+
+/* 큰 화면 오른쪽 맨 위의 안내·처리 시간은 지출 점검과 붙어 보이지 않게 */
+.result__main > .notice:first-child {
+  margin-top: 0;
 }
