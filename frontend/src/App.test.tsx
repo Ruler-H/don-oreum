@@ -927,7 +927,7 @@ describe('App', () => {
       `적금만 (대출 없이) 보증금 3,000만 원${loan.months_without_loan}개월`,
     );
     expect(pace).toHaveTextContent(
-      `대출보증 + 적금 직접 모을 돈 600만 원 · 매달 ${formatWon(PLAN.plan.monthly_saving_target)}${loan.months_to_own}개월`,
+      `대출보증 + 적금 직접 모을 돈 600만 원 · 매달 ${formatWon(PLAN.plan.monthly_saving_target)}기간 안${loan.months_to_own}개월`,
     );
     expect(
       screen.getByText(

@@ -143,6 +143,10 @@ function PaceHills({ rows, goalMonths }: { rows: HillRow[]; goalMonths: number }
                 <path d="M0 100 C22 100 28 0 50 0 C72 0 78 100 100 100 Z" />
               </svg>
               <span className="hills__value num">
+                {/* 색만으로 구분하지 않게 기간 안에 드는 오름에는 글자도 붙인다 */}
+                {row.months !== null && row.months <= goalMonths && (
+                  <span className="hills__within">기간 안</span>
+                )}
                 {row.months === null ? OVER_TEN_YEARS : `${row.months}개월`}
               </span>
             </dd>

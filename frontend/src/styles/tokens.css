@@ -17,7 +17,7 @@
   /* 현무암 */
   --palette-basalt-900: #23262b;
   --palette-basalt-700: #474b52;
-  --palette-basalt-500: #6f737a;
+  --palette-basalt-500: #62666d; /* 연한 바탕(추천·탐나는전·정보 상자) 위에서도 4.8:1 */
   --palette-basalt-300: #b5b7ba;
   /* 억새 (배경) */
   --palette-eoksae-50: #faf7f1;
@@ -30,8 +30,8 @@
   /* 바다 */
   --palette-bada-600: #2c5f7c;
   --palette-bada-100: #e1ecf2;
-  /* 귤 (500 은 면·선, 600 은 글자: 흰 배경 대비 4.7:1) */
-  --palette-gyul-600: #b35b17;
+  /* 귤 (500 은 면·선, 600 은 글자: 흰 배경 5.8:1, 연한 귤 바탕 5.0:1) */
+  --palette-gyul-600: #a14f0e;
   --palette-gyul-500: #d9772b;
   --palette-gyul-100: #fbecdf;
   /* 붉은 흙 */
@@ -118,5 +118,7 @@
   --ease-climb: cubic-bezier(0.3, 0.7, 0.3, 1);
 
   /* ---- 레이아웃 -------------------------------------------------------- */
-  --content-max: 30rem;
+  --content-max: 30rem; /* 모바일·첫 화면 한 줄 폭 */
+  --content-wide: 78rem; /* 큰 화면 2단 전체 폭 (부스 모니터·TV) */
+  --aside-width: 26rem; /* 큰 화면 왼쪽 요약 칸 */
 }

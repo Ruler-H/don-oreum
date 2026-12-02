@@ -13,7 +13,17 @@ const sheets = { 'App.css': app, 'base.css': base };
 const defined = new Set([...tokens.matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1]));
 // 컴포넌트가 style 속성으로 넘기거나 한 구획 안에서만 쓰는 지역 변수
 // (오름 단계 높이, 한 줄의 칸 수, 오름 높이 비교의 높이·목표선·그래프 높이)
-const LOCAL = new Set(['--step', '--columns', '--height', '--goal', '--area', '--share', '--policy', '--compare', '--base']);
+const LOCAL = new Set([
+  '--step',
+  '--columns',
+  '--height',
+  '--goal',
+  '--area',
+  '--share',
+  '--policy',
+  '--compare',
+  '--base',
+]);
 
 describe('디자인 토큰', () => {
   it.each(Object.entries(sheets))('%s 는 정의된 역할 토큰만 쓴다', (_, css) => {
@@ -49,6 +59,42 @@ describe('디자인 토큰', () => {
       '--shadow-raised',
     ]) {
       expect(defined.has(name), name).toBe(true);
+    }
+  });
+
+  it('글자·배경 조합이 명도 대비 4.5:1 을 넘는다 (WCAG AA 본문)', () => {
+    const hex = (name: string): string => {
+      const m = tokens.match(new RegExp(`${name}:\\s*([^;]+);`));
+      if (!m) throw new Error(name);
+      const value = m[1].trim();
+      const ref = value.match(/^var\((--[a-z0-9-]+)\)$/);
+      return ref ? hex(ref[1]) : value;
+    };
+    const luminance = (color: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+      const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    };
+    const contrast = (fg: string, bg: string) => {
+      const [a, b] = [luminance(hex(fg)), luminance(hex(bg))].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+    const pairs: [string, string][] = [
+      ['--color-text-muted', '--color-background'],
+      ['--color-text-muted', '--color-primary-soft'],
+      ['--color-text-muted', '--color-money-soft'],
+      ['--color-text-muted', '--color-info-soft'],
+      ['--color-text-muted', '--color-surface-sunken'],
+      ['--color-money', '--color-surface'],
+      ['--color-money', '--color-money-soft'],
+      ['--color-money', '--color-primary-soft'],
+      ['--color-info', '--color-money-soft'],
+      ['--color-primary-strong', '--color-primary-soft'],
+      ['--color-on-primary', '--color-primary'],
+      ['--color-on-primary', '--status-unmet'],
+    ];
+    for (const [fg, bg] of pairs) {
+      expect(contrast(fg, bg), `${fg} / ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });
