@@ -783,7 +783,7 @@ describe('App', () => {
     const amount = planSection.querySelector('.actions__amount')!;
     expect(amount).toHaveTextContent('자격 충족 시');
     expect(amount).toHaveTextContent('월 20만 원');
-    // 자격 확인 전 혜택만 있으면 '더 모여요' 합계는 없다 (백엔드 monthly_gain 0)
+    // 자격 확인 전 혜택만 있으면 '아끼거나 돌려받아요' 합계는 없다 (백엔드 monthly_gain 0)
     expect(planSection.querySelector('.actions__total')).toBeNull();
   });
 
@@ -813,7 +813,7 @@ describe('App', () => {
     expect(first).toHaveAttribute('data-done', 'true');
 
     expect(screen.getByText(/이번 달 실천하면 매달/)).toHaveTextContent(
-      '이번 달 실천하면 매달 8만 7,000원 더 모여요',
+      '이번 달 실천하면 매달 8만 7,000원을 아끼거나 돌려받아요',
     );
   });
 

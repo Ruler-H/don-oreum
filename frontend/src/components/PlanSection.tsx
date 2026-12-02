@@ -54,9 +54,12 @@ export function PlanSection({ plan }: Props) {
           이번 달 실천하면 매달{' '}
           <strong>
             <CountUpWon value={plan.monthly_gain!} />
-          </strong>{' '}
-          더 모여요
-          <span className="actions__total-note">지출 줄이기·탐나는전·확정된 혜택을 더한 금액</span>
+          </strong>
+          을 아끼거나 돌려받아요
+          {/* 탐나는전 포인트는 현금 저축이 아니라 '돌려받는' 돈이라 '모여요'라고 쓰지 않는다 */}
+          <span className="actions__total-note">
+            지출 줄이기·확정된 혜택으로 아끼는 돈과 탐나는전으로 돌려받는 포인트를 더한 금액
+          </span>
         </p>
       )}
     </section>

@@ -740,8 +740,9 @@ class SavingsPlan(Contract):
     monthly_gain: NonNegWon = Field(
         default=0,
         description=(
-            "이번 달 할 일을 실천하면 매달 더 생기는 돈: 지출 줄이기 + 탐나는전 적립 + 자격이 "
-            "확정된 혜택 (적금 납입액·자격 확인 전 혜택은 빼고)"
+            "이번 달 할 일을 실천하면 매달 아끼거나 돌려받는 돈: "
+            "지출 줄이기·확정된 혜택(아끼는 돈) + 탐나는전 포인트(돌려받는 돈, 현금 저축 아님). "
+            "적금 납입액·자격 확인 전 혜택은 빼고"
         ),
     )
     current_pace_months: int | None = Field(
