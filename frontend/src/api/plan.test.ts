@@ -80,6 +80,9 @@ describe('streamQuickPlan', () => {
       housing: '월세',
       marital_status: '미혼',
       household_size: 1,
+      employment_type: '정규직',
+      company_size: null,
+      workplace_region: null,
     });
 
     expect(result).toEqual({ monthly_deposit: 500000 });
@@ -87,5 +90,8 @@ describe('streamQuickPlan', () => {
     expect(url.pathname).toBe('/api/quick-plan/stream');
     expect(url.searchParams.get('region')).toBe('서귀포시');
     expect(url.searchParams.get('monthly_income')).toBe('2400000');
+    expect(url.searchParams.get('employment_type')).toBe('정규직');
+    // 입력하지 않은 항목(null)은 'null' 글자로 보내지 않고 뺀다
+    expect(url.searchParams.has('company_size')).toBe(false);
   });
 });

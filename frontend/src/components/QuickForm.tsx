@@ -6,6 +6,23 @@ const TERMS = [6, 12, 24, 36];
 const HOUSING: QuickPlanRequest['housing'][] = ['월세', '전세', '자가', '본가'];
 const MARITAL: QuickPlanRequest['marital_status'][] = ['미혼', '기혼'];
 const HOUSEHOLD = [1, 2, 3, 4, 5, 6];
+type Employment = NonNullable<QuickPlanRequest['employment_type']>;
+type CompanySize = NonNullable<QuickPlanRequest['company_size']>;
+type Workplace = NonNullable<QuickPlanRequest['workplace_region']>;
+const EMPLOYMENT: Employment[] = [
+  '정규직',
+  '계약직',
+  '아르바이트',
+  '프리랜서',
+  '자영업',
+  '학생',
+  '미취업',
+];
+// 회사 규모·소재지는 회사에 다닐 때만 묻는다 (백엔드 quick.WORKING 과 같다)
+const WORKING: Employment[] = ['정규직', '계약직', '아르바이트', '프리랜서'];
+const COMPANY_SIZES: CompanySize[] = ['중소기업', '중견기업', '대기업', '공공기관'];
+const WORKPLACES: Workplace[] = ['제주시', '서귀포시', '제주 외 지역'];
+const NOT_CHOSEN = '';
 const MAN = 10_000;
 
 // 부스에서 바로 눌러 볼 수 있게 미리 채워 둔다
@@ -18,6 +35,10 @@ const DEFAULTS = {
   housing: '월세' as QuickPlanRequest['housing'],
   marital: '미혼' as QuickPlanRequest['marital_status'],
   household: 1,
+  // 혜택의 '도내 중소기업 재직' 같은 조건을 판정하는 데 쓴다 (모르면 '선택 안 함')
+  employment: '정규직' as Employment | typeof NOT_CHOSEN,
+  company: '중소기업' as CompanySize | typeof NOT_CHOSEN,
+  workplace: '제주시' as Workplace | typeof NOT_CHOSEN,
 };
 
 type Props = {
@@ -37,6 +58,9 @@ function fromRequest(r: QuickPlanRequest): typeof DEFAULTS {
     housing: r.housing,
     marital: r.marital_status,
     household: r.household_size,
+    employment: r.employment_type ?? NOT_CHOSEN,
+    company: r.company_size ?? NOT_CHOSEN,
+    workplace: r.workplace_region ?? NOT_CHOSEN,
   };
 }
 
@@ -45,6 +69,8 @@ export function QuickForm({ onSubmit, busy, initial }: Props) {
   const [form, setForm] = useState(() => (initial ? fromRequest(initial) : DEFAULTS));
   const set = <K extends keyof typeof DEFAULTS>(key: K, value: (typeof DEFAULTS)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
+
+  const working = form.employment !== NOT_CHOSEN && WORKING.includes(form.employment);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -57,6 +83,9 @@ export function QuickForm({ onSubmit, busy, initial }: Props) {
       housing: form.housing,
       marital_status: form.marital,
       household_size: form.household,
+      employment_type: form.employment || null,
+      company_size: working ? form.company || null : null,
+      workplace_region: working ? form.workplace || null : null,
     });
   }
 
@@ -66,8 +95,8 @@ export function QuickForm({ onSubmit, busy, initial }: Props) {
         내 조건으로 찾아보기
       </h2>
       <p className="muted">
-        거래 내역 없이 몇 가지만으로 받을 수 있는 혜택과 맞는 적금을 찾아요. 주거·혼인·가구원 수를
-        넣으면 혜택 자격을 더 정확히 판정해요.
+        거래 내역 없이 몇 가지만으로 받을 수 있는 혜택과 맞는 적금을 찾아요. 주거·혼인·가구원 수와
+        다니는 회사를 넣으면 혜택 자격을 더 정확히 판정해요.
       </p>
 
       <label className="quick__field">
@@ -160,6 +189,47 @@ export function QuickForm({ onSubmit, busy, initial }: Props) {
           ))}
         </select>
       </label>
+
+      <label className="quick__field">
+        <span>고용 형태</span>
+        <select
+          value={form.employment}
+          onChange={(e) => set('employment', e.target.value as typeof form.employment)}
+        >
+          <option value={NOT_CHOSEN}>선택 안 함</option>
+          {EMPLOYMENT.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+      </label>
+      {working && (
+        <>
+          <label className="quick__field">
+            <span>회사 규모</span>
+            <select
+              value={form.company}
+              onChange={(e) => set('company', e.target.value as typeof form.company)}
+            >
+              <option value={NOT_CHOSEN}>모름</option>
+              {COMPANY_SIZES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="quick__field">
+            <span>회사 소재지</span>
+            <select
+              value={form.workplace}
+              onChange={(e) => set('workplace', e.target.value as typeof form.workplace)}
+            >
+              <option value={NOT_CHOSEN}>모름</option>
+              {WORKPLACES.map((w) => (
+                <option key={w}>{w}</option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
 
       <button type="submit" className="button" disabled={busy}>
         {busy ? '찾는 중' : '혜택과 적금 찾기'}

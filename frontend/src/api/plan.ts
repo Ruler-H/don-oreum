@@ -53,8 +53,11 @@ export function streamQuickPlan(
   request: QuickPlanRequest,
   options: StreamOptions = {},
 ): Promise<QuickPlan> {
+  // 입력하지 않은 선택 항목(null)은 보내지 않는다
   const query = new URLSearchParams(
-    Object.entries(request).map(([k, v]) => [k, String(v)]),
+    Object.entries(request)
+      .filter(([, v]) => v !== null && v !== undefined)
+      .map(([k, v]) => [k, String(v)]),
   ).toString();
   return streamResult<QuickPlan>(`/api/quick-plan/stream?${query}`, options);
 }

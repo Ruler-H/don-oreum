@@ -109,7 +109,7 @@ def test_POST_quick_plan_입력_검증은_422(client, mocked, bad):  # noqa: F81
 
 
 def test_SSE_quick_plan(client, mocked):  # noqa: F811
-    response = client.get(reverse("api-1.0.0:quick-plan-stream"), REQ.model_dump())
+    response = client.get(reverse("api-1.0.0:quick-plan-stream"), REQ.model_dump(exclude_none=True))
 
     events = parse_sse(response.streaming_content)
     assert events[-1][0] == "result"
@@ -141,3 +141,24 @@ def test_주거_혼인_가구원_수가_혜택_판정에_쓰인다(mocked):  # n
     [benefit] = [b for b in result.benefits.benefits if b.benefit_id == "p1"]
     assert benefit.unmet_conditions == ["무주택 세대 확인 필요"]
     assert (result.profile.housing_type, result.profile.household_size) == ("전세", 3)
+
+
+def test_고용_형태와_회사_규모_소재지를_넣으면_프로필에_담는다():
+    worker = REQ.model_copy(
+        update={
+            "employment_type": "정규직",
+            "company_size": "중소기업",
+            "workplace_region": "서귀포시",
+        }
+    )
+    profile = quick.profile_of(worker)
+    assert (profile.employment_type, profile.company_size, profile.workplace_region) == (
+        "정규직",
+        "중소기업",
+        "서귀포시",
+    )
+    # 회사에 다니지 않으면 골라 둔 회사 정보는 쓰지 않는다
+    student = quick.profile_of(worker.model_copy(update={"employment_type": "학생"}))
+    assert (student.company_size, student.workplace_region) == (None, None)
+    # 입력하지 않으면 예전처럼 '입력 안 함'
+    assert quick.profile_of(REQ).employment_type == quick.NOT_GIVEN

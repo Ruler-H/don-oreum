@@ -665,6 +665,7 @@ describe('App', () => {
     await userEvent.selectOptions(screen.getByLabelText('사는 곳'), '서귀포시');
     await userEvent.selectOptions(screen.getByLabelText('주거 형태'), '전세');
     await userEvent.selectOptions(screen.getByLabelText('가구원 수 (본인 포함)'), '2');
+    await userEvent.selectOptions(screen.getByLabelText('회사 소재지'), '서귀포시');
     await userEvent.click(screen.getByRole('button', { name: '혜택과 적금 찾기' }));
 
     expect(stream).toHaveBeenCalledWith(
@@ -677,6 +678,10 @@ describe('App', () => {
         housing: '전세',
         marital_status: '미혼',
         household_size: 2,
+        // 혜택의 '도내 중소기업 재직' 조건 판정용 (부스에서 바로 쓰게 미리 채워 둔 값)
+        employment_type: '정규직',
+        company_size: '중소기업',
+        workplace_region: '서귀포시',
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
@@ -699,7 +704,9 @@ describe('App', () => {
     // 사람 결과와 같은 화면: 입력 폼 대신 입력한 조건 · 한 줄 요약 · 단계(두 칸)
     expect(screen.queryByRole('button', { name: '혜택과 적금 찾기' })).not.toBeInTheDocument();
     expect(
-      screen.getByText(/27세 · 서귀포시 · 월 소득 240만 원 · 전세 · 미혼 · 2인 가구/),
+      screen.getByText(
+        /27세 · 서귀포시 · 월 소득 240만 원 · 전세 · 미혼 · 2인 가구 · 서귀포시 중소기업 정규직/,
+      ),
     ).toBeInTheDocument();
     const pick = QUICK.products.candidates.find(
       (c) => c.product_code === QUICK.products.recommended_product_code,
@@ -718,6 +725,11 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: '조건 바꾸기' }));
     expect(screen.getByLabelText('월 소득 (세후, 만 원)')).toHaveValue(240);
     expect(screen.getByLabelText('주거 형태')).toHaveValue('전세');
+    expect(screen.getByLabelText('회사 소재지')).toHaveValue('서귀포시');
+
+    // 회사에 다니지 않으면 회사 규모·소재지는 묻지 않는다
+    await userEvent.selectOptions(screen.getByLabelText('고용 형태'), '학생');
+    expect(screen.queryByLabelText('회사 규모')).not.toBeInTheDocument();
   });
 
   it('탐나는전으로 결제하면 돌려받는 금액을 지출 점검에 보여 준다', async () => {

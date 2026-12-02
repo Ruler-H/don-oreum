@@ -8,7 +8,8 @@
   없는 정책만 판정 때 추출한다.
 - evaluate: PolicyRequirements + 프로필 → (자격, 미충족·확인 필요 조건). 같은 입력이면 늘 같은 결과.
   혼인·주거(부모와 따로 사는지·무주택)·고용·지역·소득(가구 중위소득, 본인 연 소득)은 코드가 정하고,
-  프로필로 알 수 없는 조건(other_conditions)이 남으면 '확인 필요'.
+  남은 조건(other_conditions) 중 직장 조건(중소기업 재직·도내 회사·고용보험)은 회사 규모·소재지로
+  판정한다. 그래도 프로필로 알 수 없는 조건이 남으면 '확인 필요'.
 """
 
 import json
@@ -150,9 +151,14 @@ def evaluate(
             failed.append(reason)
         elif ok is None:
             unsure.append(reason)
+    for condition in remaining_conditions(req):
+        ok, reasons = _employer(condition, profile)
+        if ok is False:
+            failed += reasons
+        elif ok is None:
+            unsure.append(f"{condition} 확인 필요")
     if failed:
         return Eligibility.INELIGIBLE, failed
-    unsure += [f"{c} 확인 필요" for c in remaining_conditions(req)]
     if unsure:
         return Eligibility.NEEDS_CHECK, unsure
     return Eligibility.ELIGIBLE, []
@@ -239,6 +245,50 @@ def _employment(required: str, current: str) -> tuple[bool | None, str]:
             return current in ("학생", "대학생"), reason
         case _:
             return current == "자영업", reason
+
+
+# 직장 조건 (예: '고용보험 피보험자수 1인 이상 도내 중소기업 재직')
+# 회사 규모·소재지·고용 형태로 판정한다
+_SME = re.compile(r"중소\s*기업")
+_IN_JEJU = re.compile(r"도내|제주")
+_INSURANCE = re.compile(r"고용\s*보험")
+# 기간·인원처럼 프로필로 알 수 없는 내용이 함께 있으면 충족으로 보지 않는다 (미충족만 판정)
+_UNKNOWABLE = re.compile(r"\d+\s*(?:개월|년|일)|이상\s*근무|근속|매출|업종")
+# 근로자는 고용보험 의무 가입이라, 회사에 다니는 정규직·계약직이면 피보험자가 1명 이상이다
+INSURED_EMPLOYMENT = ("정규직", "계약직")
+NOT_WORKING = ("미취업", "구직 중", "무직", "학생", "대학생")
+
+
+def _employer(condition: str, p: UserProfile) -> tuple[bool | None, list[str]]:
+    """직장 조건을 프로필로 판정한다. (True 충족 / False 미충족 / None 알 수 없음, 미충족 이유)."""
+    sme, insurance = _SME.search(condition), _INSURANCE.search(condition)
+    if not (sme or insurance):
+        return None, []
+    verdicts: list[bool | None] = []
+    failed: list[str] = []
+    if p.employment_type in NOT_WORKING:
+        return False, [f"회사에 다니는 청년 대상 (현재 {p.employment_type})"]
+    if sme:
+        if p.company_size is None:
+            verdicts.append(None)
+        elif p.company_size != "중소기업":
+            failed.append(f"중소기업 재직자 대상 (현재 {p.company_size})")
+        else:
+            verdicts.append(True)
+        if _IN_JEJU.search(condition):
+            if p.workplace_region is None:
+                verdicts.append(None)
+            elif not lives_in_jeju(p.workplace_region):
+                failed.append(f"제주 소재 회사 재직자 대상 (현재 회사 {p.workplace_region})")
+            else:
+                verdicts.append(True)
+    if insurance:
+        verdicts.append(True if p.employment_type in INSURED_EMPLOYMENT else None)
+    if failed:
+        return False, failed
+    if all(v is True for v in verdicts) and not _UNKNOWABLE.search(condition):
+        return True, []
+    return None, []
 
 
 def _median(limit: int, ratio: int | None) -> tuple[bool | None, str]:

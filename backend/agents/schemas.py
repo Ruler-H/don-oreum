@@ -53,6 +53,12 @@ class UserProfile(Contract):
         default=None,
         description="가구 월 소득 (가구원 소득 합계). 1인 가구거나 모르면 None",
     )
+    company_size: Literal["중소기업", "중견기업", "대기업", "공공기관"] | None = Field(
+        default=None, description="다니는 회사 규모 (다니지 않거나 모르면 None)"
+    )
+    workplace_region: str | None = Field(
+        default=None, description="회사 소재지 (예: 제주시, 서귀포시, 제주 외 지역). 모르면 None"
+    )
 
 
 class SavingsGoal(Contract):

@@ -87,7 +87,7 @@ def get_user_profile(user_id: str) -> UserProfile:
         f"""
         SELECT user_id, nickname, age, region, job, employment_type,
                monthly_net_income, pay_day, housing_type, monthly_rent, has_car,
-               marital_status, household_size, household_income
+               marital_status, household_size, household_income, company_size, workplace_region
         FROM `{table_id("synthetic_users")}`
         WHERE user_id = @user_id
         LIMIT 1

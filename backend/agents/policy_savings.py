@@ -212,6 +212,8 @@ def maybe_preferred(profile: UserProfile) -> bool:
 
     if profile.employment_type not in ("정규직", "계약직"):
         return False
+    if profile.company_size is not None and profile.company_size != "중소기업":
+        return False
     if any(word in profile.job for word in NOT_SME_WORDS):
         return False
     if profile.monthly_net_income * 12 > PREFERRED_INCOME_LIMIT:

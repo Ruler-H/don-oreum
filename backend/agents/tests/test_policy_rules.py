@@ -22,12 +22,15 @@ HANEUL = UserProfile(
     has_car=False,
     marital_status="미혼",
     household_size=1,
+    company_size="중소기업",
+    workplace_region="제주시",
 )
 EUNBYEOL = HANEUL.model_copy(
     update={
         "region": "서귀포시 동홍동",
         "housing_type": "행복주택",
         "monthly_net_income": 2_150_000,
+        "workplace_region": "서귀포시",
     }
 )
 BADA = HANEUL.model_copy(
@@ -39,6 +42,7 @@ BADA = HANEUL.model_copy(
         "monthly_net_income": 1_800_000,
         "household_size": 4,
         "household_income": 6_500_000,
+        "company_size": "공공기관",
     }
 )
 
@@ -100,12 +104,57 @@ def test_청년월세는_본가_거주와_소득으로_해당_없음():
 def test_정규직_대상은_계약직이면_해당_없음_정규직이면_나머지_조건만_확인():
     assert evaluate(LADDER, BADA, 100) == (
         Eligibility.INELIGIBLE,
-        ["정규직 대상 (현재 계약직)"],
+        ["정규직 대상 (현재 계약직)", "중소기업 재직자 대상 (현재 공공기관)"],
     )
-    assert evaluate(LADDER, HANEUL, 90) == (
+    # 하늘은 제주 중소기업 정규직이라 회사 조건도 코드가 판정한다
+    assert evaluate(LADDER, HANEUL, 90) == (Eligibility.ELIGIBLE, [])
+    unknown = HANEUL.model_copy(update={"company_size": None, "workplace_region": None})
+    assert evaluate(LADDER, unknown, 90) == (
         Eligibility.NEEDS_CHECK,
         ["제주 중소기업 재직 확인 필요"],
     )
+
+
+# 일하는 청년 보금자리 지원 사업: 피드백 '고용보험 피보험자수 1인 이상 도내 중소기업 재직 확인 필요'
+WORK_HOME = req(other_conditions=["고용보험 피보험자수 1인 이상 도내 중소기업 재직"])
+
+
+@pytest.mark.parametrize(
+    ("profile", "expected", "unmet"),
+    [
+        (HANEUL, Eligibility.ELIGIBLE, []),
+        (EUNBYEOL, Eligibility.ELIGIBLE, []),
+        (BADA, Eligibility.INELIGIBLE, ["중소기업 재직자 대상 (현재 공공기관)"]),
+        (
+            HANEUL.model_copy(update={"workplace_region": "제주 외 지역"}),
+            Eligibility.INELIGIBLE,
+            ["제주 소재 회사 재직자 대상 (현재 회사 제주 외 지역)"],
+        ),
+        (
+            HANEUL.model_copy(update={"employment_type": "미취업", "company_size": None}),
+            Eligibility.INELIGIBLE,
+            ["회사에 다니는 청년 대상 (현재 미취업)"],
+        ),
+        (
+            HANEUL.model_copy(update={"company_size": None}),
+            Eligibility.NEEDS_CHECK,
+            ["고용보험 피보험자수 1인 이상 도내 중소기업 재직 확인 필요"],
+        ),
+    ],
+)
+def test_도내_중소기업_재직_조건을_회사_규모와_소재지로_판정한다(profile, expected, unmet):
+    assert evaluate(WORK_HOME, profile, 90) == (expected, unmet)
+
+
+def test_재직_기간처럼_알_수_없는_내용이_있으면_충족으로_보지_않는다():
+    six_months = req(other_conditions=["도내 중소기업 6개월 이상 재직"])
+
+    assert evaluate(six_months, HANEUL, 90) == (
+        Eligibility.NEEDS_CHECK,
+        ["도내 중소기업 6개월 이상 재직 확인 필요"],
+    )
+    # 미충족은 그대로 판정한다
+    assert evaluate(six_months, BADA, 100)[0] == Eligibility.INELIGIBLE
 
 
 @pytest.mark.parametrize(

@@ -881,6 +881,16 @@ export interface components {
        * @description 가구 월 소득 (가구원 소득 합계). 1인 가구거나 모르면 None
        */
       household_income?: number | null;
+      /**
+       * Company Size
+       * @description 다니는 회사 규모 (다니지 않거나 모르면 None)
+       */
+      company_size?: ('중소기업' | '중견기업' | '대기업' | '공공기관') | null;
+      /**
+       * Workplace Region
+       * @description 회사 소재지 (예: 제주시, 서귀포시, 제주 외 지역). 모르면 None
+       */
+      workplace_region?: string | null;
     };
     /**
      * ActionType
@@ -1320,6 +1330,22 @@ export interface components {
        * @default 1
        */
       household_size: number;
+      /**
+       * Employment Type
+       * @description 고용 형태 (입력 안 하면 null)
+       */
+      employment_type?:
+        ('정규직' | '계약직' | '아르바이트' | '프리랜서' | '자영업' | '학생' | '미취업') | null;
+      /**
+       * Company Size
+       * @description 다니는 회사 규모 (입력 안 하면 null)
+       */
+      company_size?: ('중소기업' | '중견기업' | '대기업' | '공공기관') | null;
+      /**
+       * Workplace Region
+       * @description 회사 소재지 (입력 안 하면 null)
+       */
+      workplace_region?: ('제주시' | '서귀포시' | '제주 외 지역') | null;
     };
   };
   responses: never;
@@ -1542,6 +1568,13 @@ export interface operations {
         marital_status?: '미혼' | '기혼';
         /** @description 가구원 수 (본인 포함) */
         household_size?: number;
+        /** @description 고용 형태 (입력 안 하면 null) */
+        employment_type?:
+          ('정규직' | '계약직' | '아르바이트' | '프리랜서' | '자영업' | '학생' | '미취업') | null;
+        /** @description 다니는 회사 규모 (입력 안 하면 null) */
+        company_size?: ('중소기업' | '중견기업' | '대기업' | '공공기관') | null;
+        /** @description 회사 소재지 (입력 안 하면 null) */
+        workplace_region?: ('제주시' | '서귀포시' | '제주 외 지역') | null;
       };
       header?: never;
       path?: never;

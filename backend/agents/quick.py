@@ -44,6 +44,8 @@ NOT_GIVEN = "입력 안 함"
 REGIONS = ("제주시", "서귀포시", "제주 외 지역")
 INCOME_SHARE_LIMIT = 0.5  # 월 소득의 절반까지 저축한다고 가정
 DEPOSIT_UNIT = 10_000
+# 회사 규모·소재지는 회사에 다닐 때만 쓴다 (미취업·학생이 골라 둔 값은 무시)
+WORKING = ("정규직", "계약직", "아르바이트", "프리랜서")
 
 
 class QuickPlanRequest(Contract):
@@ -55,6 +57,15 @@ class QuickPlanRequest(Contract):
     housing: Literal["월세", "전세", "자가", "본가"] = Field("월세", description="주거 형태")
     marital_status: Literal["미혼", "기혼"] = Field("미혼", description="혼인 여부")
     household_size: int = Field(1, ge=1, le=6, description="가구원 수 (본인 포함)")
+    employment_type: (
+        Literal["정규직", "계약직", "아르바이트", "프리랜서", "자영업", "학생", "미취업"] | None
+    ) = Field(None, description="고용 형태 (입력 안 하면 null)")
+    company_size: Literal["중소기업", "중견기업", "대기업", "공공기관"] | None = Field(
+        None, description="다니는 회사 규모 (입력 안 하면 null)"
+    )
+    workplace_region: Literal["제주시", "서귀포시", "제주 외 지역"] | None = Field(
+        None, description="회사 소재지 (입력 안 하면 null)"
+    )
 
 
 class QuickPlan(Contract):
@@ -81,7 +92,7 @@ def profile_of(req: QuickPlanRequest) -> UserProfile:
         age=req.age,
         region=region,
         job=NOT_GIVEN,
-        employment_type=NOT_GIVEN,
+        employment_type=req.employment_type or NOT_GIVEN,
         monthly_net_income=req.monthly_income,
         pay_day=25,
         housing_type=req.housing,
@@ -89,6 +100,8 @@ def profile_of(req: QuickPlanRequest) -> UserProfile:
         household_size=req.household_size,
         monthly_rent=0,
         has_car=False,
+        company_size=req.company_size if req.employment_type in WORKING else None,
+        workplace_region=req.workplace_region if req.employment_type in WORKING else None,
     )
 
 
@@ -174,7 +187,11 @@ async def run_quick(
             "(월 소득의 절반까지만).",
             "거래 내역이 없어 카드 실적·자동이체 우대 조건은 '확인 필요'로 두고 "
             "예상 금리에 넣지 않았어요.",
-            "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요.",
+            (
+                "재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
+                if req.employment_type
+                else "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
+            ),
         ],
         benefits=benefits,
         products=comparison,

@@ -132,7 +132,11 @@ function QuickConditions({ request, onEdit }: { request: QuickPlanRequest; onEdi
     request.housing,
     request.marital_status,
     `${request.household_size}인 가구`,
-  ];
+    // 회사: '제주시 중소기업 정규직'처럼 아는 것만
+    [request.workplace_region, request.company_size, request.employment_type]
+      .filter(Boolean)
+      .join(' '),
+  ].filter(Boolean);
   return (
     <div className="quick-cond">
       <p className="quick-cond__text num">
