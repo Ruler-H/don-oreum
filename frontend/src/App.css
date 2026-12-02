@@ -1703,6 +1703,11 @@
     align-items: start;
     column-gap: var(--space-7);
     max-width: var(--content-wide);
+    /* 화면이 내용보다 길면 세로 가운데 (위는 붙고 아래만 비어 답답해 보이지 않게).
+       위아래 안쪽 여백도 같게 해 짧은 화면에서도 균형을 맞춘다 */
+    min-height: 100svh;
+    align-content: center;
+    padding-block: var(--space-6);
   }
 
   .page:has(.personas) .header {
