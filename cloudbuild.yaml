@@ -69,6 +69,22 @@ steps:
           --update-env-vars="DJANGO_ALLOWED_HOSTS=${_HOST},DJANGO_CSRF_TRUSTED_ORIGINS=https://${_HOST}" \
           --quiet
 
+  # 3-1) 데이터 갱신 Job(infra/refresh-job-setup.sh 로 만든다)도 같은 이미지로. 없으면 건너뜀
+  - id: update-refresh-job
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        if [ "${_DEPLOY}" != "true" ]; then exit 0; fi
+        if gcloud run jobs describe don-oreum-refresh --region="${_REGION}" >/dev/null 2>&1; then
+          gcloud run jobs update don-oreum-refresh --region="${_REGION}" \
+            --image="${_IMAGE}:${_TAG}" --quiet
+        else
+          echo "데이터 갱신 Job 없음 (infra/refresh-job-setup.sh) → 건너뜀"
+        fi
+    waitFor: ["deploy"]
+
   # 4) 확인: 허용한 주소는 200, 다른 주소(Cloud Run 기본 주소)는 400
   #    ($$ 는 Cloud Build 치환이 아니라 셸 변수)
   - id: verify
