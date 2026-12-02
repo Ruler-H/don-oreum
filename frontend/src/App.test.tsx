@@ -302,11 +302,21 @@ describe('App', () => {
   });
 
   it('처리 시간 요약은 띄어 쓰고, 단계 설명은 모바일 한 칸에 들어가게 짧게 쓴다', async () => {
-    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({ ...PLAN, source: 'live' });
+    const sequential = PLAN.steps.reduce((sum, st) => sum + st.seconds, 0);
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      source: 'live',
+      total_seconds: sequential - 1, // 동시 실행 효과가 작은 경우
+    });
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
-    expect(await screen.findByText(/하나씩 차례로 했다면/)).toHaveTextContent(/초 걸렸을 거예요/);
+    // 에이전트·도구 호출 수를 먼저 보여 주고, 동시 실행 효과가 작으면(1초) 비교하지 않는다
+    const summary = await screen.findByText(/만에 계획을 만들었어요/);
+    expect(summary).toHaveTextContent(
+      new RegExp(`에이전트 \\d개가 MCP 도구를 ${PLAN.tool_calls.length}번 불러 [\\d.]+초 만에`),
+    );
+    expect(summary).not.toHaveTextContent('하나씩 차례로');
     const steps = screen.getByRole('navigation', { name: '오름 단계' });
     const details = Array.from(steps.querySelectorAll('.steps__detail')).map((d) => d.textContent);
     expect(details).toEqual([
@@ -451,8 +461,25 @@ describe('App', () => {
     );
 
     respond(PLAN);
-    expect(await screen.findByText(/하나씩 차례로 했다면/)).toBeInTheDocument();
+    expect(await screen.findByText(/만에 계획을 만들었어요/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: '에이전트 진행 상황' })).not.toBeInTheDocument();
+  });
+
+  it('동시 실행으로 줄인 시간이 크면 하나씩 했을 때와 비교한다', async () => {
+    const steps = PLAN.steps.map((st) => ({ ...st, seconds: 6 }));
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      source: 'live',
+      steps,
+      total_seconds: 20,
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const summary = await screen.findByText(/만에 계획을 만들었어요/);
+    expect(summary).toHaveTextContent(
+      `하나씩 차례로 했다면 걸렸을 약 ${(steps.length * 6).toFixed(1)}초보다 빨랐어요`,
+    );
   });
 
   it('서버에 닿지 못하면 미리 받아 둔 스냅샷을 안내와 함께 보여 준다', async () => {
@@ -465,7 +492,7 @@ describe('App', () => {
 
     expect(await screen.findByText(/미리 확인해 둔 결과/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '4. 이번 달 계획' })).toBeInTheDocument();
-    expect(screen.queryByText(/하나씩 차례로 했다면/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/만에 계획을 만들었어요/)).not.toBeInTheDocument();
   });
 
   it('스냅샷이 없으면 오류를 그대로 보여 준다', async () => {

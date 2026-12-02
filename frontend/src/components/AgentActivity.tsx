@@ -50,7 +50,11 @@ export function AgentActivity({ events, tools = [], only }: Props) {
   );
 }
 
-/** 결과 화면: 에이전트가 동시에 일해서 줄인 시간 */
+// 동시에 일해서 줄인 시간이 이만큼 넘을 때만 '하나씩 했다면'과 비교한다 (차이가 작으면 오히려 약점)
+const MIN_SAVED_SECONDS = 3;
+const MIN_SAVED_RATIO = 0.15;
+
+/** 결과 화면: 에이전트·MCP 도구 호출 수와 걸린 시간 (동시 실행 효과가 클 때만 비교) */
 export function AgentSummary({
   steps,
   totalSeconds,
@@ -62,11 +66,25 @@ export function AgentSummary({
 }) {
   const { total, sequential, agents } = parallelGain(steps, totalSeconds);
   if (steps.length === 0) return null;
+  const saved = sequential - total;
+  const showGain = saved >= MIN_SAVED_SECONDS && saved / sequential >= MIN_SAVED_RATIO;
   return (
     <p className="agents-summary">
-      에이전트 {agents}개가 {toolCount > 0 && `MCP 도구를 ${toolCount}번 부르며 `}함께 일해{' '}
-      <strong className="num">{total.toFixed(1)}초</strong> 만에 끝냈어요. 하나씩 차례로 했다면 약{' '}
-      <span className="num">{sequential.toFixed(1)}초</span> 걸렸을 거예요.
+      에이전트 <strong className="num">{agents}개</strong>
+      {toolCount > 0 && (
+        <>
+          가 MCP 도구를 <strong className="num">{toolCount}번</strong> 불러
+        </>
+      )}
+      {toolCount > 0 ? ' ' : '가 '}
+      <strong className="num">{total.toFixed(1)}초</strong> 만에 계획을 만들었어요.
+      {showGain && (
+        <>
+          {' '}
+          지출·혜택·적금을 동시에 분석해, 하나씩 차례로 했다면 걸렸을 약{' '}
+          <span className="num">{sequential.toFixed(1)}초</span>보다 빨랐어요.
+        </>
+      )}
     </p>
   );
 }
