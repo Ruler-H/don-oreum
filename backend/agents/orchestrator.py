@@ -73,6 +73,7 @@ logger = logging.getLogger(__name__)
 # 데이터 조회는 대체할 것이 없어 실패가 그대로 올라간다 (resilience.serve_plan 이 스냅샷으로 대체).
 # 상품 비교 안에서 추천 이유 문장(Gemini)에 주는 시간 (넘기면 계산값 문장)
 PITCH_SECONDS = 8.0
+PITCH_GRACE_SECONDS = 1.0  # 플래너가 끝난 뒤 대출보증 시나리오 추천 이유를 더 기다리는 시간
 AGENT_TIMEOUTS: dict[str, float] = {
     "data": 15,
     "spending": 20,
@@ -334,11 +335,25 @@ async def run_plan(
         products=comparison,
         housing_loan=housing_loan,
     )
-    plan = await timer(
+    plan_work = timer(
         "플래너",
         asyncio.to_thread(planner.make_plan, planner_input),
         fallback=lambda: planner.make_plan(planner_input, use_llm=False),
     )
+    if housing_loan is None:
+        plan = await plan_work
+    else:
+        # 대출보증 시나리오로 다시 비교한 적금의 추천 이유(Gemini)는 플래너와 동시에 쓴다
+        # (계획은 추천 이유 문장을 쓰지 않는다. 가드레일 전에만 붙어 있으면 된다).
+        # 플래너가 끝난 뒤에는 PITCH_GRACE_SECONDS 까지만 기다리고, 늦으면 계산값 문장
+        pitch = asyncio.ensure_future(_pitched(profile, comparison))
+        plan = await plan_work
+        try:
+            comparison = await asyncio.wait_for(asyncio.shield(pitch), PITCH_GRACE_SECONDS)
+        except TimeoutError:
+            pitch.cancel()
+            logger.warning("대출보증 시나리오 추천 이유가 플래너보다 늦음 → 계산값 문장")
+        planner_input = planner_input.model_copy(update={"products": comparison})
 
     # 4단계: 가드레일 (문제가 있으면 한 번 고쳐서 다시 검사, 그래도 남으면 block)
     checked = await timer(
@@ -438,7 +453,7 @@ async def _with_housing_loan(
     own_goal, loan = scenario
     try:
         own = await asyncio.wait_for(
-            _compare(t, profile, own_goal, numbers), AGENT_TIMEOUTS["products"]
+            _compare(t, profile, own_goal, numbers, pitch=False), AGENT_TIMEOUTS["products"]
         )
     except Exception:
         logger.exception("대출보증 시나리오 적금 비교 실패 → 원래 목표로 계획")
@@ -453,7 +468,12 @@ async def _with_housing_loan(
 
 
 async def _compare(
-    t: DonOreumTools, profile: UserProfile, goal: SavingsGoal, numbers: SpendingAnalysis
+    t: DonOreumTools,
+    profile: UserProfile,
+    goal: SavingsGoal,
+    numbers: SpendingAnalysis,
+    *,
+    pitch: bool = True,
 ) -> ProductComparison:
     deposit = products.monthly_deposit(numbers, goal)
     term = products.saving_term(goal.months)
@@ -464,7 +484,11 @@ async def _compare(
     comparison = await asyncio.to_thread(
         products.rank, profile, numbers, offers, deposit, term, structured, use_llm=False
     )
-    # 추천 이유 문장(Gemini)이 늦어도 계산한 후보·추천은 버리지 않는다: 문장에만 따로 시간 한도
+    return await _pitched(profile, comparison) if pitch else comparison
+
+
+async def _pitched(profile: UserProfile, comparison: ProductComparison) -> ProductComparison:
+    """추천 이유 문장(Gemini)을 붙인다. 늦어도 계산한 후보·추천은 버리지 않는다 (문장에만 한도)."""
     try:
         return await asyncio.wait_for(
             asyncio.to_thread(products.with_pitch, profile, comparison), PITCH_SECONDS

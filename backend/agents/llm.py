@@ -58,11 +58,14 @@ def generate_json[T: BaseModel](
     system: str,
     temperature: float = 0.3,
     light: bool = False,
+    timeout_ms: int | None = None,
 ) -> T:
     """prompt 에 대한 Gemini 응답을 schema 로 검증해 돌려준다. 실패하면 LLMError.
 
     light=True 면 빠른 모델(VERTEX_MODEL_LIGHT)을 쓴다: 이미 계산된 숫자를 해석하거나
     문장을 분류하는 가벼운 일용.
+    timeout_ms: 이 요청만의 한도 (기본 TIMEOUT_MS). 가끔 수십 초씩 늦는 응답을 빨리 끊고
+    다시 요청하려는 곳(플래너)에서 짧게 준다.
     """
     model = settings.VERTEX_MODEL_LIGHT if light else settings.VERTEX_MODEL
     config = types.GenerateContentConfig(
@@ -71,6 +74,8 @@ def generate_json[T: BaseModel](
         response_json_schema=schema.model_json_schema(),
         temperature=temperature,
     )
+    if timeout_ms is not None:
+        config.http_options = types.HttpOptions(timeout=timeout_ms)
     if model.startswith("gemini-3"):
         # 설명 문장만 쓰는 작업이라 깊은 추론이 필요 없다. 지연을 줄인다
         config.thinking_config = types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)

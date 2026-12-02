@@ -48,6 +48,11 @@ from agents.spending import LEAK_LABELS
 logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 2
+# 문장 요청 하나의 한도. 보통 3~8초인데 가끔 Gemini 응답이 15~20초씩 늦는다.
+# 끊고 한 번 더 요청하면(MAX_ATTEMPTS) 늦은 응답을 기다리는 것보다 빠르다.
+# 8초는 행동이 많은 계획(은별)에서 정상 응답도 끊겨 10초로 둔다
+# (두 번 다 넘겨도 플래너 한도 25초 안)
+NARRATION_TIMEOUT_MS = 10_000
 MAX_MONTHS = 120
 SUMMARY_REQUIRED = {"target", "projected"}
 
@@ -57,6 +62,7 @@ SYSTEM = """너는 제주 청년의 '이번 달 실행 계획'을 쓰는 머니 
 - 숫자(0~9)를 절대 쓰지 말고, 행동마다 주어진 자리표시자만 쓴다.
   숫자는 화면에 아라비아 숫자(예: 3개월)로 나가므로, '삼개월'·'십이 개월'·'오만 원'처럼
   한글로 풀어 쓰지 말고 자리표시자를 쓴다. 자리표시자 뒤 조사(을/를, 이/가)는 코드가 맞춘다.
+  '1회', '한 번에 1만 원'처럼 작은 수도 숫자로 쓰지 않는다 ('한 번', '소액'처럼 쓴다).
 - 이번 달에 바로 할 수 있게 구체적으로 쓴다 (언제, 무엇을, 어떻게).
 - 목표를 못 이루면 숨기지 말고 부족한 금액과 걸리는 기간을 알려 준다.
 - 자격이 needs_check 인 혜택 행동은 '자격을 확인하고'처럼 확인이 필요하다고 꼭 밝히고,
@@ -659,7 +665,9 @@ def _narrate(
 
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            narrative = generate_json(prompt, PlanNarrative, system=SYSTEM)
+            narrative = generate_json(
+                prompt, PlanNarrative, system=SYSTEM, timeout_ms=NARRATION_TIMEOUT_MS
+            )
             _validate(narrative, drafts, summary_values)
             return narrative
         except (LLMError, NarrationError) as exc:
