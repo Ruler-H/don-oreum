@@ -143,12 +143,12 @@ def test_E2_구독_중복은_나오지_않는다(results):
     assert LeakType.SUBSCRIPTION not in leak_types(results["u002"])
 
 
-def test_E3_24개월_적금과_목표_미달(results):
-    r = results["u002"]
+def test_E3_적금만으로는_24개월_안에_못_모은다(results):
+    loan = results["u002"].plan.loan_option
 
-    assert r.products.term_months == 24
-    assert r.plan.achieves_goal is False
-    assert r.plan.months_to_goal is None or r.plan.months_to_goal > 24
+    assert loan is not None
+    assert loan.house_goal.months == 24
+    assert loan.months_without_loan is None or loan.months_without_loan > 24
 
 
 def test_E4_자동이체_4건이면_공과금_자동이체_우대를_충족한다(results):
@@ -168,16 +168,18 @@ def test_E5_청년_주거_자산형성_혜택이_나온다(results):
     assert any(re.search(r"전월세|전세|보증|임대", b.name) for b in found), "전세·보증금 관련 없음"
 
 
-def test_E6_전세_대출보증을_반영하면_직접_모을_돈은_기간_안에_모인다(results):
+def test_E6_대출보증_시나리오로_계획과_적금이_직접_모을_돈에_맞춰진다(results):
     r = results["u002"]
     loan = r.plan.loan_option
 
-    assert loan is not None, "전세 보증금 목표인데 전월세 대출보증 반영 결과가 없다"
-    assert loan.within_goal is True
+    assert loan is not None, "전세 보증금 목표인데 대출보증 시나리오가 없다"
     assert loan.own_amount == r.goal.target_amount - loan.loan_amount
+    # 계획·적금 비교는 직접 모을 돈 기준
+    assert r.plan.goal.target_amount == loan.own_amount
+    assert r.plan.goal.months == loan.months_to_own == r.products.term_months
+    assert r.plan.achieves_goal is True
     actions = [a for a in r.plan.actions if a.ref_id == loan.benefit_id]
     assert len(actions) == 1 and actions[0].monthly_impact == 0
-    assert won(loan.own_amount) in actions[0].detail
     assert won(loan.own_amount) in r.plan.summary
 
 
@@ -280,10 +282,11 @@ def _guard_input(r: UserPlan) -> GuardrailInput:
     return GuardrailInput(
         planner_input=PlannerInput(
             profile=r.profile,
-            goal=r.goal,
+            goal=r.plan.goal,
             spending=r.spending,
             benefits=r.benefits,
             products=r.products,
+            housing_loan=r.plan.loan_option,
         ),
         plan=r.plan,
     )
@@ -381,9 +384,9 @@ def test_M2_월_납입액이_상품_월_한도를_넘지_않는다(results, uid)
 @pytest.mark.parametrize("uid", PERSONAS)
 def test_M3_가입_기간은_목표_기간을_넘지_않는_가장_긴_기간이다(results, uid):
     r = results[uid]
-    expected_term = products.saving_term(r.goal.months)
+    expected_term = products.saving_term(r.plan.goal.months)
     for c in _candidates(r):
-        assert c.save_term_months == expected_term <= r.goal.months, c.product_name
+        assert c.save_term_months == expected_term <= r.plan.goal.months, c.product_name
 
 
 @pytest.mark.parametrize("uid", PERSONAS)
@@ -393,7 +396,7 @@ def test_M4_계획의_예상_금액은_추천_상품_만기액과_같은_계산�
         c for c in r.products.candidates if c.product_code == r.products.recommended_product_code
     )
     assert r.plan.monthly_saving_target == r.products.monthly_deposit == pick.monthly_deposit
-    if r.goal.months == pick.save_term_months:
+    if r.plan.goal.months == pick.save_term_months:
         assert r.plan.projected_amount == pick.expected_maturity_amount
 
 

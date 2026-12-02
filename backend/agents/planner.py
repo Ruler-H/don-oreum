@@ -25,9 +25,11 @@ from agents.narration import (
     times,
     won,
 )
+from agents.products import SAVING_TERMS
 from agents.schemas import (
     ActionType,
     Benefit,
+    BenefitSearchResult,
     BenefitType,
     Contract,
     Eligibility,
@@ -36,7 +38,10 @@ from agents.schemas import (
     PlannerInput,
     PolicySavingsOption,
     ProductCandidate,
+    ProductComparison,
+    SavingsGoal,
     SavingsPlan,
+    SpendingAnalysis,
 )
 from agents.spending import LEAK_LABELS
 
@@ -59,9 +64,11 @@ SYSTEM = """너는 제주 청년의 '이번 달 실행 계획'을 쓰는 머니 
 - 모이는 금액·만기 금액은 '모일 것으로 예상돼요'처럼 예상으로 쓴다
   (금리가 우대 조건에 따라 달라진다).
   '손에 쥔다', '확실히', '반드시' 같은 확정 표현은 쓰지 않는다.
-- {own_amount} 자리표시자가 있으면(보증금 목표 + 대출보증 자격) 요약 끝에
-  "{loan_name}로 {loan_amount}을 빌리면 직접 모을 돈은 {own_amount}이라 {own_months}이면 모여요"처럼
-  해결책을 존댓말로 쓴다. 대출은 갚아야 하는 돈이므로 '지원금'·'받는다'로 쓰지 않는다.
+- {own_amount} 자리표시자가 있으면 이 계획은 전세 보증금 {house_goal} 중 {loan_amount}을
+  {loan_name}로 빌리고, 직접 모을 {own_amount}을 모으는 계획이다. 요약 첫 문장에서 그렇게 밝히고
+  (예: "보증금 {house_goal} 중 {loan_amount}은 {loan_name}로 마련하고, 직접 모을 {own_amount}은
+  …"), 대출 없이 적금만 하면 {months_without_loan}이 걸린다는 비교를 덧붙인다.
+  대출은 갚아야 하는 돈이므로 '지원금'·'받는다'로 쓰지 않는다.
 - 투자 권유나 수익 보장 표현은 쓰지 않는다."""
 
 
@@ -102,10 +109,11 @@ SUMMARY_MEANINGS = {
     "shortfall": "목표 금액까지 모자라는 금액",
     "months_to_goal": "지금부터 목표 금액에 닿기까지 걸리는 전체 기간 ('더 걸린다'고 쓰지 않는다)",
     "cut_total": "새는 돈을 줄여 아끼는 월 금액 합계",
+    "house_goal": "원래 목표인 전세 보증금 전체",
+    "months_without_loan": "대출 없이 적금만으로 보증금 전체까지 걸리는 기간",
     "loan_name": "보증금 일부를 빌릴 수 있는 대출·보증 (자격 확인됨, 심사 필요)",
     "loan_amount": "대출로 마련한다고 본 금액 (갚아야 하는 돈)",
     "own_amount": "대출을 쓰면 직접 모아야 할 금액",
-    "own_months": "이 계획대로 모으면 직접 모을 금액까지 걸리는 기간",
 }
 # '{months_to_goal}이 더 걸린다'처럼 전체 기간을 추가 기간으로 쓰면 거부한다
 MONTHS_AS_EXTRA = re.compile(r"\{months_to_goal\}[^.!?\n]{0,8}더|더[^.!?\n]{0,4}\{months_to_goal\}")
@@ -126,11 +134,7 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
     term = recommended.save_term_months if recommended else None
     projected = _saved(target, goal.months, rate, rate_type, term)
     months_to_goal = _months_to(goal.target_amount, target, rate, rate_type, term)
-    loan = (
-        _housing_loan(inp, target, rate, rate_type, term)
-        if projected < goal.target_amount
-        else None
-    )
+    loan = inp.housing_loan  # 있으면 goal·products 는 이미 '직접 모을 돈' 기준 (오케스트레이터)
     drafts = _drafts(inp, recommended, loan)
 
     summary_values = {
@@ -147,10 +151,13 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
     }
     if loan:
         summary_values |= {
+            "house_goal": won(loan.house_goal.target_amount),
             "loan_name": loan.name,
             "loan_amount": won(loan.loan_amount),
             "own_amount": won(loan.own_amount),
-            "own_months": f"{loan.months_to_own}개월" if loan.months_to_own else "10년 넘게",
+            "months_without_loan": f"{loan.months_without_loan}개월"
+            if loan.months_without_loan
+            else f"{MAX_MONTHS}개월 넘게",
         }
 
     narrative = _narrate(inp, drafts, summary_values) if use_llm else None
@@ -252,36 +259,62 @@ HOUSING_LOAN_MAX_RATIO = 90.0
 LOAN_UNIT = 10_000
 
 
-def _housing_loan(
-    inp: PlannerInput, monthly: int, rate: float, rate_type: str | None, term: int | None
-) -> HousingLoanOption | None:
-    """보증금 목표이고 전세 대출보증 자격이 확인되면, 대출을 뺀 '직접 모을 돈'으로 다시 계산한다."""
-    goal = inp.goal
+def housing_loan_goal(
+    goal: SavingsGoal,
+    benefits: BenefitSearchResult,
+    spending: SpendingAnalysis,
+    possible: int,
+    original: ProductComparison,
+) -> tuple[SavingsGoal, HousingLoanOption] | None:
+    """보증금 목표를 계획만으로 못 이루고 전세 대출보증 자격이 확인되면 대출보증 시나리오를 만든다.
+
+    보증금의 HOUSING_LOAN_RATIO 를 대출로 보고, 나머지(직접 모을 돈)를 모을 수 있는 가장 짧은
+    적금 기간을 새 목표 기간으로 한다 (원래 목표 기간 안일 때만). 돌려준 목표로 적금을 다시 비교하고
+    계획을 만든다. possible: 매달 모을 수 있는 최대 금액 (저축 여력 + 새는 돈 절감).
+    """
     if not any(w in goal.description for w in HOUSING_GOAL_WORDS):
         return None
     loan = next(
         (
             b
-            for b in inp.benefits.benefits
+            for b in benefits.benefits
             if b.benefit_type == BenefitType.LOAN
             and b.eligibility == Eligibility.ELIGIBLE
             and ("전세" in b.name or "전월세" in b.name)
         ),
         None,
     )
-    if loan is None:
+    if loan is None or possible <= 0:
         return None
+    best = next(
+        (c for c in original.candidates if c.product_code == original.recommended_product_code),
+        None,
+    )
+    rate = best.expected_rate if best else 0.0
+    rate_type = best.rate_type if best else None
+    term = best.save_term_months if best else None
+    deposit = original.monthly_deposit
+    if _saved(deposit, goal.months, rate, rate_type, term) >= goal.target_amount:
+        return None  # 대출 없이도 목표를 이룬다
+
     loan_amount = int(goal.target_amount * HOUSING_LOAN_RATIO / 100) // LOAN_UNIT * LOAN_UNIT
     own = goal.target_amount - loan_amount
-    months = _months_to(own, monthly, rate, rate_type, term)
-    return HousingLoanOption(
+    need = -(-own // possible)  # 이자 없이 모을 수 있는 최대 금액으로 걸리는 개월 (올림)
+    months = min((t for t in SAVING_TERMS if t >= need), default=None)
+    if months is None or months > goal.months:
+        return None
+    option = HousingLoanOption(
         benefit_id=loan.benefit_id,
         name=loan.name,
+        house_goal=goal,
         loan_ratio=HOUSING_LOAN_RATIO,
         loan_amount=loan_amount,
         own_amount=own,
         months_to_own=months,
-        within_goal=months is not None and months <= goal.months,
+        months_without_loan=_months_to(goal.target_amount, deposit, rate, rate_type, term),
+        current_pace_without_loan=_months_to(
+            goal.target_amount, spending.savings_capacity, 0.0, None
+        ),
         notes=[
             f"보증금의 {HOUSING_LOAN_RATIO:g}%를 대출로 보고 계산했어요. 보도 기준 최대 "
             f"{HOUSING_LOAN_MAX_RATIO:g}%까지 보증하지만, "
@@ -289,6 +322,12 @@ def _housing_loan(
             "대출은 갚아야 하는 돈이에요. 이자는 은행마다 달라 계산에 넣지 않았어요.",
         ],
     )
+    own_goal = SavingsGoal(
+        description=f"전세 보증금 중 직접 모을 돈 ({goal.description})",
+        target_amount=own,
+        months=months,
+    )
+    return own_goal, option
 
 
 def _loan_draft(
@@ -296,12 +335,12 @@ def _loan_draft(
 ) -> _Draft:
     v = {
         "loan": loan.name,
-        "target": won(inp.goal.target_amount),
+        "target": won(loan.house_goal.target_amount),
         "ratio": f"{loan.loan_ratio:g}%",
         "loan_amount": won(loan.loan_amount),
         "own": won(loan.own_amount),
         "deposit": won(recommended.monthly_deposit) if recommended else won(0),
-        "own_months": f"{loan.months_to_own}개월" if loan.months_to_own else "10년 넘게",
+        "own_months": f"{loan.months_to_own}개월",
     }
     return _Draft(
         ActionType.APPLY_BENEFIT,
@@ -309,11 +348,10 @@ def _loan_draft(
         loan.benefit_id,
         v,
         {"own", "own_months"},
-        render("{loan}로 보증금 일부 마련하기", v),
+        render("{loan}로 보증금 {loan_amount} 마련하기", v),
         render(
-            "보증금 {target} 중 {ratio}인 {loan_amount}을 대출로 마련하면 직접 모을 돈은 "
-            "{own}이에요. 매달 {deposit}씩 모으면 {own_months}이면 모여요. "
-            "대출 한도와 금리는 은행 심사로 정해져요.",
+            "보증금 {target} 중 {ratio}인 {loan_amount}을 대출로 마련하고, 직접 모을 {own}은 "
+            "앞의 적금으로 {own_months} 동안 모아요. 대출 한도와 금리는 은행 심사로 정해져요.",
             v,
         ),
         {
@@ -653,16 +691,18 @@ def _fallback_summary(
     v: dict[str, str], achieves: bool, loan: HousingLoanOption | None = None
 ) -> str:
     head = f"매달 {v['target']}씩 모으면 {v['goal_months']} 뒤 {v['projected']}이 모여요."
+    if loan:
+        lead = render(
+            "보증금 {house_goal} 중 {loan_amount}은 {loan_name}로 마련하고, "
+            "직접 모을 {own_amount}을 모으는 계획이에요. ",
+            v,
+        )
+        tail = f" 대출 없이 적금만 하면 {v['months_without_loan']}이 걸려요."
+        result = head + (f" 직접 모을 {v['own_amount']}을 이룰 수 있어요." if achieves else "")
+        return lead + result + tail
     if achieves:
         return head + f" 목표 {v['goal_amount']}을 이룰 수 있어요."
-    text = head + (
+    return head + (
         f" 목표까지 {v['shortfall']}이 부족해서, "
         f"이대로면 목표 금액까지 총 {v['months_to_goal']}이 걸려요."
     )
-    if loan and loan.months_to_own:
-        text += " " + render(
-            "{loan_name}로 {loan_amount}을 빌리면 직접 모을 돈은 {own_amount}이라 "
-            "{own_months}이면 모여요.",
-            v,
-        )
-    return text

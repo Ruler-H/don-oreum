@@ -6,10 +6,13 @@ import { ApiError } from './api/client';
 import * as planApi from './api/plan';
 import type { PartialResult, ProgressEvent, QuickPlan, ToolEvent, UserPlan } from './api/types';
 import { REQUIRED_LINES } from './lib/disclaimers';
+import { formatWon } from './lib/format';
 import { forgetSnapshots } from './lib/snapshots';
 import fixture from './test/fixtures/plan-u002.json';
 
 const PLAN = fixture as unknown as UserPlan;
+// 대출보증 시나리오가 없는 계획 (원래 목표 3,000만 원·24개월 기준 화면을 볼 때)
+const PLAN_NO_LOAN = { ...PLAN.plan, goal: PLAN.goal, loan_option: null };
 const QUICK: QuickPlan = {
   profile: PLAN.profile,
   goal: PLAN.goal,
@@ -63,7 +66,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
     const plan = await screen.findByRole('region', { name: '4. 이번 달 계획' });
-    expect(within(plan).getByText('61만 원')).toBeInTheDocument(); // 매달 모을 돈
+    expect(within(plan).getByText(formatWon(PLAN.plan.monthly_saving_target))).toBeInTheDocument(); // 매달 모을 돈
     expect(within(plan).getByText(PLAN.plan.summary)).toBeInTheDocument(); // 문장은 그대로
   });
 
@@ -168,7 +171,8 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
     const savings = await screen.findByRole('region', { name: '3. 적금 시작' });
-    expect(within(savings).getByText('카카오뱅크 AI 목표적금')).toBeInTheDocument();
+    // 비교 표 제목에도 상품명이 나온다 (청년미래적금 비교)
+    expect(within(savings).getAllByText('카카오뱅크 AI 목표적금').length).toBeGreaterThan(0);
     expect(within(savings).queryByText(/카카오뱅크 카카오뱅크/)).not.toBeInTheDocument();
     expect(within(savings).getByText(/월 한도 100만 원/)).toBeInTheDocument();
     const salary = within(savings).getByText('급여이체').closest('li')!;
@@ -595,7 +599,7 @@ describe('App', () => {
         },
       },
       plan: {
-        ...PLAN.plan,
+        ...PLAN_NO_LOAN,
         goal: { description: '2년 뒤 전세 보증금', target_amount: 30_000_000, months: 24 },
         achieves_goal: false,
         months_to_goal: 49,
@@ -694,7 +698,7 @@ describe('App', () => {
     vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
       ...PLAN,
       plan: {
-        ...PLAN.plan,
+        ...PLAN_NO_LOAN,
         current_monthly_saving: 532_800,
         current_pace_months: 57,
         months_to_goal: 49,
@@ -717,53 +721,54 @@ describe('App', () => {
     expect(screen.getByText('계획대로 하면 목표 24개월보다 25개월 늦어요')).toBeInTheDocument();
   });
 
-  it('보증금 목표에 대출보증을 반영하면 직접 모을 돈과 기간을 요약 맨 위에 보여 준다', async () => {
-    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
-      ...PLAN,
-      plan: {
-        ...PLAN.plan,
-        current_monthly_saving: 532_800,
-        current_pace_months: 57,
-        months_to_goal: 49,
-        achieves_goal: false,
-        projected_amount: 15_168_970,
-        loan_option: {
-          benefit_id: 'loan',
-          name: '청년 전월세 대출보증',
-          loan_ratio: 80,
-          loan_amount: 24_000_000,
-          own_amount: 6_000_000,
-          months_to_own: 10,
-          within_goal: true,
-          notes: ['대출은 갚아야 하는 돈이에요. 이자는 은행마다 달라 계산에 넣지 않았어요.'],
-        },
-      },
-    });
+  it('대출보증 시나리오면 요약·계획 카드·적금이 모두 직접 모을 돈 기준으로 맞는다', async () => {
+    // 픽스처(은별 스냅샷): 보증금 3,000만 원 = 대출 2,400만 원 + 직접 모을 600만 원 (12개월)
+    const loan = PLAN.plan.loan_option!;
+    expect(loan).toMatchObject({ loan_amount: 24_000_000, own_amount: 6_000_000 });
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
     render(<App />);
 
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
     expect(
       await screen.findByRole('heading', {
-        name: '은별님, 대출보증을 쓰면 직접 모을 600만 원은 10개월이면 모여요',
+        name: `은별님, 대출보증을 쓰면 직접 모을 600만 원은 ${loan.months_to_own}개월이면 모여요`,
       }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/2년 뒤 전세 보증금 마련 · 목표/)).toHaveTextContent('3,000만 원');
     const pace = screen.getByLabelText('목표까지 걸리는 기간 비교');
-    expect(pace).toHaveTextContent('대출보증까지 쓰면 직접 모을 돈 600만 원10개월');
+    expect(pace).toHaveTextContent(
+      `적금만 (대출 없이) 보증금 3,000만 원${loan.months_without_loan}개월`,
+    );
+    expect(pace).toHaveTextContent(
+      `대출보증 + 적금 직접 모을 돈 600만 원 · 매달 ${formatWon(PLAN.plan.monthly_saving_target)}${loan.months_to_own}개월`,
+    );
     expect(
-      screen.getByText('대출보증 없이 계획대로 하면 목표 24개월보다 25개월 늦어요'),
+      screen.getByText(
+        `대출보증 없이 적금만 하면 목표 24개월보다 ${(loan.months_without_loan ?? 0) - 24}개월 늦어요`,
+      ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/보증금 중 2,400만 원\(80%\)을 대출로 마련하고 600만 원만 직접 모으는/),
-    ).toHaveTextContent('목표 24개월 안에 모여요');
     expect(screen.getByText(/대출은 갚아야 하는 돈이에요/)).toBeInTheDocument();
+
+    // 계획 카드: 목표는 직접 모을 돈, 기간 안에 달성 (예전처럼 '총 49개월'이 메인이 아님)
+    const planSection = screen.getByRole('region', { name: '4. 이번 달 계획' });
+    expect(within(planSection).getByText('직접 모을 돈')).toBeInTheDocument();
+    expect(within(planSection).getByText(/^보증금 3,000만 원 중 ·/)).toBeInTheDocument();
+    expect(within(planSection).getByText('기간 안에 달성')).toBeInTheDocument();
+    expect(within(planSection).queryByText(/^총 \d+개월$/)).not.toBeInTheDocument();
+
+    // 적금도 같은 기간
+    const savings = screen.getByRole('region', { name: '3. 적금 시작' });
+    expect(
+      within(savings).getAllByText(new RegExp(`· ${loan.months_to_own}\\s*개월`)).length,
+    ).toBeGreaterThan(0);
   });
 
   it('지금 속도로 못 닿으면 10년 넘게, 기간 안에 닿으면 달성 예상으로 요약한다', async () => {
     const stream = vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
       ...PLAN,
       plan: {
-        ...PLAN.plan,
+        ...PLAN_NO_LOAN,
         current_pace_months: null,
         months_to_goal: 49,
         achieves_goal: false,
@@ -781,7 +786,7 @@ describe('App', () => {
     stream.mockResolvedValue({
       ...PLAN,
       plan: {
-        ...PLAN.plan,
+        ...PLAN_NO_LOAN,
         projected_amount: PLAN.goal.target_amount,
         achieves_goal: true,
         months_to_goal: PLAN.goal.months,
@@ -803,7 +808,7 @@ describe('App', () => {
     vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
       ...PLAN,
       plan: {
-        ...PLAN.plan,
+        ...PLAN_NO_LOAN,
         current_pace_months: null,
         months_to_goal: null,
         achieves_goal: false,
@@ -854,6 +859,6 @@ describe('App', () => {
       PLAN.spending.category_breakdown.length,
     );
     expect(within(bars).getAllByRole('listitem')[0]).toHaveTextContent(first.category);
-    expect(screen.getByText(`${PLAN.goal.months}개월 뒤 예상`)).toBeInTheDocument();
+    expect(screen.getByText(`${PLAN.plan.goal.months}개월 뒤 예상`)).toBeInTheDocument();
   });
 });

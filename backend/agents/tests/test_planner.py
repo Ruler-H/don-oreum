@@ -417,53 +417,74 @@ def _loan(eligibility=Eligibility.ELIGIBLE, name="청년 전월세 대출보증"
 JEONSE = SavingsGoal(description="2년 뒤 전세 보증금 마련", target_amount=30_000_000, months=24)
 
 
-def test_보증금_목표를_못_이루면_전세_대출보증을_반영해_직접_모을_돈과_기간을_다시_계산한다():
-    plan, _ = run(
-        planner_input(deposit=610_000, goal=JEONSE, benefits=[_loan()]),
-        LLMError("x"),
-        LLMError("x"),
+def _scenario(deposit=610_000, goal=JEONSE, benefits=None, possible=610_000):
+    inp = planner_input(
+        deposit=deposit, goal=goal, benefits=[_loan()] if benefits is None else benefits
     )
+    return planner.housing_loan_goal(goal, inp.benefits, inp.spending, possible, inp.products)
 
-    loan = plan.loan_option
-    assert loan is not None
+
+def test_보증금_목표를_못_이루면_대출보증_시나리오로_직접_모을_돈과_적금_기간을_정한다():
+    scenario = _scenario()
+
+    assert scenario is not None
+    own_goal, loan = scenario
     assert (loan.loan_amount, loan.own_amount) == (24_000_000, 6_000_000)
-    assert loan.months_to_own == 10 and loan.within_goal is True
+    # 600만 원 ÷ 월 61만 원 → 10개월 → 그보다 긴 가장 짧은 적금 기간 12개월
+    assert loan.months_to_own == 12
+    assert (own_goal.target_amount, own_goal.months) == (6_000_000, 12)
+    assert own_goal.description.startswith("전세 보증금 중 직접 모을 돈")
+    assert loan.house_goal == JEONSE
+    assert loan.months_without_loan is not None and loan.months_without_loan > 24
+
+
+@pytest.mark.parametrize(
+    ("kwargs"),
+    [
+        {"goal": GOAL},  # 보증금 목표가 아님
+        {"benefits": [_loan(Eligibility.NEEDS_CHECK)]},  # 자격 확인 전
+        {"benefits": [_loan(name="청년전용 보증부 월세대출")]},  # 월세 대출
+        {"deposit": 1_300_000},  # 대출 없이도 목표를 이룸
+        {"possible": 0},  # 모을 수 있는 돈이 없음
+        {"possible": 200_000},  # 직접 모을 돈도 목표 기간(24개월) 안에 못 모음
+    ],
+)
+def test_대출보증_시나리오는_보증금_목표이고_자격이_되고_적금만으로_못_이룰_때만(kwargs):
+    assert _scenario(**kwargs) is None
+
+
+def _loan_plan_input():
+    own_goal, loan = _scenario()
+    inp = planner_input(deposit=500_000, goal=own_goal, benefits=[_loan()])
+    return inp.model_copy(update={"housing_loan": loan}), loan
+
+
+def test_대출보증_시나리오면_계획은_직접_모을_돈을_목표로_하고_대출_행동을_적금_다음에_둔다():
+    inp, loan = _loan_plan_input()
+
+    plan, _ = run(inp, LLMError("x"), LLMError("x"))
+
+    assert plan.goal.target_amount == 6_000_000 and plan.goal.months == 12
+    assert plan.achieves_goal is True
+    assert plan.loan_option == loan
     action = plan.actions[1]
     assert (action.action_type, action.ref_id, action.monthly_impact) == (
         ActionType.APPLY_BENEFIT,
         "loan",
         0,
     )
-    assert action.title == "청년 전월세 대출보증으로 보증금 일부 마련하기"
-    assert "직접 모을 돈은 600만 원" in action.detail
-    assert "청년 전월세 대출보증으로 2,400만 원을 빌리면 직접 모을 돈은 600만 원" in plan.summary
-    # 원래 계산(대출 없이 목표까지)은 그대로 둔다
-    assert plan.achieves_goal is False
-
-
-@pytest.mark.parametrize(
-    ("goal", "benefits", "deposit"),
-    [
-        (GOAL, [_loan()], 590_000),  # 보증금 목표가 아님
-        (JEONSE, [_loan(Eligibility.NEEDS_CHECK)], 610_000),  # 자격 확인 전
-        (JEONSE, [_loan(name="청년전용 보증부 월세대출")], 610_000),  # 월세 대출
-        (JEONSE, [_loan()], 1_300_000),  # 대출 없이도 목표를 이룸
-    ],
-)
-def test_대출보증_반영은_보증금_목표이고_자격이_되고_목표에_못_미칠_때만(goal, benefits, deposit):
-    plan, _ = run(
-        planner_input(deposit=deposit, goal=goal, benefits=benefits), LLMError("x"), LLMError("x")
+    assert action.title == "청년 전월세 대출보증으로 보증금 2,400만 원 마련하기"
+    assert "직접 모을 600만 원은 앞의 적금으로 12개월 동안 모아요" in action.detail
+    assert plan.summary.startswith(
+        "보증금 3,000만 원 중 2,400만 원은 청년 전월세 대출보증으로 마련하고, "
+        "직접 모을 600만 원을 모으는 계획이에요."
     )
-
-    assert plan.loan_option is None
-    assert "loan" not in [a.ref_id for a in plan.actions]
+    assert f"대출 없이 적금만 하면 {loan.months_without_loan}개월이 걸려요" in plan.summary
 
 
-def test_대출보증_결과가_있으면_요약에_직접_모을_돈을_꼭_쓴다():
-    inp = planner_input(deposit=610_000, goal=JEONSE, benefits=[_loan()])
-    recommended = candidate(610_000)
-    loan = planner._housing_loan(inp, 610_000, recommended.expected_rate, "단리", 12)
-    drafts = planner._drafts(inp, recommended, loan)
+def test_대출보증_시나리오면_요약에_직접_모을_돈을_꼭_쓴다():
+    inp, _ = _loan_plan_input()
+    drafts = planner._drafts(inp, planner._recommended(inp), inp.housing_loan)
     texts = [
         ActionText(order=i + 1, title="t", detail=" ".join(f"{{{k}}}" for k in d.required))
         for i, d in enumerate(drafts)

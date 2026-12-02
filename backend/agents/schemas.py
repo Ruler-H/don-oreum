@@ -637,6 +637,38 @@ class GuardrailIssue(Contract):
     message: str
 
 
+class HousingLoanOption(Contract):
+    """보증금 목표를 계획만으로 못 이룰 때 전월세 대출보증을 쓰는 시나리오.
+
+    보증금의 loan_ratio 를 대출로 마련하고 나머지(own_amount)만 직접 모은다. 이 시나리오가 있으면
+    계획(SavingsPlan.goal)과 적금 비교는 '직접 모을 돈'을 목표로 다시 만든다.
+    숫자는 코드 계산값 (planner.housing_loan_goal). 대출 비율은 보수적 가정이다.
+    """
+
+    benefit_id: str = Field(description="자격이 확인된 대출·보증 혜택")
+    name: str
+    house_goal: SavingsGoal = Field(description="원래 목표 (전세 보증금 전체)")
+    loan_ratio: float = Field(gt=0, lt=100, description="계산에 쓴 대출 비율 (%, 보증금 대비)")
+    loan_amount: NonNegWon = Field(description="대출로 마련하는 금액 (만 원 단위 버림)")
+    own_amount: NonNegWon = Field(description="직접 모아야 할 금액 = 보증금 − 대출")
+    months_to_own: int = Field(ge=1, description="직접 모을 돈을 모으는 기간 (적금 기간)")
+    months_without_loan: int | None = Field(
+        default=None, ge=1, description="대출 없이 적금만으로 보증금 전체까지 걸리는 개월"
+    )
+    current_pace_without_loan: int | None = Field(
+        default=None, ge=1, description="대출·적금 없이 지금 속도로 보증금 전체까지 걸리는 개월"
+    )
+    notes: list[str] = Field(default_factory=list, description="가정·유의 사항")
+
+    @model_validator(mode="after")
+    def _amounts(self) -> Self:
+        if self.loan_amount + self.own_amount != self.house_goal.target_amount:
+            raise ValueError("loan_amount + own_amount 는 보증금 목표와 같아야 합니다")
+        if self.months_to_own > self.house_goal.months:
+            raise ValueError("months_to_own 은 원래 목표 기간 안이어야 합니다")
+        return self
+
+
 class PlannerInput(Contract):
     profile: UserProfile
     goal: SavingsGoal
@@ -645,6 +677,10 @@ class PlannerInput(Contract):
     products: ProductComparison
     revision_feedback: list[GuardrailIssue] = Field(
         default_factory=list, description="가드레일이 돌려보낸 수정 요청 (재작성 시에만)"
+    )
+    housing_loan: HousingLoanOption | None = Field(
+        default=None,
+        description="대출보증 시나리오 (있으면 goal·products 는 이미 '직접 모을 돈' 기준)",
     )
 
 
@@ -668,30 +704,6 @@ class PlanAction(Contract):
         default=False,
         description="자격 확인 전이라 확정되지 않은 금액 (needs_check 혜택). 화면에 '자격 충족 시'",
     )
-
-
-class HousingLoanOption(Contract):
-    """보증금 목표에 전월세 대출보증을 쓰면 직접 모을 돈이 얼마로 줄고 언제 모이는지.
-
-    숫자는 코드 계산값 (planner._housing_loan). 대출 비율은 보수적 가정이다.
-    """
-
-    benefit_id: str = Field(description="자격이 확인된 대출·보증 혜택")
-    name: str
-    loan_ratio: float = Field(gt=0, lt=100, description="계산에 쓴 대출 비율 (%, 보증금 대비)")
-    loan_amount: NonNegWon = Field(description="대출로 마련하는 금액 (만 원 단위 버림)")
-    own_amount: NonNegWon = Field(description="직접 모아야 할 금액 = 목표 − 대출")
-    months_to_own: int | None = Field(
-        default=None, ge=1, description="이 계획의 월 저축으로 직접 모을 돈까지 걸리는 개월"
-    )
-    within_goal: bool = Field(description="목표 기간 안에 직접 모을 돈이 모이는지")
-    notes: list[str] = Field(default_factory=list, description="가정·유의 사항")
-
-    @model_validator(mode="after")
-    def _amounts(self) -> Self:
-        if self.within_goal and self.months_to_own is None:
-            raise ValueError("within_goal 이면 months_to_own 이 있어야 합니다")
-        return self
 
 
 class SavingsPlan(Contract):
@@ -720,7 +732,7 @@ class SavingsPlan(Contract):
     )
     loan_option: HousingLoanOption | None = Field(
         default=None,
-        description="보증금 목표이고 전월세 대출보증 자격이 되면, 대출을 반영해 다시 계산한 결과",
+        description="대출보증 시나리오 (있으면 이 계획의 goal 은 '직접 모을 돈')",
     )
 
     @model_validator(mode="after")

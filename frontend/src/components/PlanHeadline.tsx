@@ -10,6 +10,7 @@ const OVER_TEN_YEARS = '10년 넘게';
  * 숫자는 모두 백엔드 계산값 (current_pace_months·months_to_goal). 막대 길이만 화면에서 비율로 그린다.
  */
 export function PlanHeadline({ name, plan }: Props) {
+  if (plan.loan_option) return <LoanHeadline name={name} plan={plan} loan={plan.loan_option} />;
   const goal = plan.goal;
   const planMonths = plan.achieves_goal ? goal.months : plan.months_to_goal;
   const known = plan.current_monthly_saving !== undefined; // 예전 저장 결과에는 없다
@@ -17,9 +18,7 @@ export function PlanHeadline({ name, plan }: Props) {
   // 지금 속도가 계획보다 느릴 때만 비교한다 (10년 넘게 = 가장 느림)
   const compare =
     known && planMonths != null && (current === null || current > planMonths) ? current : undefined;
-  // 보증금 목표: 전월세 대출보증을 쓰면 직접 모을 돈이 줄어 기간 안에 모인다 (백엔드 계산값)
-  const loan = !plan.achieves_goal && plan.loan_option?.months_to_own ? plan.loan_option : null;
-  const gap = goalGap(plan, Boolean(loan));
+  const gap = goalGap(plan);
 
   return (
     <section className="headline" aria-labelledby="headline-title">
@@ -27,7 +26,7 @@ export function PlanHeadline({ name, plan }: Props) {
         {goal.description} · 목표 <span className="num">{formatWon(goal.target_amount)}</span>
       </p>
       <h2 id="headline-title" className="headline__title">
-        {loan ? loanHeadline(name, loan) : headlineText(name, plan, planMonths, compare)}
+        {headlineText(name, plan, planMonths, compare)}
       </h2>
 
       {compare !== undefined && planMonths != null && (
@@ -43,21 +42,11 @@ export function PlanHeadline({ name, plan }: Props) {
             sub={`매달 ${formatWon(plan.monthly_saving_target)}`}
             months={planMonths}
             longest={compare ?? planMonths * 2}
-            primary={!loan}
+            primary
           />
-          {loan?.months_to_own && (
-            <PaceBar
-              label="대출보증까지 쓰면"
-              sub={`직접 모을 돈 ${formatWon(loan.own_amount)}`}
-              months={loan.months_to_own}
-              longest={compare ?? planMonths * 2}
-              primary
-            />
-          )}
         </dl>
       )}
       {gap && <p className="headline__gap num">{gap}</p>}
-      {loan && <LoanNote loan={loan} goalMonths={goal.months} />}
     </section>
   );
 }
@@ -66,11 +55,12 @@ export function PlanHeadline({ name, plan }: Props) {
  * 목표 기간과의 차이 ("목표 24개월보다 25개월 늦어요"). 기간 안에 닿으면 없다.
  * 개월 수는 백엔드 값(months_to_goal·goal.months)이고, 화면은 둘의 차이만 쓴다.
  */
-function goalGap(plan: SavingsPlan, withLoan: boolean): string | null {
+function goalGap(plan: SavingsPlan): string | null {
   if (plan.achieves_goal) return null;
-  const head = withLoan ? '대출보증 없이 계획대로 하면' : '계획대로 하면';
-  const target = plan.goal.months;
-  const months = plan.months_to_goal;
+  return gapText('계획대로 하면', plan.goal.months, plan.months_to_goal);
+}
+
+function gapText(head: string, target: number, months: number | null | undefined): string | null {
   if (months == null) return `${head} 목표 ${target}개월 안에 닿지 않고 ${OVER_TEN_YEARS} 걸려요`;
   if (months <= target) return null;
   return `${head} 목표 ${target}개월보다 ${months - target}개월 늦어요`;
@@ -122,26 +112,69 @@ function PaceBar({ label, sub, months, longest, primary }: BarProps) {
   );
 }
 
-function loanHeadline(name: string, loan: HousingLoanOption): string {
-  return `${name}님, 대출보증을 쓰면 직접 모을 ${formatWon(loan.own_amount)}은 ${loan.months_to_own}개월이면 모여요`;
-}
-
-/** 대출보증을 반영한 계산의 내용과 가정 (갚아야 하는 돈이라는 점을 함께 알린다) */
-function LoanNote({ loan, goalMonths }: { loan: HousingLoanOption; goalMonths: number }) {
+/**
+ * 보증금 목표 + 대출보증 시나리오: 대출 없이(지금 속도·적금만) vs 대출보증 + 적금.
+ * 계획(plan.goal)은 이미 '직접 모을 돈' 기준이고, 숫자는 모두 백엔드 계산값.
+ */
+function LoanHeadline({
+  name,
+  plan,
+  loan,
+}: {
+  name: string;
+  plan: SavingsPlan;
+  loan: HousingLoanOption;
+}) {
+  const house = loan.house_goal;
+  const known = [loan.current_pace_without_loan, loan.months_without_loan, loan.months_to_own];
+  // 10년 넘게(null)가 있으면 그 막대가 가장 길다
+  const longest = known.includes(null) ? MAX_BAR_MONTHS : Math.max(...known.map((m) => m ?? 0));
+  const gap = gapText('대출보증 없이 적금만 하면', house.months, loan.months_without_loan);
   return (
-    <div className="headline__loan">
-      <p className="num">
-        보증금 중 {formatWon(loan.loan_amount)}({loan.loan_ratio}%)을 대출로 마련하고{' '}
-        {formatWon(loan.own_amount)}만 직접 모으는 계산이에요 ({loan.name}).{' '}
-        {loan.within_goal
-          ? `목표 ${goalMonths}개월 안에 모여요.`
-          : `목표 ${goalMonths}개월보다 길어요.`}
+    <section className="headline" aria-labelledby="headline-title">
+      <p className="headline__goal">
+        {house.description} · 목표 <span className="num">{formatWon(house.target_amount)}</span>
       </p>
-      <ul className="muted">
-        {(loan.notes ?? []).map((n) => (
-          <li key={n}>{n}</li>
-        ))}
-      </ul>
-    </div>
+      <h2 id="headline-title" className="headline__title">
+        {`${name}님, 대출보증을 쓰면 직접 모을 ${formatWon(loan.own_amount)}은 ${loan.months_to_own}개월이면 모여요`}
+      </h2>
+      <dl className="pace" aria-label="목표까지 걸리는 기간 비교">
+        <PaceBar
+          label="지금 속도 (대출 없이)"
+          sub={`매달 ${formatWon(Math.max(0, plan.current_monthly_saving ?? 0))}`}
+          months={loan.current_pace_without_loan ?? null}
+          longest={longest}
+        />
+        <PaceBar
+          label="적금만 (대출 없이)"
+          sub={`보증금 ${formatWon(house.target_amount)}`}
+          months={loan.months_without_loan ?? null}
+          longest={longest}
+        />
+        <PaceBar
+          label="대출보증 + 적금"
+          sub={`직접 모을 돈 ${formatWon(loan.own_amount)} · 매달 ${formatWon(plan.monthly_saving_target)}`}
+          months={loan.months_to_own}
+          longest={longest}
+          primary
+        />
+      </dl>
+      {gap && <p className="headline__gap num">{gap}</p>}
+      <div className="headline__loan">
+        <p className="num">
+          보증금 중 {formatWon(loan.loan_amount)}({loan.loan_ratio}%)을 대출로 마련하고{' '}
+          {formatWon(loan.own_amount)}만 직접 모으는 계산이에요 ({loan.name}). 목표 {house.months}
+          개월 안에 모여요.
+        </p>
+        <ul className="muted">
+          {(loan.notes ?? []).map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
+
+// 10년 넘게(null) 막대의 기준 길이
+const MAX_BAR_MONTHS = 120;

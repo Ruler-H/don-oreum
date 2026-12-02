@@ -989,9 +989,11 @@ export interface components {
     };
     /**
      * HousingLoanOption
-     * @description 보증금 목표에 전월세 대출보증을 쓰면 직접 모을 돈이 얼마로 줄고 언제 모이는지.
+     * @description 보증금 목표를 계획만으로 못 이룰 때 전월세 대출보증을 쓰는 시나리오.
      *
-     *     숫자는 코드 계산값 (planner._housing_loan). 대출 비율은 보수적 가정이다.
+     *     보증금의 loan_ratio 를 대출로 마련하고 나머지(own_amount)만 직접 모은다. 이 시나리오가 있으면
+     *     계획(SavingsPlan.goal)과 적금 비교는 '직접 모을 돈'을 목표로 다시 만든다.
+     *     숫자는 코드 계산값 (planner.housing_loan_goal). 대출 비율은 보수적 가정이다.
      */
     HousingLoanOption: {
       /**
@@ -1001,6 +1003,8 @@ export interface components {
       benefit_id: string;
       /** Name */
       name: string;
+      /** @description 원래 목표 (전세 보증금 전체) */
+      house_goal: components['schemas']['SavingsGoal'];
       /**
        * Loan Ratio
        * @description 계산에 쓴 대출 비율 (%, 보증금 대비)
@@ -1013,19 +1017,24 @@ export interface components {
       loan_amount: number;
       /**
        * Own Amount
-       * @description 직접 모아야 할 금액 = 목표 − 대출
+       * @description 직접 모아야 할 금액 = 보증금 − 대출
        */
       own_amount: number;
       /**
        * Months To Own
-       * @description 이 계획의 월 저축으로 직접 모을 돈까지 걸리는 개월
+       * @description 직접 모을 돈을 모으는 기간 (적금 기간)
        */
-      months_to_own?: number | null;
+      months_to_own: number;
       /**
-       * Within Goal
-       * @description 목표 기간 안에 직접 모을 돈이 모이는지
+       * Months Without Loan
+       * @description 대출 없이 적금만으로 보증금 전체까지 걸리는 개월
        */
-      within_goal: boolean;
+      months_without_loan?: number | null;
+      /**
+       * Current Pace Without Loan
+       * @description 대출·적금 없이 지금 속도로 보증금 전체까지 걸리는 개월
+       */
+      current_pace_without_loan?: number | null;
       /**
        * Notes
        * @description 가정·유의 사항
@@ -1107,7 +1116,7 @@ export interface components {
        * @default false
        */
       ai_explained: boolean;
-      /** @description 보증금 목표이고 전월세 대출보증 자격이 되면, 대출을 반영해 다시 계산한 결과 */
+      /** @description 대출보증 시나리오 (있으면 이 계획의 goal 은 '직접 모을 돈') */
       loan_option?: components['schemas']['HousingLoanOption'] | null;
     };
     /**

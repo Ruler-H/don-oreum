@@ -38,6 +38,7 @@ from agents.schemas import (
     Contract,
     GuardrailInput,
     GuardrailResult,
+    HousingLoanOption,
     Leak,
     PlannerInput,
     ProductComparison,
@@ -314,14 +315,24 @@ async def run_plan(
                 lambda r: partial("products", r),
             ),
         )
+        # 보증금 목표를 적금만으로 못 이루고 전세 대출보증 자격이 있으면, '직접 모을 돈'을
+        # 목표로 적금을 다시 비교한다 (계획·적금 기간이 대출보증 시나리오와 맞도록)
+        plan_goal, housing_loan, comparison = await _with_housing_loan(
+            t, profile, goal, analysis, benefits, basis.possible, comparison
+        )
         tool_calls = list(t.calls)
 
     # 혜택(자격)과 상품(추천 적금)이 모두 나와야 정부 기여금 적금을 같은 조건으로 비교할 수 있다
-    comparison = policy_savings.attach(comparison, benefits, goal)
+    comparison = policy_savings.attach(comparison, benefits, plan_goal)
 
     # 3단계: 플래너
     planner_input = PlannerInput(
-        profile=profile, goal=goal, spending=analysis, benefits=benefits, products=comparison
+        profile=profile,
+        goal=plan_goal,
+        spending=analysis,
+        benefits=benefits,
+        products=comparison,
+        housing_loan=housing_loan,
     )
     plan = await timer(
         "플래너",
@@ -405,6 +416,39 @@ async def search_benefits(
     )
     return await asyncio.to_thread(
         benefit_agent.judge, inp, benefit_agent.merge(core, *found), " / ".join(queries)
+    )
+
+
+async def _with_housing_loan(
+    t: DonOreumTools,
+    profile: UserProfile,
+    goal: SavingsGoal,
+    numbers: SpendingAnalysis,
+    benefits: BenefitSearchResult,
+    possible: int,
+    comparison: ProductComparison,
+) -> tuple[SavingsGoal, HousingLoanOption | None, ProductComparison]:
+    """대출보증 시나리오가 있으면 (직접 모을 돈 목표, 시나리오, 그 목표로 다시 비교한 적금).
+
+    다시 비교하다 실패하거나 시간을 넘기면 원래 목표·비교를 그대로 쓴다.
+    """
+    scenario = planner.housing_loan_goal(goal, benefits, numbers, possible, comparison)
+    if scenario is None:
+        return goal, None, comparison
+    own_goal, loan = scenario
+    try:
+        own = await asyncio.wait_for(
+            _compare(t, profile, own_goal, numbers), AGENT_TIMEOUTS["products"]
+        )
+    except Exception:
+        logger.exception("대출보증 시나리오 적금 비교 실패 → 원래 목표로 계획")
+        return goal, None, comparison
+    if not own.candidates:
+        return goal, None, comparison
+    return (
+        own_goal,
+        loan,
+        own.model_copy(update={"deposit_basis": products.deposit_basis(numbers, own_goal)}),
     )
 
 

@@ -20,10 +20,15 @@ export function PlanSection({ plan }: Props) {
 
       <dl className="figures">
         <div>
-          <dt>목표</dt>
+          {/* 대출보증 시나리오면 계획 목표는 보증금 중 직접 모을 돈 */}
+          <dt>{plan.loan_option ? '직접 모을 돈' : '목표'}</dt>
           <dd className="num">
             {formatWon(plan.goal.target_amount)}
-            <span className="figures__sub">{plan.goal.months}개월</span>
+            <span className="figures__sub">
+              {plan.loan_option
+                ? `보증금 ${formatWon(plan.loan_option.house_goal.target_amount)} 중 · ${plan.goal.months}개월`
+                : `${plan.goal.months}개월`}
+            </span>
           </dd>
         </div>
         <div>
