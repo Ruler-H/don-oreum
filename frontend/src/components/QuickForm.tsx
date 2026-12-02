@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import type { QuickPlanRequest } from '../api/types';
+import {
+  categoryInputs,
+  chosenTransactions,
+  NO_SPENDING,
+  type SpendingValue,
+} from '../lib/spending';
+import { SpendingInput } from './SpendingInput';
 
 const REGIONS: QuickPlanRequest['region'][] = ['제주시', '서귀포시', '제주 외 지역'];
 const TERMS = [6, 12, 24, 36];
@@ -42,10 +49,11 @@ const DEFAULTS = {
 };
 
 type Props = {
-  onSubmit: (request: QuickPlanRequest) => void;
+  onSubmit: (request: QuickPlanRequest, spending: SpendingValue) => void;
   busy: boolean;
   /** '조건 바꾸기'로 돌아왔을 때 직전에 넣은 값 */
   initial?: QuickPlanRequest | null;
+  initialSpending?: SpendingValue;
 };
 
 function fromRequest(r: QuickPlanRequest): typeof DEFAULTS {
@@ -64,9 +72,17 @@ function fromRequest(r: QuickPlanRequest): typeof DEFAULTS {
   };
 }
 
-/** 거래 내역 없이 나이·지역·월 소득·저축 목표만 받는다. 금액은 만 원 단위로 입력 */
-export function QuickForm({ onSubmit, busy, initial }: Props) {
+/** 나이·지역·월 소득·저축 목표 (+ 선택: 지출 정보). 금액은 만 원 단위로 입력 */
+export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
   const [form, setForm] = useState(() => (initial ? fromRequest(initial) : DEFAULTS));
+  const [spending, setSpending] = useState<SpendingValue>(initialSpending ?? NO_SPENDING);
+  const [reading, setReading] = useState(false);
+  const categories = categoryInputs(spending.amounts);
+  const transactions = chosenTransactions(spending);
+  // 고른 방식의 지출 정보가 아직 없으면 제출할 수 없다
+  const missing =
+    (spending.mode === 'statement' && transactions.length === 0) ||
+    (spending.mode === 'categories' && categories.length === 0);
   const set = <K extends keyof typeof DEFAULTS>(key: K, value: (typeof DEFAULTS)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
@@ -74,19 +90,27 @@ export function QuickForm({ onSubmit, busy, initial }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSubmit({
-      age: form.age,
-      region: form.region,
-      monthly_income: form.incomeMan * MAN,
-      goal_amount: form.goalMan * MAN,
-      goal_months: form.months,
-      housing: form.housing,
-      marital_status: form.marital,
-      household_size: form.household,
-      employment_type: form.employment || null,
-      company_size: working ? form.company || null : null,
-      workplace_region: working ? form.workplace || null : null,
-    });
+    onSubmit(
+      {
+        age: form.age,
+        region: form.region,
+        monthly_income: form.incomeMan * MAN,
+        goal_amount: form.goalMan * MAN,
+        goal_months: form.months,
+        housing: form.housing,
+        marital_status: form.marital,
+        household_size: form.household,
+        employment_type: form.employment || null,
+        company_size: working ? form.company || null : null,
+        workplace_region: working ? form.workplace || null : null,
+        transactions: spending.mode === 'statement' ? transactions : null,
+        period_start:
+          spending.mode === 'statement' ? (spending.statement?.period_start ?? null) : null,
+        period_end: spending.mode === 'statement' ? (spending.statement?.period_end ?? null) : null,
+        category_spending: spending.mode === 'categories' ? categories : null,
+      },
+      spending,
+    );
   }
 
   return (
@@ -95,8 +119,9 @@ export function QuickForm({ onSubmit, busy, initial }: Props) {
         내 조건으로 찾아보기
       </h2>
       <p className="muted">
-        거래 내역 없이 몇 가지만으로 받을 수 있는 혜택과 맞는 적금을 찾아요. 주거·혼인·가구원 수와
-        다니는 회사를 넣으면 혜택 자격을 더 정확히 판정해요.
+        몇 가지만으로 받을 수 있는 혜택과 맞는 적금을 찾아요. 주거·혼인·가구원 수와 다니는 회사를
+        넣으면 혜택 자격을 더 정확히 판정하고, 지출 정보까지 넣으면 샘플 사용자처럼 이번 달 계획을
+        만들어요.
       </p>
 
       <label className="quick__field">
@@ -231,8 +256,23 @@ export function QuickForm({ onSubmit, busy, initial }: Props) {
         </>
       )}
 
-      <button type="submit" className="button" disabled={busy}>
-        {busy ? '찾는 중' : '혜택과 적금 찾기'}
+      <SpendingInput value={spending} onChange={setSpending} onBusy={setReading} />
+
+      {missing && !reading && (
+        <p className="spend__missing">
+          {spending.mode === 'statement'
+            ? spending.statement
+              ? '지출로 볼 거래가 없어요. 빼 둔 출금 중 지출인 것을 체크해 주세요.'
+              : '거래 내역 파일을 올리거나 지출 정보를 ‘넣지 않음’으로 바꿔 주세요.'
+            : '한 항목 이상 지출을 넣어 주세요.'}
+        </p>
+      )}
+      <button type="submit" className="button" disabled={busy || reading || missing}>
+        {busy
+          ? '찾는 중'
+          : spending.mode === 'none'
+            ? '혜택과 적금 찾기'
+            : '지출 점검부터 계획까지 만들기'}
       </button>
     </form>
   );

@@ -27,6 +27,17 @@ const QUICK: QuickPlan = {
   total_seconds: 12,
   degraded: [],
   source: 'live',
+  spending_source: 'none',
+  revisions: 0,
+};
+// 지출 정보를 넣은 직접 입력 결과 (사람 결과와 같은 지출 분석·계획·가드레일)
+const QUICK_FULL: QuickPlan = {
+  ...QUICK,
+  assumptions: ['입력한 항목별 한 달 지출로 저축 여력을 계산했어요.'],
+  spending_source: 'categories',
+  spending: { ...PLAN.spending, leaks: [], transactions_known: false },
+  plan: PLAN_NO_LOAN,
+  guardrail: PLAN.guardrail,
 };
 
 describe('App', () => {
@@ -682,6 +693,11 @@ describe('App', () => {
         employment_type: '정규직',
         company_size: '중소기업',
         workplace_region: '서귀포시',
+        // 지출 정보는 '넣지 않음'이 기본
+        transactions: null,
+        period_start: null,
+        period_end: null,
+        category_spending: null,
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
@@ -730,6 +746,54 @@ describe('App', () => {
     // 회사에 다니지 않으면 회사 규모·소재지는 묻지 않는다
     await userEvent.selectOptions(screen.getByLabelText('고용 형태'), '학생');
     expect(screen.queryByLabelText('회사 규모')).not.toBeInTheDocument();
+  });
+
+  it('직접 입력: 항목별 지출을 넣으면 사람 결과처럼 네 단계와 계획까지 보여 준다', async () => {
+    let respond: (plan: QuickPlan) => void = () => {};
+    const stream = vi
+      .spyOn(planApi, 'streamQuickPlan')
+      .mockImplementation(() => new Promise((resolve) => (respond = resolve)));
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /내 조건으로 해 보기/ }));
+    // 지출 정보를 고르기 전에는 혜택·적금만
+    expect(screen.getByRole('button', { name: '혜택과 적금 찾기' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('radio', { name: '항목별로 입력' }));
+    const submit = screen.getByRole('button', { name: '지출 점검부터 계획까지 만들기' });
+    expect(submit).toBeDisabled(); // 한 항목 이상 넣어야
+    await userEvent.type(screen.getByLabelText('주거 (월세·관리비·공과금)'), '50');
+    await userEvent.type(screen.getByLabelText('식비 (외식·배달·장보기)'), '40');
+    await userEvent.click(submit);
+
+    expect(stream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        transactions: null,
+        category_spending: [
+          { category: '주거', monthly_amount: 500_000 },
+          { category: '식비', monthly_amount: 400_000 },
+        ],
+      }),
+      expect.anything(),
+    );
+    // 진행 중: 여섯 에이전트 모두 (혜택·적금만이 아니라)
+    expect(screen.getByRole('status')).toHaveTextContent('에이전트 여섯');
+
+    respond(QUICK_FULL);
+    for (const name of ['1. 지출 점검', '2. 혜택 찾기', '3. 적금 시작', '4. 이번 달 계획']) {
+      expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
+    }
+    expect(screen.getByText(/항목별 지출만 넣어 새는 돈은 찾지 않았어요/)).toBeInTheDocument();
+    expect(
+      screen.getByText('입력한 항목별 한 달 지출로 저축 여력을 계산했어요.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/항목별 지출 직접 입력/)).toBeInTheDocument(); // 입력한 조건 줄
+    // 요약 카드는 'OO님,' 없이
+    expect(screen.getByRole('heading', { name: /^계획대로 모으면/ })).toBeInTheDocument();
+
+    // 조건 바꾸기로 돌아오면 고른 지출 정보가 남아 있다
+    await userEvent.click(screen.getByRole('button', { name: '조건 바꾸기' }));
+    expect(screen.getByRole('radio', { name: '항목별로 입력' })).toBeChecked();
+    expect(screen.getByLabelText('주거 (월세·관리비·공과금)')).toHaveValue(50);
   });
 
   it('탐나는전으로 결제하면 돌려받는 금액을 지출 점검에 보여 준다', async () => {

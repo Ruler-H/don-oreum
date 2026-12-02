@@ -25,7 +25,8 @@
   | ------ | ------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------- |
   | GET    | `/api/users/{id}/plan/stream`                                                   | 실행 계획 + 에이전트 진행 상황 (SSE, 화면은 이것을 쓴다) | 20~30초 (캐시 시 바로 result) |
   | GET    | `/api/users/{id}/plan/snapshot`                                                 | 시연용 스냅샷 (페이지를 열 때 미리 받아 둠)              | 즉시                          |
-  | GET    | `/api/quick-plan/stream?age=&region=&monthly_income=&goal_amount=&goal_months=` | 직접 입력 모드 (혜택 + 적금만, SSE)                      | 15~25초                       |
+  | POST   | `/api/quick-plan/stream`                                                        | 직접 입력 모드 (JSON 본문, SSE). 거래 내역·항목별 지출을 넣으면 사람 결과와 같은 지출 분석·계획까지 | 10~25초                       |
+  | POST   | `/api/statements`                                                               | 거래 내역 파일(.xls·.xlsx·CSV, 3개까지)을 읽어 분류 (저장 안 함). 결과 `transactions` 를 위 본문에 | 1~3초                         |
   | POST   | `/api/users/{id}/plan`                                                          | 이번 달 실행 계획 (진행 상황 없이 결과만)                | 20~30초 (캐시 시 0.2초)       |
   | GET    | `/api/users/{id}/analysis`                                                      | 지출 분석 + 적금 추천                                    | 5~14초                        |
   | GET    | `/api/savings?months=12`                                                        | 적금 목록                                                | 1~2초                         |

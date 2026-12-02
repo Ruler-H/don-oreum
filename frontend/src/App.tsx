@@ -16,6 +16,7 @@ import { usePlan } from './hooks/usePlan';
 import { useStickyTop } from './hooks/useStickyTop';
 import { useQuickPlan } from './hooks/useQuickPlan';
 import { agentProgress } from './lib/agents';
+import { NO_SPENDING, type SpendingValue } from './lib/spending';
 import { prefetchSnapshots } from './lib/snapshots';
 import { stepStatuses } from './lib/steps';
 import { findPersona, PERSONAS } from './personas';
@@ -54,6 +55,7 @@ export function App() {
   );
   const [attempt, setAttempt] = useState(0);
   const [quickRequest, setQuickRequest] = useState<QuickPlanRequest | null>(null);
+  const [quickSpending, setQuickSpending] = useState<SpendingValue>(NO_SPENDING);
   const [quickAttempt, setQuickAttempt] = useState(0);
   const [quickEditing, setQuickEditing] = useState(true);
   const state = usePlan(quickMode ? null : userId, attempt, demo);
@@ -121,10 +123,12 @@ export function App() {
         {quickMode && (
           <QuickView
             request={quickRequest}
+            spending={quickSpending}
             editing={quickEditing}
             state={quickState}
-            onSubmit={(request) => {
+            onSubmit={(request, spending) => {
               setQuickRequest(request);
+              setQuickSpending(spending);
               setQuickEditing(false);
             }}
             onEdit={() => setQuickEditing(true)}
@@ -224,7 +228,15 @@ export function App() {
       </main>
 
       <Disclaimer
-        lines={state.status === 'success' ? state.plan.guardrail.disclaimers : undefined}
+        lines={
+          quickMode
+            ? quickState.status === 'success'
+              ? quickState.data.guardrail?.disclaimers
+              : undefined
+            : state.status === 'success'
+              ? state.plan.guardrail.disclaimers
+              : undefined
+        }
       />
     </div>
   );

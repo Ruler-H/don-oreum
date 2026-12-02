@@ -262,6 +262,7 @@ def allowed_amounts(inp: GuardrailInput) -> set[int]:
         top,
         top * 12,
         s.savings_capacity + top,
+        abs(s.savings_capacity),  # 적자면 '…원이 모자라요' (spending._no_leak_summary)
         max(0, plan.goal.target_amount - plan.projected_amount),
         cuts,
     }

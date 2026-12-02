@@ -19,7 +19,10 @@ const STEPS: Step[] = [
     id: 'spending',
     label: STEP_LABELS[0],
     agents: STEP_AGENTS[0],
-    detail: (plan) => `새는 돈 ${Math.min(plan.spending.leaks.length, 3)}곳`,
+    detail: (plan) =>
+      plan.spending.leaks.length > 0
+        ? `새는 돈 ${Math.min(plan.spending.leaks.length, 3)}곳`
+        : '지출 확인',
   },
   {
     id: 'benefits',

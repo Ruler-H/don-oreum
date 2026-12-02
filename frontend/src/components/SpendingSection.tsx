@@ -41,12 +41,22 @@ export function SpendingSection({ spending }: Props) {
       </dl>
       <IncomeSplit spending={spending} />
 
-      <h3 className="subsection-title">새는 돈 TOP {top.length}</h3>
-      <ol className="leaks">
-        {top.map((leak) => (
-          <LeakItem key={leakKey(leak)} leak={leak} />
-        ))}
-      </ol>
+      {top.length > 0 ? (
+        <>
+          <h3 className="subsection-title">새는 돈 TOP {top.length}</h3>
+          <ol className="leaks">
+            {top.map((leak) => (
+              <LeakItem key={leakKey(leak)} leak={leak} />
+            ))}
+          </ol>
+        </>
+      ) : (
+        <p className="leaks__none">
+          {spending.transactions_known
+            ? '이 기간 거래에서는 눈에 띄게 새는 돈을 찾지 못했어요.'
+            : '항목별 지출만 넣어 새는 돈은 찾지 않았어요. 거래 내역 파일을 올리면 심야 배달·잦은 소액 결제·겹치는 구독을 찾아 드려요.'}
+        </p>
+      )}
 
       {patterns.length > 0 && (
         <>

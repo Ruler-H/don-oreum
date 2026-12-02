@@ -60,6 +60,12 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 - 계획 결과 캐시는 인스턴스 메모리에 `PLAN_CACHE_SECONDS`(기본 600초) 동안. Gemini 문장이 템플릿으로 대체된 결과는 캐시하지 않는다. 시연 날에는 `infra/demo-day.sh up` 이 인스턴스 1개 고정·캐시 12시간·세 사람 데워 두기(캐시될 때까지)를 한다.
 - 새 에이전트·단계를 넣으면 `STEP_AGENT`·`AGENT_TIMEOUTS` 에 등록하고 대체 결과(`fallback=`)를 정한다. 없는 사용자(`ToolNotFound`)는 대체하지 않는다.
 
+## 직접 입력 모드의 지출 (거래 내역 파일·항목별 지출)
+- `POST /api/statements`: 카드사·은행 내보내기 파일(.xls·.xlsx·CSV, .xls 는 옛 엑셀·HTML 표 모두)을 머리글 이름으로 읽어(`agents/statement.py`) 가맹점을 분류한다(`agents/categorize.py`: 규칙 → 남은 가맹점 이름만 Gemini, 실패하면 '기타'). 입금·취소·카드대금·저축 이체·최근 3개월 밖은 뺀다. 파일·거래는 저장·로그·캐시하지 않는다.
+- `POST /api/quick-plan(/stream)` 에 `transactions`(위 결과) 또는 `category_spending` 을 주면 페르소나와 같은 `orchestrator.build_plan`(2~4단계)을 탄다. 1단계 데이터만 BigQuery 대신 `statement.summarize·leaks·local_saving` 이 같은 순수 함수(`tools.summarize_spending·detect_leaks·local_currency_saving`)로 계산한다. 소득은 입력값.
+- 분류 체계는 합성 데이터와 같다. 새 규칙을 넣으면 새는 돈·탐나는전 판정(세부 분류 이름)이 그대로 맞는지 `test_statement.py` 로 확인한다. 합성 거래를 카드·통장 내보내기 모양으로 바꿔 올리면 세 사람 결과와 같은 숫자가 나와야 한다.
+- 화면의 예시 파일은 `frontend/public/samples/card-sample.csv`(하늘의 합성 카드 내역).
+
 ## 데이터 갱신 (외부 OpenAPI → BigQuery)
 - 요청 때는 BigQuery 만 읽는다. 외부 OpenAPI(온통청년·금감원)는 `refresh_data` 배치만 부른다 (`agents/refresh.py`).
 - 운영: Cloud Run Job `don-oreum-refresh` 를 Cloud Scheduler 가 깨운다 (정책 매주 월 04:00, 적금 매월 5일 04:30, `infra/refresh-job-setup.sh`). 배포 때 Job 이미지도 함께 바뀐다. 시연 중에는 `infra/demo-day.sh up` 이 멈춘다.

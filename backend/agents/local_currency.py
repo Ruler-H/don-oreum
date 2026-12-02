@@ -22,7 +22,30 @@ from decimal import ROUND_DOWN, Decimal
 
 NAME = "탐나는전"
 ELIGIBLE_SUBCATEGORIES = ("외식", "커피", "장보기")
-EXCLUDED_MERCHANT_WORDS = ("대형마트", "하나로마트", "프랜차이즈")
+EXCLUDED_MERCHANT_WORDS = (
+    "대형마트",
+    "하나로마트",
+    "프랜차이즈",
+    # 직접 올린 거래 내역의 실제 가맹점 이름 (대형마트·프랜차이즈 브랜드)
+    "이마트",
+    "홈플러스",
+    "롯데마트",
+    "코스트코",
+    "스타벅스",
+    "투썸",
+    "이디야",
+    "메가커피",
+    "메가MGC",
+    "컴포즈",
+    "빽다방",
+    "할리스",
+    "맥도날드",
+    "버거킹",
+    "롯데리아",
+    "맘스터치",
+    "파리바게뜨",
+    "뚜레쥬르",
+)
 SOURCE = (
     "제주특별자치도 발표 (2026-12-01): 12월 월 결제 한도 100만→200만 원, 적립률 10% 유지. "
     "적립은 연매출 10억 원 이하 소상공인 가맹점 결제만"
@@ -80,3 +103,8 @@ def monthly_reward(eligible_monthly: int, policy: Policy) -> int:
     """월 적립액 = min(대상 결제액, 한도) × 적립률 (원 단위 버림)."""
     base = Decimal(min(max(eligible_monthly, 0), policy.monthly_payment_cap))
     return int((base * policy.reward_rate).quantize(Decimal(1), rounding=ROUND_DOWN))
+
+
+def is_excluded(merchant: str) -> bool:
+    """적립 대상에서 빼는 가맹점인지 (BigQuery 쿼리의 REGEXP_CONTAINS 와 같은 판정)."""
+    return any(word in merchant for word in EXCLUDED_MERCHANT_WORDS)

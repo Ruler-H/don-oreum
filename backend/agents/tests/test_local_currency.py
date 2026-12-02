@@ -70,7 +70,8 @@ def test_조회는_외식_카페_장보기만_보고_대형마트_프랜차이�
     sql, params = query.call_args.args
     assert "REGEXP_CONTAINS(t.merchant, @excluded) AS excluded" in sql
     assert params["subcategories"] == ["외식", "커피", "장보기"]
-    assert params["excluded"] == "대형마트|하나로마트|프랜차이즈"
+    assert params["excluded"].startswith("대형마트|하나로마트|프랜차이즈|")
+    assert "스타벅스" in params["excluded"].split("|")  # 직접 올린 내역의 실제 브랜드 이름
     assert saving.monthly_saving == 0
 
 

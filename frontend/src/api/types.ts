@@ -24,6 +24,11 @@ export type DepositBasis = Schemas['DepositBasis'];
 export type PolicySavingsOption = Schemas['PolicySavingsOption'];
 export type QuickPlan = Schemas['QuickPlan'];
 export type QuickPlanRequest = Schemas['QuickPlanRequest'];
+export type Statement = Schemas['Statement'];
+export type StatementTx = Schemas['StatementTx'];
+export type SetAsideTx = Schemas['SetAsideTx'];
+export type StatementPreview = Schemas['StatementPreview'];
+export type CategoryInput = Schemas['CategoryInput'];
 export type Agent = StepTiming['agent'];
 
 /**

@@ -806,6 +806,210 @@
   outline-offset: 1px;
 }
 
+/* 직접 입력: 지출 정보 (넣지 않음 / 거래 내역 파일 / 항목별 입력) */
+.spend {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.spend__legend {
+  padding: 0;
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
+/* 세 갈래 고르기: 한 줄 묶음 버튼 (고른 쪽만 초록 바탕) */
+.spend__modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.spend__mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--font-size-caption);
+  text-align: center;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.spend__mode + .spend__mode {
+  border-left: var(--border-width) solid var(--color-border);
+}
+
+.spend__mode[data-checked='true'] {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+}
+
+/* 키보드로 옮겨 왔을 때만 테두리 (마우스로 누르면 바탕색만) */
+.spend__mode:has(input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* 라디오 동그라미는 숨기고 칸 전체를 고르는 버튼으로 (키보드·화면 낭독은 그대로) */
+.spend__mode input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.spend__hint,
+.spend__unit,
+.statement__help,
+.statement__note {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.spend__grid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.spend__missing {
+  font-size: var(--font-size-caption);
+  color: var(--color-info);
+}
+
+.statement {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.statement__pick {
+  position: relative;
+  justify-self: start;
+}
+
+.statement__pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.statement__pick:has(input:focus-visible) .button {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.statement__pick .button {
+  display: inline-block;
+  margin-top: 0;
+}
+
+.button--secondary {
+  color: var(--color-primary-strong);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-primary-strong);
+}
+
+.statement__sample {
+  justify-self: start;
+  font-size: var(--font-size-caption);
+  color: var(--color-info);
+}
+
+.statement__status {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.statement__error {
+  font-size: var(--font-size-caption);
+  color: var(--color-danger);
+}
+
+.statement__summary {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-sm);
+}
+
+.statement__summary strong {
+  color: var(--color-money);
+  white-space: nowrap;
+}
+
+.statement__files {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* 지출에서 빼 둔 출금 (대출 상환·보증금·계좌 이체·큰 출금): 체크하면 지출에 넣는다 */
+.aside-tx {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.aside-tx__title {
+  padding: 0;
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
+.aside-tx__list {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.aside-tx__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.aside-tx__item input {
+  accent-color: var(--color-primary-strong);
+}
+
+.aside-tx__what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-secondary);
+}
+
+.aside-tx__reason {
+  margin-left: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.aside-tx__amount {
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.leaks__none {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+}
+
 .assumptions {
   margin-top: var(--space-3);
   padding-left: var(--space-4);

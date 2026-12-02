@@ -296,7 +296,7 @@ def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
         (LeakType.LATE_NIGHT, "쇼핑 주문", lambda r: r["category"] == "쇼핑"),
     )
     for leak_type, label, match in late_night_rules:
-        txs = [r for r in rows if match(r) and r["tx_at"].hour in LATE_NIGHT_HOURS]
+        txs = [r for r in rows if match(r) and _late_night(r)]
         if len(txs) / months < LATE_NIGHT_MIN_MONTHLY_COUNT:
             continue
         used.update(r["tx_id"] for r in txs)
@@ -332,6 +332,11 @@ def detect_leaks(rows: list[Mapping[str, Any]], months: int) -> list[Leak]:
         )
 
     return sorted(leaks, key=lambda leak: -leak.reducible_amount)
+
+
+def _late_night(row: Mapping[str, Any]) -> bool:
+    """밤 9시~새벽 3시 거래. 결제 시각을 모르는 거래(직접 올린 날짜만 있는 내역)는 뺀다."""
+    return row.get("time_known", True) and row["tx_at"].hour in LATE_NIGHT_HOURS
 
 
 def _small_name(category: str, subcategory: str | None) -> str:

@@ -5,7 +5,8 @@ import { emphasizeNumbers } from '../lib/emphasize';
 import { CountUpWon } from './CountUp';
 import { MaturityBars } from './PolicySavingsCompare';
 
-type Props = { name: string; plan: SavingsPlan; policy?: PolicySavingsOption | null };
+/** name 이 없으면(직접 입력) 'OO님,' 없이 시작한다 */
+type Props = { name?: string; plan: SavingsPlan; policy?: PolicySavingsOption | null };
 
 const OVER_TEN_YEARS = '10년 넘게';
 // '10년 넘게'(null) 오름의 높이 기준 개월
@@ -103,14 +104,18 @@ function gapText(head: string, target: number, months: number | null | undefined
   return `${head} 목표 ${target}개월보다 ${months - target}개월 늦어요`;
 }
 
+function greet(name: string | undefined): string {
+  return name ? `${name}님, ` : '';
+}
+
 function headlineText(
-  name: string,
+  name: string | undefined,
   plan: SavingsPlan,
   planMonths: number | null | undefined,
   compare: number | null | undefined,
 ): string {
   if (plan.achieves_goal && compare === undefined) {
-    return `${name}님, 계획대로 모으면 ${plan.goal.months}개월 안에 목표에 닿을 것으로 예상돼요`;
+    return `${greet(name)}계획대로 모으면 ${plan.goal.months}개월 안에 목표에 닿을 것으로 예상돼요`;
   }
   const after = plan.achieves_goal
     ? `${plan.goal.months}개월 안에`
@@ -118,10 +123,10 @@ function headlineText(
       ? `${planMonths}개월`
       : OVER_TEN_YEARS;
   if (compare === undefined) {
-    return `${name}님, 계획대로 모으면 목표까지 ${after} 걸릴 것으로 예상돼요`;
+    return `${greet(name)}계획대로 모으면 목표까지 ${after} 걸릴 것으로 예상돼요`;
   }
   const before = compare === null ? OVER_TEN_YEARS : `${compare}개월`;
-  return `${name}님, 지금 속도면 ${before} → 새는 돈 줄이고 적금 들면 ${after}`;
+  return `${greet(name)}지금 속도면 ${before} → 새는 돈 줄이고 적금 들면 ${after}`;
 }
 
 type HillRow = { label: string; sub: string; months: number | null };
@@ -187,7 +192,7 @@ function LoanHeadline({
   plan,
   loan,
 }: {
-  name: string;
+  name: string | undefined;
   plan: SavingsPlan;
   loan: HousingLoanOption;
 }) {
@@ -200,7 +205,7 @@ function LoanHeadline({
       </p>
       <h2 id="headline-title" className="headline__title">
         {emphasizeNumbers(
-          `${name}님, 대출보증을 쓰면 직접 모을 ${formatWon(loan.own_amount)}은 ${loan.months_to_own}개월이면 모여요`,
+          `${greet(name)}대출보증을 쓰면 직접 모을 ${formatWon(loan.own_amount)}은 ${loan.months_to_own}개월이면 모여요`,
         )}
       </h2>
       <PaceHills

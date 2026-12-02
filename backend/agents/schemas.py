@@ -11,7 +11,7 @@
   가드레일 이전에 잡을 수 있는 오류는 여기서 잡는다.
 """
 
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal, Self
 
@@ -242,6 +242,116 @@ class SpendingAnalysis(Contract):
     def top_reducible_total(self) -> int:
         """새는 돈 TOP 3 를 줄이면 아낄 수 있는 월 금액."""
         return sum(leak.reducible_amount for leak in self.top_leaks)
+
+
+# ---------------------------------------------------------------------------
+# 직접 입력 모드의 지출 (거래 내역 파일 또는 항목별 월 지출)
+# ---------------------------------------------------------------------------
+
+MAX_STATEMENT_TRANSACTIONS = 3000
+PaymentMethod = Literal["신용카드", "체크카드", "자동이체", "계좌이체"]
+SpendingCategory = Literal[
+    "주거",
+    "식비",
+    "카페",
+    "교통",
+    "통신",
+    "구독",
+    "쇼핑",
+    "생활",
+    "보험",
+    "의료",
+    "여가",
+    "교육",
+    "가족",
+    "기타",
+]
+
+
+class StatementTx(Contract):
+    """거래 내역 파일에서 읽은 지출 한 건. 입금은 쓰지 않는다 (소득은 사용자가 넣은 값)."""
+
+    tx_id: str = Field(max_length=20)
+    tx_at: datetime
+    time_known: bool = Field(
+        default=True, description="파일에 결제 시각이 있었는지 (없으면 심야 지출을 판정하지 않음)"
+    )
+    amount: int = Field(gt=0, le=100_000_000, description="지출 금액(원, 양수)")
+    merchant: str = Field(max_length=80)
+    category: str = Field(max_length=20)
+    subcategory: str | None = Field(default=None, max_length=20)
+    payment_method: PaymentMethod
+    is_recurring: bool = Field(default=False, description="매달 나가는 정기 결제로 봤는지")
+
+
+SetAsideReason = Literal["loan", "deposit", "account", "large"]
+
+
+class SetAsideTx(Contract):
+    """지출에서 기본으로 빼 둔 출금. 화면이 보여 주고 사용자가 지출에 넣을 수 있다."""
+
+    tx: StatementTx
+    reason: SetAsideReason = Field(
+        description="loan: 대출 상환, deposit: 보증금·목돈, "
+        "account: 계좌번호·은행으로 보낸 이체, large: 한 번에 나간 큰 출금"
+    )
+
+
+class StatementPreview(Contract):
+    """지출 미리 보기 (월평균). 빼 둔 출금을 넣거나 뺄 때 다시 계산한다."""
+
+    period_start: date
+    period_end: date
+    months: int = Field(ge=1, le=3)
+    monthly_spending: NonNegWon
+    categories: list[CategorySpending] = Field(description="카테고리별 월평균 (큰 순)")
+
+
+class StatementPreviewRequest(Contract):
+    transactions: list[StatementTx] = Field(min_length=1, max_length=MAX_STATEMENT_TRANSACTIONS)
+    period_start: date | None = Field(None, description="Statement.period_start (파일 전체 기간)")
+    period_end: date | None = Field(None, description="Statement.period_end")
+
+    @property
+    def bounds(self) -> tuple[date, date] | None:
+        return statement_bounds(self.period_start, self.period_end)
+
+
+def statement_bounds(start: date | None, end: date | None) -> tuple[date, date] | None:
+    """올린 파일의 기간 (둘 다 있을 때만)."""
+    return (start, end) if start and end else None
+
+
+class Statement(Contract):
+    """POST /api/statements 응답: 파일을 읽어 분류한 지출. 서버에 저장하지 않는다.
+
+    화면은 이것을 보여 주고, 분석할 때 transactions 를 그대로 다시 보낸다.
+    """
+
+    files: list[str] = Field(description="읽은 파일 이름")
+    period_start: date
+    period_end: date
+    months: int = Field(ge=1, le=3, description="월평균을 낼 개월 수 (기간으로 계산)")
+    transactions: list[StatementTx] = Field(max_length=MAX_STATEMENT_TRANSACTIONS)
+    time_known: bool = Field(description="결제 시각이 있는 내역인지 (없으면 심야 지출 판정 안 함)")
+    skipped_count: int = Field(
+        ge=0, description="지출에서 뺀 줄 (입금·취소·카드대금 결제·저축 이체·기간 밖)"
+    )
+    ai_classified_count: int = Field(ge=0, description="규칙에 없어 Gemini 가 분류한 가맹점 수")
+    monthly_spending: NonNegWon = Field(description="월평균 지출 (미리 보기)")
+    categories: list[CategorySpending] = Field(description="카테고리별 월평균 (미리 보기, 큰 순)")
+    set_aside: list[SetAsideTx] = Field(
+        default_factory=list,
+        max_length=200,
+        description="대출 상환·보증금·큰 일회성 출금 (지출에서 뺌. 넣으려면 transactions 에)",
+    )
+
+
+class CategoryInput(Contract):
+    """항목별로 직접 넣은 한 달 지출."""
+
+    category: SpendingCategory
+    monthly_amount: int = Field(ge=0, le=20_000_000)
 
 
 # ---------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import pytest
 
 from agents import spending
 from agents.llm import LLMError
+from agents.narration import won
 from agents.schemas import CategorySpending, Leak, LeakType, SpendingSummary, UserProfile
 from agents.spending import LeakNote, SpendingNarrative
 
@@ -183,13 +184,23 @@ def test_프롬프트에는_자리표시자와_중복_구독_서비스_이름을
     assert "넷플릭스" not in prompt  # 4위 구독은 TOP 3 밖
 
 
-def test_새는_돈이_없어도_요약은_만든다():
-    narrative = GOOD.model_copy(update={"leak_notes": []})
-    with patch.object(spending, "generate_json", return_value=narrative):
+def test_새는_돈이_없으면_Gemini_없이_수입_지출만_요약한다():
+    with patch.object(spending, "generate_json") as llm:
         result = spending.explain(PROFILE, SUMMARY, [])
 
+    llm.assert_not_called()
     assert result.leaks == []
-    assert "0원" in result.summary
+    assert not result.ai_explained
+    assert "새는 돈" not in result.summary
+    assert result.summary.startswith(f"매달 {won(SUMMARY.monthly_income)}을 벌고")
+
+
+def test_새는_돈이_없고_적자면_모자란_금액을_쓴다():
+    short = SUMMARY.model_copy(
+        update={"monthly_income": SUMMARY.monthly_spending - 100_000, "savings_capacity": -100_000}
+    )
+    result = spending.numbers_only(short, [])
+    assert result.summary.endswith("10만 원이 모자라요.")
 
 
 def test_analyze_spending_은_도구로_계산한_값을_쓴다():

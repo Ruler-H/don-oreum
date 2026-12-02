@@ -5,6 +5,9 @@ import type {
   ProgressEvent,
   QuickPlan,
   QuickPlanRequest,
+  Statement,
+  StatementPreview,
+  StatementTx,
   ToolEvent,
   UserPlan,
 } from './types';
@@ -48,29 +51,60 @@ export function streamPlan(
   );
 }
 
-/** 직접 입력 모드 (나이·지역·월 소득·목표만으로 혜택 탐색 + 적금 추천) */
+/**
+ * 직접 입력 모드 (나이·지역·월 소득·목표로 혜택 탐색 + 적금 추천).
+ * 거래 내역(transactions)이나 항목별 지출(category_spending)을 넣으면 지출 분석·계획까지.
+ * 거래 내역이 본문에 들어가 POST 로 보낸다.
+ */
 export function streamQuickPlan(
   request: QuickPlanRequest,
   options: StreamOptions = {},
 ): Promise<QuickPlan> {
   // 입력하지 않은 선택 항목(null)은 보내지 않는다
-  const query = new URLSearchParams(
-    Object.entries(request)
-      .filter(([, v]) => v !== null && v !== undefined)
-      .map(([k, v]) => [k, String(v)]),
-  ).toString();
-  return streamResult<QuickPlan>(`/api/quick-plan/stream?${query}`, options);
+  const body = Object.fromEntries(
+    Object.entries(request).filter(([, v]) => v !== null && v !== undefined),
+  );
+  return streamResult<QuickPlan>('/api/quick-plan/stream', options, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+/** 고른 지출 거래로 월평균을 다시 계산한다 (빼 둔 큰 출금을 넣거나 뺄 때). 기간은 올린 파일 전체 */
+export function previewStatement(
+  transactions: StatementTx[],
+  period: Pick<Statement, 'period_start' | 'period_end'>,
+  signal?: AbortSignal,
+): Promise<StatementPreview> {
+  return request<StatementPreview>('/api/statements/preview', {
+    method: 'POST',
+    body: { transactions, period_start: period.period_start, period_end: period.period_end },
+    signal,
+  });
+}
+
+/** 카드사·은행에서 내려받은 거래 내역 파일(.xlsx·CSV, 3개까지)을 읽어 분류한다. 서버에 저장하지 않는다 */
+export function uploadStatements(files: File[], signal?: AbortSignal): Promise<Statement> {
+  const form = new FormData();
+  for (const file of files) form.append('files', file);
+  return request<Statement>('/api/statements', { method: 'POST', body: form, signal });
 }
 
 /** SSE 공통: step·tool·partial 이벤트를 넘기고 result 를 돌려준다. error 이벤트는 ApiError(status). */
-async function streamResult<T>(path: string, options: StreamOptions): Promise<T> {
+async function streamResult<T>(
+  path: string,
+  options: StreamOptions,
+  init: { method?: 'POST'; headers?: Record<string, string>; body?: string } = {},
+): Promise<T> {
   const { signal, onStep, onTool, onPartial } = options;
   const timeout = AbortSignal.timeout(STREAM_TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
   try {
     const response = await fetch(`${BASE_URL}${path}`, {
-      headers: { Accept: 'text/event-stream' },
+      ...init,
+      headers: { Accept: 'text/event-stream', ...init.headers },
       signal: combined,
     });
     if (!response.ok) throw new ApiError(response.status, await errorMessage(response));

@@ -28,10 +28,12 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   let response: Response;
   try {
+    // 파일(FormData)은 브라우저가 multipart 경계를 넣도록 Content-Type 을 비워 둔다
+    const form = body instanceof FormData;
     response = await fetch(`${BASE_URL}${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || form ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
       signal: combined,
     });
   } catch (error) {

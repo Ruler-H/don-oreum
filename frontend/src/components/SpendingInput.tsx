@@ -1,0 +1,289 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { ApiError } from '../api/client';
+import { previewStatement, uploadStatements } from '../api/plan';
+import type { Statement } from '../api/types';
+import { formatWon } from '../lib/format';
+import {
+  CATEGORY_FIELDS,
+  chosenTransactions,
+  periodLabel,
+  SET_ASIDE_REASONS,
+  shortDate,
+  type SpendingMode,
+  type SpendingValue,
+} from '../lib/spending';
+
+const MODES: { mode: SpendingMode; label: string; hint: string }[] = [
+  { mode: 'none', label: '넣지 않음', hint: '혜택과 적금만 찾아요.' },
+  {
+    mode: 'statement',
+    label: '거래 내역 파일',
+    hint: '샘플 사용자와 똑같이 새는 돈을 찾고 이번 달 계획까지 만들어요.',
+  },
+  {
+    mode: 'categories',
+    label: '항목별로 입력',
+    hint: '저축 여력과 계획을 만들어요. 새는 돈 찾기는 거래 내역이 있어야 해요.',
+  },
+];
+const ACCEPT = '.csv,.xlsx,.xls';
+
+type Props = {
+  value: SpendingValue;
+  onChange: (value: SpendingValue) => void;
+  /** 파일을 읽는 중인지 (읽는 동안 제출을 막는다) */
+  onBusy: (busy: boolean) => void;
+};
+
+/** 직접 입력 모드의 지출 정보: 넣지 않음 / 거래 내역 파일 / 항목별 한 달 지출 */
+export function SpendingInput({ value, onChange, onBusy }: Props) {
+  const hint = MODES.find((m) => m.mode === value.mode)?.hint;
+  return (
+    <fieldset className="spend">
+      <legend className="spend__legend">지출 정보 (선택)</legend>
+      <div className="spend__modes" role="radiogroup" aria-label="지출 정보">
+        {MODES.map((m) => (
+          <label key={m.mode} className="spend__mode" data-checked={value.mode === m.mode}>
+            <input
+              type="radio"
+              name="spending-mode"
+              value={m.mode}
+              checked={value.mode === m.mode}
+              onChange={() => onChange({ ...value, mode: m.mode })}
+            />
+            {m.label}
+          </label>
+        ))}
+      </div>
+      <p className="spend__hint">{hint}</p>
+
+      {value.mode === 'statement' && (
+        <StatementPicker
+          value={value}
+          onChange={(patch) => onChange({ ...value, ...patch })}
+          onBusy={onBusy}
+        />
+      )}
+
+      {value.mode === 'categories' && (
+        <div className="spend__grid">
+          {CATEGORY_FIELDS.map(({ category, label }) => (
+            <label key={category} className="quick__field">
+              <span>{label}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={2000}
+                placeholder="0"
+                value={value.amounts[category] ?? ''}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    amounts: {
+                      ...value.amounts,
+                      [category]: e.target.value === '' ? undefined : Number(e.target.value),
+                    },
+                  })
+                }
+              />
+            </label>
+          ))}
+          <p className="spend__unit">한 달 기준, 만 원 단위</p>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+function StatementPicker({
+  value,
+  onChange,
+  onBusy,
+}: {
+  value: SpendingValue;
+  onChange: (patch: Partial<SpendingValue>) => void;
+  onBusy: (busy: boolean) => void;
+}) {
+  const { statement } = value;
+  const [busy, setBusy] = useState<'upload' | 'preview' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const controller = useRef<AbortController | null>(null);
+
+  // 화면을 떠나면 읽던 요청을 취소한다
+  useEffect(() => () => controller.current?.abort(), []);
+
+  /** 요청 하나를 돌린다 (앞 요청은 취소, 도는 동안 제출을 막는다) */
+  async function run(kind: 'upload' | 'preview', work: (signal: AbortSignal) => Promise<void>) {
+    controller.current?.abort();
+    const current = new AbortController();
+    controller.current = current;
+    setBusy(kind);
+    onBusy(true);
+    setError(null);
+    try {
+      await work(current.signal);
+    } catch (e: unknown) {
+      if (current.signal.aborted) return;
+      setError(
+        e instanceof ApiError && e.status === 422
+          ? e.message
+          : kind === 'upload'
+            ? '파일을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+            : '월평균을 다시 계산하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+      );
+      if (kind === 'upload') onChange({ statement: null, included: [], preview: null });
+    } finally {
+      if (!current.signal.aborted) {
+        setBusy(null);
+        onBusy(false);
+      }
+    }
+  }
+
+  function pick(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = ''; // 같은 파일을 다시 골라도 읽도록
+    if (files.length === 0) return;
+    void run('upload', async (signal) => {
+      const read = await uploadStatements(files, signal);
+      onChange({ statement: read, included: [], preview: null });
+    });
+  }
+
+  /** 빼 둔 출금을 지출에 넣거나 다시 뺀다 → 서버가 월평균을 다시 낸다 */
+  function toggle(txId: string, include: boolean) {
+    if (!statement) return;
+    const included = include
+      ? [...value.included, txId]
+      : value.included.filter((id) => id !== txId);
+    const next = { ...value, included };
+    const txs = chosenTransactions(next);
+    if (included.length === 0 || txs.length === 0) {
+      onChange({ included, preview: null });
+      return;
+    }
+    void run('preview', async (signal) => {
+      onChange({ included, preview: await previewStatement(txs, statement, signal) });
+    });
+  }
+
+  return (
+    <div className="statement">
+      <p className="statement__help">
+        카드사·은행 앱이나 홈페이지에서 최근 1~3개월 이용 내역을 엑셀(.xls·.xlsx)이나 CSV 로
+        내려받아 올려 주세요. 카드와 통장 내역을 함께 올려도 돼요 (3개까지). 파일은 분석에만 쓰고
+        저장하지 않아요.
+      </p>
+      <label className="statement__pick">
+        <input
+          type="file"
+          accept={ACCEPT}
+          multiple
+          onChange={pick}
+          disabled={busy === 'upload'}
+          aria-describedby="statement-status"
+        />
+        <span className="button button--secondary">
+          {statement ? '다른 파일 고르기' : '파일 고르기'}
+        </span>
+      </label>
+      <a
+        className="statement__sample"
+        href={`${import.meta.env.BASE_URL}samples/card-sample.csv`}
+        download
+      >
+        예시 파일 받기 (합성 데이터)
+      </a>
+
+      <div id="statement-status" aria-live="polite">
+        {busy === 'upload' && (
+          <p className="statement__status">파일을 읽고 가맹점을 분류하는 중이에요…</p>
+        )}
+        {error && (
+          <p className="statement__error" role="alert">
+            {error}
+          </p>
+        )}
+        {statement && busy !== 'upload' && (
+          <StatementSummary
+            value={value}
+            statement={statement}
+            recalculating={busy === 'preview'}
+            onToggle={toggle}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 읽은 내역 요약 + 빼 둔 출금 (숫자는 모두 백엔드 값) */
+function StatementSummary({
+  value,
+  statement,
+  recalculating,
+  onToggle,
+}: {
+  value: SpendingValue;
+  statement: Statement;
+  recalculating: boolean;
+  onToggle: (txId: string, include: boolean) => void;
+}) {
+  const shown = value.preview ?? statement;
+  const top = shown.categories.slice(0, 3);
+  const count = chosenTransactions(value).length;
+  const included = new Set(value.included);
+  const setAside = statement.set_aside ?? [];
+  return (
+    <div className="statement__summary num">
+      <p className="statement__files">{statement.files.join(', ')}</p>
+      <p>
+        {periodLabel(statement)} · 지출 {count}건 · 월평균{' '}
+        <strong>{recalculating ? '다시 계산하는 중' : formatWon(shown.monthly_spending)}</strong>
+      </p>
+      {top.length > 0 && (
+        <p className="statement__top">
+          많이 쓴 곳: {top.map((c) => `${c.category} ${formatWon(c.monthly_amount)}`).join(', ')}
+        </p>
+      )}
+      {(statement.skipped_count > 0 || !statement.time_known) && (
+        <p className="statement__note">
+          {statement.skipped_count > 0 &&
+            `입금·취소·카드대금·저축 이체 등 ${statement.skipped_count}건은 지출에서 뺐어요. `}
+          {!statement.time_known && '결제 시각이 없어 심야 지출은 판정하지 않아요.'}
+        </p>
+      )}
+
+      {setAside.length > 0 && (
+        <fieldset className="aside-tx">
+          <legend className="aside-tx__title">지출에서 빼 둔 출금</legend>
+          <p className="statement__note">
+            대출 상환·보증금·내 다른 계좌로 보낸 돈처럼 소비가 아닐 수 있는 출금이에요. 매달 내는
+            원리금처럼 실제로 나가는 고정 지출이면 넣어 주세요.
+          </p>
+          <ul className="aside-tx__list">
+            {setAside.map(({ tx, reason }) => (
+              <li key={tx.tx_id}>
+                <label className="aside-tx__item">
+                  <input
+                    type="checkbox"
+                    checked={included.has(tx.tx_id)}
+                    disabled={recalculating}
+                    onChange={(e) => onToggle(tx.tx_id, e.target.checked)}
+                  />
+                  <span className="aside-tx__what">
+                    {shortDate(tx.tx_at)} {tx.merchant}
+                    <span className="aside-tx__reason">{SET_ASIDE_REASONS[reason]}</span>
+                  </span>
+                  <span className="aside-tx__amount">{formatWon(tx.amount)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <p className="statement__note">체크하면 지출에 넣어요.</p>
+        </fieldset>
+      )}
+    </div>
+  );
+}

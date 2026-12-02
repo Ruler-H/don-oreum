@@ -95,6 +95,8 @@ def analyze_spending(profile: UserProfile, months: int = tools.DEFAULT_MONTHS) -
 def explain(profile: UserProfile, summary: SpendingSummary, leaks: list[Leak]) -> SpendingAnalysis:
     """계산된 요약·새는 돈에 설명 문장을 붙인다. Gemini 가 실패하면 템플릿 문장을 쓴다."""
     top = leaks[:TOP_LEAKS]
+    if not top:  # 새는 돈이 없으면(항목별 직접 입력 등) 설명할 것이 수입·지출뿐이라 템플릿 문장
+        return numbers_only(summary, leaks)
     summary_values = _summary_values(summary, top)
     leak_values = [_leak_values(leak) for leak in top]
 
@@ -122,7 +124,7 @@ def numbers_only(summary: SpendingSummary, leaks: list[Leak]) -> SpendingAnalysi
     notes = {
         i + 1: (leak.reason, DEFAULT_TIPS.get(leak.leak_type, "")) for i, leak in enumerate(top)
     }
-    text = _fallback_summary(_summary_values(summary, top))
+    text = _fallback_summary(_summary_values(summary, top)) if top else _no_leak_summary(summary)
     return _analysis(summary, leaks, notes, text, ai_explained=False)
 
 
@@ -271,3 +273,11 @@ def _fallback_summary(values: dict[str, str]) -> str:
         f"새는 돈 {values['top_count']}만 줄여도 매달 {values['top_saving']}, "
         f"1년이면 {values['top_yearly']}을 더 모을 수 있어요."
     )
+
+
+def _no_leak_summary(summary: SpendingSummary) -> str:
+    """새는 돈을 찾지 않았을 때 (거래 내역 없이 항목별 지출만 넣은 경우)."""
+    head = f"매달 {won(summary.monthly_income)}을 벌고 {won(summary.monthly_spending)}을 써서"
+    if summary.savings_capacity < 0:
+        return f"{head} {won(-summary.savings_capacity)}이 모자라요."
+    return f"{head} {won(summary.savings_capacity)}이 남아요."

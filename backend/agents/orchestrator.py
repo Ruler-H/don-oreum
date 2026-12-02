@@ -26,6 +26,7 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
+from django.conf import settings
 from django.core.cache import cache
 from pydantic import Field
 
@@ -40,6 +41,7 @@ from agents.schemas import (
     GuardrailResult,
     HousingLoanOption,
     Leak,
+    LocalCurrencySaving,
     PlannerInput,
     ProductComparison,
     SavingsGoal,
@@ -57,6 +59,7 @@ from agents.tools import DEFAULT_MONTHS
 STEP_AGENT = {
     "데이터 조회 (MCP 5개 병렬)": "data",
     "데이터 조회 (MCP 5개 순서대로)": "data",
+    "지출 정리": "data",  # 직접 입력 모드: 올린 거래 내역·항목별 지출 (agents.quick)
     "지출 분석": "spending",
     "혜택 탐색": "benefits",
     "상품 비교": "products",
@@ -274,54 +277,95 @@ async def run_plan(
             ),
         )
         goal = override_goal(saved_goal, goal_amount, goal_months)
-        with_local = {"local_currency": local if local.monthly_saving > 0 else None}
-        numbers = spending.numbers_only(summary, leaks).model_copy(update=with_local)
-        basis = products.deposit_basis(numbers, goal)
-
-        def partial(section: Section, result: Contract) -> None:
-            if on_partial is not None:
-                event = PartialResult(section=section, data=result.model_dump(mode="json"))
-                on_partial(event.model_dump(mode="json"))
-
-        # 2단계: 지출 분석 ∥ 혜택 탐색 ∥ 상품 비교 (서로의 결과가 필요 없다)
-        #   하나가 실패·시간 초과여도 나머지는 그대로 쓰고, 그 하나만 대체 결과로 바꾼다
-        #   끝나는 대로 partial 로 먼저 보낸다 (화면이 끝난 카드부터 보여 준다)
-        analysis, benefits, comparison = await run(
-            _then(
-                timer(
-                    "지출 분석",
-                    _explain(profile, summary, leaks, with_local),
-                    fallback=lambda: numbers,  # 숫자는 그대로, 문장만 템플릿
-                ),
-                lambda r: r,
-                lambda r: partial("spending", r),
-            ),
-            _then(
-                timer(
-                    "혜택 탐색",
-                    search_benefits(t, profile, goal),
-                    fallback=lambda: BenefitSearchResult(user_id=profile.user_id, benefits=[]),
-                ),
-                lambda r: r,
-                lambda r: partial("benefits", r),
-            ),
-            _then(
-                timer(
-                    "상품 비교",
-                    _compare(t, profile, goal, numbers),
-                    fallback=lambda: _no_products(numbers, goal),
-                ),
-                # 월 납입액 근거(저축 여력 + 새는 돈 절감 → 만 원 단위)를 화면에 보여 주려고 붙인다
-                lambda r: r.model_copy(update={"deposit_basis": basis}),
-                lambda r: partial("products", r),
-            ),
+        result = await build_plan(
+            t, timer, profile, goal, summary, leaks, local, run=run, on_partial=on_partial
         )
-        # 보증금 목표를 적금만으로 못 이루고 전세 대출보증 자격이 있으면, '직접 모을 돈'을
-        # 목표로 적금을 다시 비교한다 (계획·적금 기간이 대출보증 시나리오와 맞도록)
-        plan_goal, housing_loan, comparison = await _with_housing_loan(
-            t, profile, goal, analysis, benefits, basis.possible, comparison
-        )
-        tool_calls = list(t.calls)
+    # Gemini 가 실패해 템플릿 문장이 섞인 결과는 캐시하지 않는다
+    if use_cache and fully_explained(result):
+        cache.set(key, result.model_dump_json(), CACHE_SECONDS)
+    return result
+
+
+def fully_explained(result: UserPlan) -> bool:
+    """대체 결과·템플릿 문장 없이 가드레일을 통과했는지 (캐시해도 되는 결과)."""
+    return (
+        not result.degraded
+        and result.guardrail.verdict == Verdict.PASS
+        and result.spending.ai_explained
+        and result.plan.ai_explained
+        and result.benefits.ai_explained
+        and (result.products.ai_explained or not result.products.candidates)
+    )
+
+
+async def build_plan(
+    t: DonOreumTools,
+    timer: _Timer,
+    profile: UserProfile,
+    goal: SavingsGoal,
+    summary: SpendingSummary,
+    leaks: list[Leak],
+    local: LocalCurrencySaving | None,
+    *,
+    run: Callable[..., Awaitable[list[Any]]] | None = None,
+    on_partial: OnEvent | None = None,
+    transactions_known: bool = True,
+) -> UserPlan:
+    """2~4단계 (지출 분석 ∥ 혜택 ∥ 상품 → 플래너 → 가드레일).
+
+    1단계 데이터는 부르는 쪽이 준다: 페르소나는 MCP 도구(BigQuery),
+    직접 입력 모드는 올린 거래 내역이나 항목별 지출 (agents.quick).
+    """
+    run = run or _gather
+    local_value = local if local is not None and local.monthly_saving > 0 else None
+    with_local = {"local_currency": local_value, "transactions_known": transactions_known}
+    numbers = spending.numbers_only(summary, leaks).model_copy(update=with_local)
+    basis = products.deposit_basis(numbers, goal)
+
+    def partial(section: Section, result: Contract) -> None:
+        if on_partial is not None:
+            event = PartialResult(section=section, data=result.model_dump(mode="json"))
+            on_partial(event.model_dump(mode="json"))
+
+    # 2단계: 지출 분석 ∥ 혜택 탐색 ∥ 상품 비교 (서로의 결과가 필요 없다)
+    #   하나가 실패·시간 초과여도 나머지는 그대로 쓰고, 그 하나만 대체 결과로 바꾼다
+    #   끝나는 대로 partial 로 먼저 보낸다 (화면이 끝난 카드부터 보여 준다)
+    analysis, benefits, comparison = await run(
+        _then(
+            timer(
+                "지출 분석",
+                _explain(profile, summary, leaks, with_local),
+                fallback=lambda: numbers,  # 숫자는 그대로, 문장만 템플릿
+            ),
+            lambda r: r,
+            lambda r: partial("spending", r),
+        ),
+        _then(
+            timer(
+                "혜택 탐색",
+                search_benefits(t, profile, goal),
+                fallback=lambda: BenefitSearchResult(user_id=profile.user_id, benefits=[]),
+            ),
+            lambda r: r,
+            lambda r: partial("benefits", r),
+        ),
+        _then(
+            timer(
+                "상품 비교",
+                _compare(t, profile, goal, numbers),
+                fallback=lambda: _no_products(numbers, goal),
+            ),
+            # 월 납입액 근거(저축 여력 + 새는 돈 절감 → 만 원 단위)를 화면에 보여 주려고 붙인다
+            lambda r: r.model_copy(update={"deposit_basis": basis}),
+            lambda r: partial("products", r),
+        ),
+    )
+    # 보증금 목표를 적금만으로 못 이루고 전세 대출보증 자격이 있으면, '직접 모을 돈'을
+    # 목표로 적금을 다시 비교한다 (계획·적금 기간이 대출보증 시나리오와 맞도록)
+    plan_goal, housing_loan, comparison = await _with_housing_loan(
+        t, profile, goal, analysis, benefits, basis.possible, comparison
+    )
+    tool_calls = list(t.calls)
 
     # 혜택(자격)과 상품(추천 적금)이 모두 나와야 정부 기여금 적금을 같은 조건으로 비교할 수 있다
     comparison = policy_savings.attach(comparison, benefits, plan_goal, profile=profile)
@@ -380,17 +424,6 @@ async def run_plan(
         total_seconds=timer.elapsed,
         degraded=sorted({s.agent for s in timer.steps if s.fallback}),
     )
-    # Gemini 가 실패해 템플릿 문장이 섞인 결과는 캐시하지 않는다
-    if (
-        use_cache
-        and not result.degraded
-        and guard.verdict == Verdict.PASS
-        and analysis.ai_explained
-        and plan.ai_explained
-        and benefits.ai_explained
-        and (comparison.ai_explained or not comparison.candidates)
-    ):
-        cache.set(key, result.model_dump_json(), CACHE_SECONDS)
     return result
 
 
@@ -536,7 +569,10 @@ async def _revise_if_needed(
     spending_analysis = planner_input.spending
     if any(p.startswith("spending.") for p in paths):
         spending_analysis = spending.numbers_only(summary, leaks).model_copy(
-            update={"local_currency": planner_input.spending.local_currency}
+            update={
+                "local_currency": planner_input.spending.local_currency,
+                "transactions_known": planner_input.spending.transactions_known,
+            }
         )
     comparison = planner_input.products
     if "products.recommendation_reason" in paths:
@@ -562,4 +598,22 @@ async def _revise_if_needed(
     )
     if rechecked.verdict != Verdict.PASS:
         rechecked = rechecked.model_copy(update={"verdict": Verdict.BLOCK})
+        _log_block(checked, rechecked)
     return planner_input.model_copy(update={"revision_feedback": []}), plan, rechecked, 1
+
+
+def _log_block(first: GuardrailResult, final: GuardrailResult) -> None:
+    """block 된 이유를 남긴다 (화면은 이유 없이 막기만 한다).
+
+    운영 로그에는 규칙과 위치만 (메시지에 직접 올린 거래의 가맹점·금액이 들어갈 수 있다).
+    개발 중(DEBUG)에는 메시지까지.
+    """
+
+    def describe(result: GuardrailResult) -> list[str]:
+        return [
+            f"{i.rule_id}@{i.path}" + (f": {i.message}" if settings.DEBUG else "")
+            for i in result.issues
+            if i.severity == Severity.ERROR
+        ]
+
+    logger.warning("가드레일 block. 처음: %s / 고친 뒤: %s", describe(first), describe(final))

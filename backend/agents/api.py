@@ -1,13 +1,14 @@
 from google.api_core.exceptions import GoogleAPIError
-from ninja import Field, Query, Router, Schema
+from ninja import Field, File, Query, Router, Schema, UploadedFile
 from ninja.errors import HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 from pydantic import ValidationError
 
-from agents import quick, resilience, services, streaming
+from agents import quick, resilience, services, statement, streaming
 from agents.mcp_client import ToolCallError, ToolNotFound
 from agents.orchestrator import UserPlan
 from agents.quick import QuickPlan, QuickPlanRequest
+from agents.schemas import Statement, StatementPreview, StatementPreviewRequest
 from agents.services import UserAnalysis
 
 router = Router(tags=["agents"])
@@ -132,7 +133,7 @@ def user_plan_stream(request, user_id: str, filters: Query[PlanStreamQuery]):
 
 
 # ---------------------------------------------------------------------------
-# 직접 입력 모드 (거래 내역 없이 혜택 탐색 + 적금 추천)
+# 직접 입력 모드 (혜택 탐색 + 적금 추천, 지출 정보를 주면 지출 분석·계획까지)
 # ---------------------------------------------------------------------------
 
 SSE_RESPONSE = {
@@ -146,31 +147,73 @@ SSE_RESPONSE = {
 }
 
 
+@router.post("/statements", response=Statement, auth=None, url_name="statements")
+def read_statements(request, files: File[list[UploadedFile]]):
+    """카드사·은행에서 내려받은 거래 내역 파일(.xls·.xlsx·CSV, 3개까지)을 읽어 지출을 분류한다.
+
+    파일은 저장하지 않는다. 화면이 결과를 보여 주고, 분석할 때 transactions 를 그대로
+    /quick-plan(/stream) 에 다시 보낸다.
+    """
+    if len(files) > statement.MAX_FILES:
+        raise HttpError(422, f"파일은 {statement.MAX_FILES}개까지 올릴 수 있어요.")
+    if any((f.size or 0) > statement.MAX_FILE_BYTES for f in files):
+        raise HttpError(422, "파일이 너무 커요 (5MB까지).")
+    try:
+        return statement.read_files([(f.name or "", f.read()) for f in files])
+    except statement.StatementError as exc:
+        raise HttpError(422, str(exc)) from exc
+
+
+@router.post(
+    "/statements/preview", response=StatementPreview, auth=None, url_name="statements-preview"
+)
+def preview_statement(request, payload: StatementPreviewRequest):
+    """고른 지출 거래로 월평균을 다시 계산한다 (빼 둔 큰 출금을 넣거나 뺄 때)."""
+    try:
+        return statement.preview(payload.transactions, payload.bounds)
+    except statement.StatementError as exc:
+        raise HttpError(422, str(exc)) from exc
+
+
 @router.post("/quick-plan", response=QuickPlan, auth=None, url_name="quick-plan")
 async def quick_plan(request, payload: QuickPlanRequest):
-    """나이·지역·월 소득·저축 목표만으로 혜택 탐색과 적금 추천 (두 에이전트 병렬, MCP 도구)."""
+    """나이·지역·월 소득·저축 목표로 혜택 탐색과 적금 추천 (두 에이전트 병렬, MCP 도구).
+
+    거래 내역(transactions)이나 항목별 지출(category_spending)을 주면 지출 분석·계획까지.
+    """
+    _check_spending(payload)
     try:
         return await quick.run_quick(payload)
     except (ToolCallError, GoogleAPIError) as exc:
         raise HttpError(502, "추천을 만들지 못했습니다.") from exc
+    except TimeoutError as exc:
+        raise HttpError(504, "추천을 만드는 데 시간이 너무 오래 걸렸습니다.") from exc
 
 
-@router.get(
+@router.post(
     "/quick-plan/stream",
     auth=None,
     url_name="quick-plan-stream",
     openapi_extra={"responses": SSE_RESPONSE},
 )
-def quick_plan_stream(request, payload: Query[QuickPlanRequest]):
+def quick_plan_stream(request, payload: QuickPlanRequest):
     """직접 입력 모드를 만들며 에이전트 진행 상황을 SSE 로 보낸다.
 
-    결과는 POST /quick-plan 과 같다.
+    결과는 POST /quick-plan 과 같다. 본문에 거래 내역이 들어갈 수 있어 POST 로 받는다.
     """
+    _check_spending(payload)
 
-    def make(on_event, on_tool, on_partial):  # 직접 입력은 10초 안팎이라 중간 결과를 보내지 않는다
-        return quick.run_quick(payload, on_event=on_event, on_tool=on_tool)
+    def make(on_event, on_tool, on_partial):
+        return quick.run_quick(payload, on_event=on_event, on_tool=on_tool, on_partial=on_partial)
 
     return streaming.response(request, make)
+
+
+def _check_spending(payload: QuickPlanRequest) -> None:
+    try:
+        quick.check_spending(payload)
+    except statement.StatementError as exc:
+        raise HttpError(422, str(exc)) from exc
 
 
 def _plan_request(request) -> PlanRequest:

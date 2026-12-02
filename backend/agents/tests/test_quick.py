@@ -109,7 +109,11 @@ def test_POST_quick_plan_입력_검증은_422(client, mocked, bad):  # noqa: F81
 
 
 def test_SSE_quick_plan(client, mocked):  # noqa: F811
-    response = client.get(reverse("api-1.0.0:quick-plan-stream"), REQ.model_dump(exclude_none=True))
+    response = client.post(
+        reverse("api-1.0.0:quick-plan-stream"),
+        REQ.model_dump_json(exclude_none=True),
+        content_type="application/json",
+    )
 
     events = parse_sse(response.streaming_content)
     assert events[-1][0] == "result"
@@ -162,3 +166,220 @@ def test_고용_형태와_회사_규모_소재지를_넣으면_프로필에_담�
     assert (student.company_size, student.workplace_region) == (None, None)
     # 입력하지 않으면 예전처럼 '입력 안 함'
     assert quick.profile_of(REQ).employment_type == quick.NOT_GIVEN
+
+
+# ---------------------------------------------------------------------------
+# 지출 정보를 주면 페르소나와 같은 전체 흐름 (지출 분석·계획·가드레일)
+# ---------------------------------------------------------------------------
+
+
+def _statement_txs():
+    from datetime import datetime, timedelta
+
+    from agents.schemas import StatementTx
+
+    start = datetime(2026, 9, 1)
+    txs = []
+    for d in range(30):
+        day = start + timedelta(days=d)
+        if d % 7 in (1, 4):  # 심야 배달 주 2번
+            txs.append(("배달의민족", 24_000, "식비", "배달", day.replace(hour=23)))
+        txs.append(("동네 식당", 9_000, "식비", "외식", day.replace(hour=12)))
+    txs.append(("노형동 원룸 임대인", 450_000, "주거", "월세", start.replace(hour=8)))
+    txs.append(("노형 주유소", 60_000, "교통", "유류비", start.replace(hour=9)))
+    return [
+        StatementTx(
+            tx_id=f"s{i:04d}",
+            tx_at=at,
+            amount=amount,
+            merchant=merchant,
+            category=cat,
+            subcategory=sub,
+            payment_method="신용카드",
+        )
+        for i, (merchant, amount, cat, sub, at) in enumerate(txs, start=1)
+    ]
+
+
+WITH_STATEMENT = REQ.model_copy(update={"transactions": _statement_txs(), "region": "제주시"})
+
+
+def test_거래_내역을_주면_지출_분석과_계획까지_만들고_데이터_도구는_안_쓴다(mocked):  # noqa: F811
+    events, partials = [], []
+
+    result = asyncio.run(
+        quick.run_quick(WITH_STATEMENT, on_event=events.append, on_partial=partials.append)
+    )
+
+    assert result.spending_source == "statement"
+    assert result.spending is not None and result.plan is not None and result.guardrail
+    assert {s.agent for s in result.steps} >= {
+        "data",
+        "spending",
+        "benefits",
+        "products",
+        "planner",
+        "guardrail",
+    }
+    assert events[0]["step"] == "지출 정리"
+    assert {p["section"] for p in partials} == {"spending", "benefits", "products"}
+    # 소득은 입력값, 지출은 올린 내역
+    assert result.spending.monthly_income == 2_400_000
+    assert result.spending.transactions_known
+    assert result.spending.leaks[0].title == "심야 배달"
+    # 월세·자가용은 거래 내역에서 (월세 450,000 ÷ 1개월, 유류비 거래가 있음)
+    assert result.profile.monthly_rent == 450_000
+    assert result.profile.has_car
+    assert result.spending.local_currency is not None  # 동네 식당 → 탐나는전
+    for name in ("get_user_profile", "get_monthly_spending", "find_leaks"):
+        mocked[name].assert_not_called()  # BigQuery 거래 도구는 쓰지 않는다
+    assert any("저장하지 않아요" in a for a in result.assumptions)
+
+
+def test_거래_내역이_든_결과는_캐시하지_않는다(mocked):  # noqa: F811
+    asyncio.run(quick.run_quick(WITH_STATEMENT))
+    second = asyncio.run(quick.run_quick(WITH_STATEMENT))
+
+    assert second.source == "live"
+    assert mocked["search_savings"].call_count == 2
+
+
+def test_항목별_지출을_주면_새는_돈_없이_계획까지(mocked):  # noqa: F811
+    from agents.schemas import CategoryInput
+
+    req = REQ.model_copy(
+        update={
+            "category_spending": [
+                CategoryInput(category="주거", monthly_amount=500_000),
+                CategoryInput(category="식비", monthly_amount=400_000),
+            ]
+        }
+    )
+
+    result = asyncio.run(quick.run_quick(req))
+
+    assert result.spending_source == "categories"
+    assert result.spending.savings_capacity == 1_500_000
+    assert result.spending.leaks == []
+    assert not result.spending.transactions_known
+    assert result.plan is not None
+    assert any("새는 돈 찾기는 하지 않았" in a for a in result.assumptions)
+
+
+def test_거래_내역과_항목별_지출은_함께_보낼_수_없다():
+    from agents.schemas import CategoryInput
+
+    with pytest.raises(ValueError, match="하나만"):
+        QuickPlanRequest(
+            **REQ.model_dump(exclude={"transactions", "category_spending"}),
+            transactions=_statement_txs(),
+            category_spending=[CategoryInput(category="식비", monthly_amount=1)],
+        )
+
+
+@pytest.mark.django_db
+def test_SSE_거래_내역을_보내면_partial_과_계획이_온다(client, mocked):  # noqa: F811
+    response = client.post(
+        reverse("api-1.0.0:quick-plan-stream"),
+        WITH_STATEMENT.model_dump_json(exclude_none=True),
+        content_type="application/json",
+    )
+
+    events = parse_sse(response.streaming_content)
+    kind, data = events[-1]
+    assert kind == "result"
+    assert data["spending_source"] == "statement"
+    assert data["plan"]["actions"]
+    assert "partial" in {k for k, _ in events}
+
+
+@pytest.mark.django_db
+def test_거래_기간이_짧으면_스트림을_열기_전에_422(client, mocked):  # noqa: F811
+    short = [t for t in _statement_txs() if t.tx_at.day <= 10]
+    body = REQ.model_copy(update={"transactions": short}).model_dump_json(exclude_none=True)
+
+    response = client.post(
+        reverse("api-1.0.0:quick-plan-stream"), body, content_type="application/json"
+    )
+
+    assert response.status_code == 422
+    assert "한 달" in response.json()["detail"]
+
+
+@pytest.mark.django_db
+def test_POST_statements_파일을_읽어_분류한다(client):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from agents.tests.test_statement import card_csv, month_of_card
+
+    upload = SimpleUploadedFile("card.csv", card_csv(month_of_card()), content_type="text/csv")
+    with patch_llm_off():
+        response = client.post(reverse("api-1.0.0:statements"), {"files": [upload]})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["files"] == ["card.csv"]
+    assert body["months"] == 1
+    assert body["transactions"][0]["category"] == "카페"
+    assert body["monthly_spending"] > 0
+
+
+@pytest.mark.django_db
+def test_POST_statements_읽을_수_없는_파일은_422(client):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    upload = SimpleUploadedFile("card.pdf", b"x")
+    response = client.post(reverse("api-1.0.0:statements"), {"files": [upload]})
+
+    assert response.status_code == 422
+    assert "card.pdf" in response.json()["detail"]
+
+
+def patch_llm_off():
+    from unittest.mock import patch
+
+    from agents.llm import LLMError
+
+    return patch("agents.categorize.generate_json", side_effect=LLMError("테스트"))
+
+
+def test_지출이_소득보다_크고_새는_돈이_없어도_가드레일을_통과한다(mocked):  # noqa: F811
+    """'…원이 모자라요' 의 금액(저축 여력의 절댓값)도 계산값이다 (예전엔 block)."""
+    from agents.schemas import CategoryInput
+
+    req = REQ.model_copy(
+        update={"category_spending": [CategoryInput(category="주거", monthly_amount=3_000_000)]}
+    )
+
+    result = asyncio.run(quick.run_quick(req))
+
+    assert result.spending.savings_capacity == -600_000
+    assert result.spending.summary.endswith("60만 원이 모자라요.")
+    assert result.guardrail.verdict == "pass"
+    assert not [i for i in result.guardrail.issues if i.rule_id == "TEXT_NUMBERS"]
+
+
+@pytest.mark.django_db
+def test_POST_statements_preview(client):
+    body = {"transactions": [t.model_dump(mode="json") for t in _statement_txs()]}
+
+    response = client.post(
+        reverse("api-1.0.0:statements-preview"), body, content_type="application/json"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["months"] == 1
+    assert response.json()["monthly_spending"] > 0
+
+
+@pytest.mark.django_db
+def test_POST_statements_preview_기간이_짧으면_422(client):
+    short = [t.model_dump(mode="json") for t in _statement_txs() if t.tx_at.day <= 5]
+
+    response = client.post(
+        reverse("api-1.0.0:statements-preview"),
+        {"transactions": short},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 422

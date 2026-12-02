@@ -1,7 +1,14 @@
-"""직접 입력 모드: 거래 내역 없이 나이·지역·월 소득·저축 목표만으로 혜택 탐색과 적금 추천.
+"""직접 입력 모드: 나이·지역·월 소득·저축 목표로 혜택 탐색과 적금 추천.
 
-부스에서 심사위원이 직접 써 보는 경로다. 거래 내역이 필요한 지출 분석·플래너는 돌리지 않고,
-거래 내역 없이 되는 두 에이전트(혜택 탐색 ∥ 상품 비교)만 MCP 도구로 동시에 돌린다.
+부스에서 심사위원이 직접 써 보는 경로다. 지출 정보에 따라 두 갈래다.
+
+- 지출 정보 없음: 혜택 탐색 ∥ 상품 비교 두 에이전트만 (MCP 도구로 동시에)
+- 거래 내역 파일(transactions) 또는 항목별 월 지출(category_spending)을 주면 페르소나와 같은
+  전체 흐름(지출 분석 ∥ 혜택 ∥ 상품 → 플래너 → 가드레일, orchestrator.build_plan).
+  1단계 데이터만 BigQuery 대신 넘겨받은 지출로 계산한다 (agents.statement).
+  거래 내역은 저장·캐시하지 않는다.
+
+지출 정보가 없을 때의 가정:
 
 - 월 납입액: 목표 금액 ÷ 기간 (만 원 단위 올림), 단 월 소득의 절반을 넘지 않게 (가정)
 - 우대 조건: 카드 실적·자동이체는 거래 내역이 없어 '확인 필요' (예상 금리에 넣지 않음)
@@ -9,13 +16,14 @@
 """
 
 import asyncio
+import hashlib
 from datetime import date
-from typing import Literal
+from typing import Literal, Self
 
 from django.core.cache import cache
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from agents import guardrail, policy_savings, products
+from agents import guardrail, policy_savings, products, statement
 from agents.mcp_client import DonOreumTools
 from agents.narration import won
 from agents.orchestrator import (
@@ -24,18 +32,30 @@ from agents.orchestrator import (
     OnEvent,
     StepTiming,
     ToolEvent,
+    UserPlan,
     _compare,
     _no_products,
     _Timer,
+    build_plan,
     search_benefits,
 )
+from agents.resilience import PLAN_DEADLINE_SECONDS
 from agents.schemas import (
+    MAX_STATEMENT_TRANSACTIONS,
     BenefitSearchResult,
+    CategoryInput,
     Contract,
+    GuardrailResult,
+    Leak,
+    LocalCurrencySaving,
     ProductComparison,
     SavingsGoal,
+    SavingsPlan,
     SpendingAnalysis,
+    SpendingSummary,
+    StatementTx,
     UserProfile,
+    statement_bounds,
 )
 from agents.services import CACHE_SECONDS
 
@@ -66,10 +86,46 @@ class QuickPlanRequest(Contract):
     workplace_region: Literal["제주시", "서귀포시", "제주 외 지역"] | None = Field(
         None, description="회사 소재지 (입력 안 하면 null)"
     )
+    transactions: list[StatementTx] | None = Field(
+        None,
+        max_length=MAX_STATEMENT_TRANSACTIONS,
+        description="올린 거래 내역 (POST /api/statements 결과를 그대로). 주면 지출 분석·계획까지",
+    )
+    period_start: date | None = Field(
+        None, description="올린 거래 내역 파일 전체의 기간 (Statement.period_start)"
+    )
+    period_end: date | None = Field(None, description="Statement.period_end")
+    category_spending: list[CategoryInput] | None = Field(
+        None,
+        max_length=20,
+        description="항목별 한 달 지출. 주면 지출 분석·계획까지 (새는 돈은 모름)",
+    )
+
+    @model_validator(mode="after")
+    def _one_spending_source(self) -> Self:
+        if self.transactions and self.category_spending:
+            raise ValueError("거래 내역과 항목별 지출 중 하나만 보낼 수 있습니다")
+        return self
+
+    @property
+    def bounds(self) -> tuple[date, date] | None:
+        return statement_bounds(self.period_start, self.period_end)
+
+    @property
+    def spending_source(self) -> Literal["none", "statement", "categories"]:
+        if self.transactions:
+            return "statement"
+        if self.category_spending:
+            return "categories"
+        return "none"
 
 
 class QuickPlan(Contract):
-    """POST /api/quick-plan 응답. 지출 분석·실행 계획 없이 혜택과 적금 추천만."""
+    """POST /api/quick-plan 응답.
+
+    지출 정보가 없으면 혜택과 적금 추천만. 지출 정보를 주면 spending·plan·guardrail 까지
+    (페르소나 결과 UserPlan 과 같은 내용).
+    """
 
     profile: UserProfile
     goal: SavingsGoal
@@ -82,9 +138,17 @@ class QuickPlan(Contract):
     total_seconds: float
     degraded: list[Agent] = Field(default_factory=list)
     source: Literal["live", "cache"] = "live"
+    spending_source: Literal["none", "statement", "categories"] = Field(
+        "none", description="지출 정보: 없음 / 거래 내역 파일 / 항목별 직접 입력"
+    )
+    spending: SpendingAnalysis | None = Field(None, description="지출 정보를 줬을 때만")
+    plan: SavingsPlan | None = Field(None, description="지출 정보를 줬을 때만")
+    guardrail: GuardrailResult | None = Field(None, description="지출 정보를 줬을 때만")
+    revisions: int = Field(0, ge=0, le=1)
 
 
 def profile_of(req: QuickPlanRequest) -> UserProfile:
+    """입력값 → 프로필. 거래 내역이 있으면 월세(주거/월세 월평균)·자가용(유류비)도 채운다."""
     region = "제주특별자치도 " + req.region if req.region != "제주 외 지역" else req.region
     return UserProfile(
         user_id=GUEST_ID,
@@ -98,11 +162,28 @@ def profile_of(req: QuickPlanRequest) -> UserProfile:
         housing_type=req.housing,
         marital_status=req.marital_status,
         household_size=req.household_size,
-        monthly_rent=0,
-        has_car=False,
+        monthly_rent=_monthly_rent(req),
+        has_car=any(t.subcategory == "유류비" for t in req.transactions or []),
         company_size=req.company_size if req.employment_type in WORKING else None,
         workplace_region=req.workplace_region if req.employment_type in WORKING else None,
     )
+
+
+def _monthly_rent(req: QuickPlanRequest) -> int:
+    if req.housing != "월세" or not req.transactions:
+        return 0
+    _, _, months = statement.period(req.transactions, req.bounds)
+    rent = sum(t.amount for t in req.transactions if t.subcategory == "월세")
+    return round(rent / months)
+
+
+def check_spending(req: QuickPlanRequest) -> None:
+    """지출 정보가 분석할 수 있는지 미리 확인한다 (스트림을 열기 전에 422 로 알리려고).
+
+    거래 기간이 너무 짧거나 길면 statement.StatementError.
+    """
+    if req.transactions:
+        statement.period(req.transactions, req.bounds)
 
 
 def goal_of(req: QuickPlanRequest) -> SavingsGoal:
@@ -135,9 +216,15 @@ async def run_quick(
     *,
     on_event: OnEvent | None = None,
     on_tool: OnEvent | None = None,
+    on_partial: OnEvent | None = None,
     use_cache: bool = True,
 ) -> QuickPlan:
-    key = "agents:quick:" + req.model_dump_json()
+    if req.spending_source != "none":
+        return await asyncio.wait_for(
+            _run_full(req, on_event=on_event, on_tool=on_tool, on_partial=on_partial),
+            PLAN_DEADLINE_SECONDS,
+        )
+    key = "agents:quick:" + hashlib.sha256(req.model_dump_json().encode()).hexdigest()
     if use_cache and (cached := cache.get(key)):
         return QuickPlan.model_validate_json(cached).model_copy(update={"source": "cache"})
 
@@ -203,6 +290,105 @@ async def run_quick(
     if use_cache and not result.degraded and benefits.ai_explained:
         cache.set(key, result.model_dump_json(), CACHE_SECONDS)
     return result
+
+
+Data = tuple[SpendingSummary, list[Leak], LocalCurrencySaving | None]
+
+
+def spending_data(req: QuickPlanRequest) -> Data:
+    """1단계 데이터: 페르소나의 MCP 도구 3개(월 지출·새는 돈·탐나는전)와 같은 계산."""
+    if req.transactions:
+        txs = req.transactions
+        return (
+            statement.summarize(
+                txs, monthly_income=req.monthly_income, user_id=GUEST_ID, bounds=req.bounds
+            ),
+            statement.leaks(txs, req.bounds),
+            (
+                statement.local_saving(txs, bounds=req.bounds)
+                if req.region != "제주 외 지역"
+                else None
+            ),
+        )
+    summary = statement.from_categories(
+        req.category_spending or [], monthly_income=req.monthly_income, user_id=GUEST_ID
+    )
+    return summary, [], None
+
+
+async def _run_full(
+    req: QuickPlanRequest,
+    *,
+    on_event: OnEvent | None,
+    on_tool: OnEvent | None,
+    on_partial: OnEvent | None,
+) -> QuickPlan:
+    """지출 정보가 있을 때: 페르소나와 같은 흐름. 개인 거래가 담겨 캐시하지 않는다."""
+    profile, goal = profile_of(req), goal_of(req)
+    timer = _Timer(on_event)
+
+    def tool_called(tool: str, status, seconds: float | None) -> None:
+        if on_tool is not None:
+            event = ToolEvent(
+                status=status, agent=TOOL_AGENT[tool], tool=tool, at=timer.elapsed, seconds=seconds
+            )
+            on_tool(event.model_dump(mode="json"))
+
+    async with DonOreumTools(on_call=tool_called) as t:
+        summary, leaks, local = await timer("지출 정리", asyncio.to_thread(spending_data, req))
+        plan = await build_plan(
+            t,
+            timer,
+            profile,
+            goal,
+            summary,
+            leaks,
+            local,
+            on_partial=on_partial,
+            transactions_known=req.spending_source == "statement",
+        )
+    return _from_plan(req, plan)
+
+
+def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
+    spending = plan.spending
+    if req.spending_source == "statement":
+        basis = [
+            f"올린 거래 내역({spending.period_start:%Y.%m.%d}~{spending.period_end:%Y.%m.%d})의 "
+            "지출로 계산했어요. 파일과 거래 내역은 저장하지 않아요.",
+            f"수입은 입력한 월 소득 {won(req.monthly_income)}을 썼어요 "
+            "(통장 입금은 내 계좌 이체 등이 섞여 있어 쓰지 않아요).",
+        ]
+        if req.transactions and not all(t.time_known for t in req.transactions):
+            basis.append("결제 시각이 없는 거래는 심야 배달·쇼핑을 판정하지 않았어요.")
+    else:
+        basis = [
+            "입력한 항목별 한 달 지출로 저축 여력을 계산했어요.",
+            "거래 내역이 없어 새는 돈 찾기는 하지 않았고, 카드 실적·자동이체 우대 조건은 "
+            "'확인 필요'로 두고 예상 금리에 넣지 않았어요.",
+        ]
+    basis.append(
+        "재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
+        if req.employment_type
+        else "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
+    )
+    return QuickPlan(
+        profile=plan.profile,
+        goal=plan.goal,
+        monthly_deposit=plan.products.monthly_deposit,
+        assumptions=basis,
+        benefits=plan.benefits,
+        products=plan.products,
+        steps=plan.steps,
+        tool_calls=plan.tool_calls,
+        total_seconds=plan.total_seconds,
+        degraded=plan.degraded,
+        spending_source=req.spending_source,
+        spending=spending,
+        plan=plan.plan,
+        guardrail=plan.guardrail,
+        revisions=plan.revisions,
+    )
 
 
 def _safe_reason(comparison: ProductComparison) -> ProductComparison:

@@ -128,6 +128,49 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/statements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Read Statements
+     * @description 카드사·은행에서 내려받은 거래 내역 파일(.xls·.xlsx·CSV, 3개까지)을 읽어 지출을 분류한다.
+     *
+     *     파일은 저장하지 않는다. 화면이 결과를 보여 주고, 분석할 때 transactions 를 그대로
+     *     /quick-plan(/stream) 에 다시 보낸다.
+     */
+    post: operations['agents_api_read_statements'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/statements/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview Statement
+     * @description 고른 지출 거래로 월평균을 다시 계산한다 (빼 둔 큰 출금을 넣거나 뺄 때).
+     */
+    post: operations['agents_api_preview_statement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/quick-plan': {
     parameters: {
       query?: never;
@@ -139,7 +182,9 @@ export interface paths {
     put?: never;
     /**
      * Quick Plan
-     * @description 나이·지역·월 소득·저축 목표만으로 혜택 탐색과 적금 추천 (두 에이전트 병렬, MCP 도구).
+     * @description 나이·지역·월 소득·저축 목표로 혜택 탐색과 적금 추천 (두 에이전트 병렬, MCP 도구).
+     *
+     *     거래 내역(transactions)이나 항목별 지출(category_spending)을 주면 지출 분석·계획까지.
      */
     post: operations['agents_api_quick_plan'];
     delete?: never;
@@ -155,15 +200,15 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
+    get?: never;
+    put?: never;
     /**
      * Quick Plan Stream
      * @description 직접 입력 모드를 만들며 에이전트 진행 상황을 SSE 로 보낸다.
      *
-     *     결과는 POST /quick-plan 과 같다.
+     *     결과는 POST /quick-plan 과 같다. 본문에 거래 내역이 들어갈 수 있어 POST 로 받는다.
      */
-    get: operations['agents_api_quick_plan_stream'];
-    put?: never;
-    post?: never;
+    post: operations['agents_api_quick_plan_stream'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1250,8 +1295,168 @@ export interface components {
       demo: boolean;
     };
     /**
+     * SetAsideTx
+     * @description 지출에서 기본으로 빼 둔 출금. 화면이 보여 주고 사용자가 지출에 넣을 수 있다.
+     */
+    SetAsideTx: {
+      tx: components['schemas']['StatementTx'];
+      /**
+       * Reason
+       * @description loan: 대출 상환, deposit: 보증금·목돈, account: 계좌번호·은행으로 보낸 이체, large: 한 번에 나간 큰 출금
+       * @enum {string}
+       */
+      reason: 'loan' | 'deposit' | 'account' | 'large';
+    };
+    /**
+     * Statement
+     * @description POST /api/statements 응답: 파일을 읽어 분류한 지출. 서버에 저장하지 않는다.
+     *
+     *     화면은 이것을 보여 주고, 분석할 때 transactions 를 그대로 다시 보낸다.
+     */
+    Statement: {
+      /**
+       * Files
+       * @description 읽은 파일 이름
+       */
+      files: string[];
+      /**
+       * Period Start
+       * Format: date
+       */
+      period_start: string;
+      /**
+       * Period End
+       * Format: date
+       */
+      period_end: string;
+      /**
+       * Months
+       * @description 월평균을 낼 개월 수 (기간으로 계산)
+       */
+      months: number;
+      /** Transactions */
+      transactions: components['schemas']['StatementTx'][];
+      /**
+       * Time Known
+       * @description 결제 시각이 있는 내역인지 (없으면 심야 지출 판정 안 함)
+       */
+      time_known: boolean;
+      /**
+       * Skipped Count
+       * @description 지출에서 뺀 줄 (입금·취소·카드대금 결제·저축 이체·기간 밖)
+       */
+      skipped_count: number;
+      /**
+       * Ai Classified Count
+       * @description 규칙에 없어 Gemini 가 분류한 가맹점 수
+       */
+      ai_classified_count: number;
+      /**
+       * Monthly Spending
+       * @description 월평균 지출 (미리 보기)
+       */
+      monthly_spending: number;
+      /**
+       * Categories
+       * @description 카테고리별 월평균 (미리 보기, 큰 순)
+       */
+      categories: components['schemas']['CategorySpending'][];
+      /**
+       * Set Aside
+       * @description 대출 상환·보증금·큰 일회성 출금 (지출에서 뺌. 넣으려면 transactions 에)
+       */
+      set_aside?: components['schemas']['SetAsideTx'][];
+    };
+    /**
+     * StatementTx
+     * @description 거래 내역 파일에서 읽은 지출 한 건. 입금은 쓰지 않는다 (소득은 사용자가 넣은 값).
+     */
+    StatementTx: {
+      /** Tx Id */
+      tx_id: string;
+      /**
+       * Tx At
+       * Format: date-time
+       */
+      tx_at: string;
+      /**
+       * Time Known
+       * @description 파일에 결제 시각이 있었는지 (없으면 심야 지출을 판정하지 않음)
+       * @default true
+       */
+      time_known: boolean;
+      /**
+       * Amount
+       * @description 지출 금액(원, 양수)
+       */
+      amount: number;
+      /** Merchant */
+      merchant: string;
+      /** Category */
+      category: string;
+      /** Subcategory */
+      subcategory?: string | null;
+      /**
+       * Payment Method
+       * @enum {string}
+       */
+      payment_method: '신용카드' | '체크카드' | '자동이체' | '계좌이체';
+      /**
+       * Is Recurring
+       * @description 매달 나가는 정기 결제로 봤는지
+       * @default false
+       */
+      is_recurring: boolean;
+    };
+    /**
+     * StatementPreview
+     * @description 지출 미리 보기 (월평균). 빼 둔 출금을 넣거나 뺄 때 다시 계산한다.
+     */
+    StatementPreview: {
+      /**
+       * Period Start
+       * Format: date
+       */
+      period_start: string;
+      /**
+       * Period End
+       * Format: date
+       */
+      period_end: string;
+      /** Months */
+      months: number;
+      /**
+       * Monthly Spending
+       * @description 원 단위 금액 (0 이상)
+       */
+      monthly_spending: number;
+      /**
+       * Categories
+       * @description 카테고리별 월평균 (큰 순)
+       */
+      categories: components['schemas']['CategorySpending'][];
+    };
+    /** StatementPreviewRequest */
+    StatementPreviewRequest: {
+      /** Transactions */
+      transactions: components['schemas']['StatementTx'][];
+      /**
+       * Period Start
+       * @description Statement.period_start (파일 전체 기간)
+       */
+      period_start?: string | null;
+      /**
+       * Period End
+       * @description Statement.period_end
+       */
+      period_end?: string | null;
+    };
+    /**
      * QuickPlan
-     * @description POST /api/quick-plan 응답. 지출 분석·실행 계획 없이 혜택과 적금 추천만.
+     * @description POST /api/quick-plan 응답.
+     *
+     *     지출 정보가 없으면 혜택과 적금 추천만. 지출 정보를 주면 spending·plan·guardrail 까지
+     *     (페르소나 결과 UserPlan 과 같은 내용).
      */
     QuickPlan: {
       profile: components['schemas']['UserProfile'];
@@ -1282,6 +1487,51 @@ export interface components {
        * @enum {string}
        */
       source: 'live' | 'cache';
+      /**
+       * Spending Source
+       * @description 지출 정보: 없음 / 거래 내역 파일 / 항목별 직접 입력
+       * @default none
+       * @enum {string}
+       */
+      spending_source: 'none' | 'statement' | 'categories';
+      /** @description 지출 정보를 줬을 때만 */
+      spending?: components['schemas']['SpendingAnalysis'] | null;
+      /** @description 지출 정보를 줬을 때만 */
+      plan?: components['schemas']['SavingsPlan'] | null;
+      /** @description 지출 정보를 줬을 때만 */
+      guardrail?: components['schemas']['GuardrailResult'] | null;
+      /**
+       * Revisions
+       * @default 0
+       */
+      revisions: number;
+    };
+    /**
+     * CategoryInput
+     * @description 항목별로 직접 넣은 한 달 지출.
+     */
+    CategoryInput: {
+      /**
+       * Category
+       * @enum {string}
+       */
+      category:
+        | '주거'
+        | '식비'
+        | '카페'
+        | '교통'
+        | '통신'
+        | '구독'
+        | '쇼핑'
+        | '생활'
+        | '보험'
+        | '의료'
+        | '여가'
+        | '교육'
+        | '가족'
+        | '기타';
+      /** Monthly Amount */
+      monthly_amount: number;
     };
     /** QuickPlanRequest */
     QuickPlanRequest: {
@@ -1346,6 +1596,26 @@ export interface components {
        * @description 회사 소재지 (입력 안 하면 null)
        */
       workplace_region?: ('제주시' | '서귀포시' | '제주 외 지역') | null;
+      /**
+       * Transactions
+       * @description 올린 거래 내역 (POST /api/statements 결과를 그대로). 주면 지출 분석·계획까지
+       */
+      transactions?: components['schemas']['StatementTx'][] | null;
+      /**
+       * Period Start
+       * @description 올린 거래 내역 파일 전체의 기간 (Statement.period_start)
+       */
+      period_start?: string | null;
+      /**
+       * Period End
+       * @description Statement.period_end
+       */
+      period_end?: string | null;
+      /**
+       * Category Spending
+       * @description 항목별 한 달 지출. 주면 지출 분석·계획까지 (새는 돈은 모름)
+       */
+      category_spending?: components['schemas']['CategoryInput'][] | null;
     };
   };
   responses: never;
@@ -1526,6 +1796,57 @@ export interface operations {
       };
     };
   };
+  agents_api_read_statements: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Files */
+          files: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Statement'];
+        };
+      };
+    };
+  };
+  agents_api_preview_statement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StatementPreviewRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StatementPreview'];
+        };
+      };
+    };
+  };
   agents_api_quick_plan: {
     parameters: {
       query?: never;
@@ -1552,35 +1873,16 @@ export interface operations {
   };
   agents_api_quick_plan_stream: {
     parameters: {
-      query: {
-        /** @description 나이 (만) */
-        age: number;
-        region: '제주시' | '서귀포시' | '제주 외 지역';
-        /** @description 월 소득(원, 세후) */
-        monthly_income: number;
-        /** @description 목표 금액(원) */
-        goal_amount: number;
-        /** @description 목표 기간(개월) */
-        goal_months: number;
-        /** @description 주거 형태 */
-        housing?: '월세' | '전세' | '자가' | '본가';
-        /** @description 혼인 여부 */
-        marital_status?: '미혼' | '기혼';
-        /** @description 가구원 수 (본인 포함) */
-        household_size?: number;
-        /** @description 고용 형태 (입력 안 하면 null) */
-        employment_type?:
-          ('정규직' | '계약직' | '아르바이트' | '프리랜서' | '자영업' | '학생' | '미취업') | null;
-        /** @description 다니는 회사 규모 (입력 안 하면 null) */
-        company_size?: ('중소기업' | '중견기업' | '대기업' | '공공기관') | null;
-        /** @description 회사 소재지 (입력 안 하면 null) */
-        workplace_region?: ('제주시' | '서귀포시' | '제주 외 지역') | null;
-      };
+      query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuickPlanRequest'];
+      };
+    };
     responses: {
       /** @description SSE. `step`·`tool` 이벤트가 이어지고, 마지막에 `result`(QuickPlan) 또는 `error`({status, message}). */
       200: {

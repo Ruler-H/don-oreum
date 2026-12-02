@@ -1,24 +1,32 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import type { QuickPlan, QuickPlanRequest } from '../api/types';
+import type { QuickPlan, QuickPlanRequest, UserPlan } from '../api/types';
 import type { StreamState } from '../hooks/useStreamed';
 import { useStickyTop } from '../hooks/useStickyTop';
 import { agentProgress, type AgentStatus } from '../lib/agents';
 import { formatRate, formatWon, productLabel } from '../lib/format';
 import { emphasizeNumbers } from '../lib/emphasize';
-import { ICONS, LOADING_TEXT, STEP_LABELS } from '../lib/steps';
+import { asUserPlan, hasSpending } from '../lib/quick';
+import { periodLabel, type SpendingValue } from '../lib/spending';
+import { ICONS, LOADING_TEXT, STEP_LABELS, stepStatuses } from '../lib/steps';
 import { AgentActivity, AgentSummary } from './AgentActivity';
 import { BenefitsSection } from './BenefitsSection';
-import { PolicyHighlight } from './PlanHeadline';
+import { OreumHero } from './OreumHero';
+import { OreumSteps } from './OreumSteps';
+import { PlanHeadline, PolicyHighlight } from './PlanHeadline';
 import { PlanNotice } from './PlanNotice';
+import { PlanSection } from './PlanSection';
 import { QuickForm } from './QuickForm';
 import { SavingsSection } from './SavingsSection';
+import { SpendingSection } from './SpendingSection';
 
 type Props = {
   request: QuickPlanRequest | null;
+  /** 폼에서 고른 지출 정보 (읽은 거래 내역 요약을 조건 줄에 보여 주고, 조건을 바꿀 때 되살린다) */
+  spending: SpendingValue;
   /** 입력 폼을 보여 줄지 (처음, 또는 '조건 바꾸기') */
   editing: boolean;
   state: StreamState<QuickPlan>;
-  onSubmit: (request: QuickPlanRequest) => void;
+  onSubmit: (request: QuickPlanRequest, spending: SpendingValue) => void;
   onEdit: () => void;
   onRetry: () => void;
 };
@@ -26,9 +34,9 @@ type Props = {
 /**
  * 직접 입력 모드. 찾기 전에는 왼쪽 입력·오른쪽 안내, 찾기 시작하면 사람 결과와 같은 화면:
  * 왼쪽(따라오는 칸) 입력 조건·한 줄 요약·단계·진행 상황, 오른쪽 상세.
- * 거래 내역이 없어 두 단계(혜택 찾기·적금 시작)만 오른다.
+ * 지출 정보가 없으면 두 단계(혜택 찾기·적금 시작)만, 있으면 사람 결과와 같은 네 단계를 오른다.
  */
-export function QuickView({ request, editing, state, onSubmit, onEdit, onRetry }: Props) {
+export function QuickView({ request, spending, editing, state, onSubmit, onEdit, onRetry }: Props) {
   const top = useRef<HTMLDivElement>(null);
   const { ref: aside, top: asideTop } = useStickyTop();
   const showForm = editing || !request;
@@ -49,19 +57,26 @@ export function QuickView({ request, editing, state, onSubmit, onEdit, onRetry }
             onSubmit={onSubmit}
             busy={state.status === 'loading' && !editing}
             initial={request}
+            initialSpending={spending}
           />
         </div>
         <div className="result__main">
           {/* 큰 화면 오른쪽 칸이 비어 보이지 않게 (모바일에서는 숨긴다) */}
           <p className="quick-result__idle">
-            조건을 넣고 ‘혜택과 적금 찾기’를 누르면 받을 수 있는 혜택과 맞는 적금이 여기에 나와요.
+            조건을 넣고 찾기를 누르면 받을 수 있는 혜택과 맞는 적금이 여기에 나와요. 거래 내역을
+            올리면 샘플 사용자처럼 지출 점검과 이번 달 계획까지 나와요.
           </p>
         </div>
       </div>
     );
   }
 
-  const plan = state.status === 'success' ? state.data : null;
+  const full = hasSpending(request);
+  const data = state.status === 'success' ? state.data : null;
+  const user = data ? asUserPlan(data) : null;
+  const blocked = user?.guardrail.verdict === 'block';
+  // 지출 정보를 넣었으면 사람 결과와 같은 화면 (지출 점검·계획까지)
+  const plan = full ? null : data;
   return (
     <div ref={top} className="result result--quick">
       <div
@@ -72,19 +87,31 @@ export function QuickView({ request, editing, state, onSubmit, onEdit, onRetry }
           asideTop === null ? undefined : ({ '--aside-top': `${asideTop}px` } as CSSProperties)
         }
       >
-        <QuickConditions request={request} onEdit={onEdit} />
+        <QuickConditions request={request} spending={spending} onEdit={onEdit} />
         {plan && <QuickHeadline plan={plan} />}
-        <QuickSteps state={state} />
+        {user && !blocked && <PlanHeadline plan={user.plan} policy={user.products.policy_option} />}
+
+        {full ? (
+          state.status === 'loading' ? (
+            <OreumHero statuses={stepStatuses(agentProgress(state.events))} />
+          ) : (
+            <OreumSteps plan={user && !blocked ? user : null} events={null} />
+          )
+        ) : (
+          <QuickSteps state={state} />
+        )}
 
         {state.status === 'loading' && (
           <>
             <p className="status" role="status">
-              입력한 조건으로 청년 정책과 적금 상품을 동시에 살펴보고 있어요. 보통 10초 안팎 걸려요.
+              {full
+                ? '넣은 지출과 청년 정책, 적금 상품을 에이전트 여섯이 나눠 살펴보고 있어요. 보통 15~25초 걸려요.'
+                : '입력한 조건으로 청년 정책과 적금 상품을 동시에 살펴보고 있어요. 보통 10초 안팎 걸려요.'}
             </p>
             <AgentActivity
               events={state.events}
               tools={state.tools}
-              only={['benefits', 'products']}
+              only={full ? undefined : ['benefits', 'products']}
             />
           </>
         )}
@@ -97,10 +124,22 @@ export function QuickView({ request, editing, state, onSubmit, onEdit, onRetry }
             </button>
           </div>
         )}
+
+        {blocked && (
+          <div className="status status--error" role="alert">
+            <p>
+              자동 점검에서 다시 확인이 필요한 내용이 나와 이번 계획은 보여 드리지 않아요. 잠시 뒤
+              다시 시도하거나, 금융 상담 창구에서 상담을 받아 보세요.
+            </p>
+            <button type="button" className="button" onClick={onRetry}>
+              다시 시도
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="result__main">
-        {state.status === 'loading' && <EarlyResults partials={state.partials} />}
+        {state.status === 'loading' && <EarlyResults partials={state.partials} full={full} />}
         {plan && (
           <>
             <PlanNotice plan={{ source: plan.source, degraded: plan.degraded }} />
@@ -109,22 +148,56 @@ export function QuickView({ request, editing, state, onSubmit, onEdit, onRetry }
               totalSeconds={plan.total_seconds}
               toolCount={plan.tool_calls.length}
             />
-            <ul className="assumptions" aria-label="직접 입력이라 가정한 것">
-              {plan.assumptions.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-            </ul>
+            <Assumptions items={plan.assumptions} />
             <BenefitsSection benefits={plan.benefits} title="받을 수 있는 혜택" />
             <SavingsSection products={plan.products} title="맞는 적금" />
           </>
         )}
+        {data && user && !blocked && <FullResult quick={data} user={user} />}
       </div>
     </div>
   );
 }
 
+/** 지출 정보를 넣은 결과: 사람 결과와 같은 구획 + 직접 입력이라 가정한 것 */
+function FullResult({ quick, user }: { quick: QuickPlan; user: UserPlan }) {
+  return (
+    <>
+      <PlanNotice plan={{ source: user.source, degraded: user.degraded }} />
+      <AgentSummary
+        steps={user.steps}
+        totalSeconds={user.total_seconds}
+        toolCount={user.tool_calls.length}
+      />
+      <Assumptions items={quick.assumptions} />
+      <SpendingSection spending={user.spending} />
+      <BenefitsSection benefits={user.benefits} />
+      <SavingsSection products={user.products} />
+      <PlanSection plan={user.plan} />
+    </>
+  );
+}
+
+function Assumptions({ items }: { items: string[] }) {
+  return (
+    <ul className="assumptions" aria-label="직접 입력이라 가정한 것">
+      {items.map((a) => (
+        <li key={a}>{a}</li>
+      ))}
+    </ul>
+  );
+}
+
 /** 입력한 조건 한 줄 + 다시 넣기 (사람 결과의 '누구의 한 달' 자리) */
-function QuickConditions({ request, onEdit }: { request: QuickPlanRequest; onEdit: () => void }) {
+function QuickConditions({
+  request,
+  spending,
+  onEdit,
+}: {
+  request: QuickPlanRequest;
+  spending: SpendingValue;
+  onEdit: () => void;
+}) {
   const parts = [
     `${request.age}세`,
     request.region,
@@ -136,6 +209,7 @@ function QuickConditions({ request, onEdit }: { request: QuickPlanRequest; onEdi
     [request.workplace_region, request.company_size, request.employment_type]
       .filter(Boolean)
       .join(' '),
+    spendingLabel(request, spending),
   ].filter(Boolean);
   return (
     <div className="quick-cond">
@@ -147,6 +221,14 @@ function QuickConditions({ request, onEdit }: { request: QuickPlanRequest; onEdi
       </button>
     </div>
   );
+}
+
+function spendingLabel(request: QuickPlanRequest, spending: SpendingValue): string {
+  if (request.transactions?.length && spending.statement) {
+    return `거래 내역 ${periodLabel(spending.statement)}`;
+  }
+  if (request.category_spending?.length) return '항목별 지출 직접 입력';
+  return '';
 }
 
 /** 결과 맨 위 한 줄 요약 (숫자는 모두 백엔드 값: 추천 적금의 월 납입액·기간·만기 수령액) */
@@ -239,22 +321,39 @@ function QuickSteps({ state }: { state: StreamState<QuickPlan> }) {
   );
 }
 
-/** 먼저 끝난 단계의 결과 (두 에이전트가 모두 끝나면 최종 결과로 바뀐다) */
+/** 먼저 끝난 단계의 결과 (모두 끝나면 최종 결과로 바뀐다) */
 function EarlyResults({
   partials,
+  full,
 }: {
   partials: Extract<StreamState<QuickPlan>, { status: 'loading' }>['partials'];
+  full: boolean;
 }) {
-  if (!partials.benefits && !partials.products) {
-    return <p className="early-note">혜택 탐색과 상품 비교가 끝나면 여기에 결과가 나와요.</p>;
+  if (!partials.spending && !partials.benefits && !partials.products) {
+    return (
+      <p className="early-note">
+        {full
+          ? '지출 점검·혜택 탐색·상품 비교가 끝나면 여기에 결과가 나와요.'
+          : '혜택 탐색과 상품 비교가 끝나면 여기에 결과가 나와요.'}
+      </p>
+    );
   }
   return (
     <>
-      <p className="early-note">끝난 단계부터 먼저 보여 드려요.</p>
+      <p className="early-note">
+        끝난 단계부터 먼저 보여 드려요.
+        {full && ' 계획과 자동 점검이 끝나면 전체 결과로 바뀌어요.'}
+      </p>
+      {partials.spending && <SpendingSection spending={partials.spending} />}
       {partials.benefits && (
-        <BenefitsSection benefits={partials.benefits} title="받을 수 있는 혜택" />
+        <BenefitsSection
+          benefits={partials.benefits}
+          title={full ? undefined : '받을 수 있는 혜택'}
+        />
       )}
-      {partials.products && <SavingsSection products={partials.products} title="맞는 적금" />}
+      {partials.products && (
+        <SavingsSection products={partials.products} title={full ? undefined : '맞는 적금'} />
+      )}
     </>
   );
 }
