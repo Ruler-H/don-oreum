@@ -18,9 +18,16 @@ export function QuickResult({ state, onRetry }: Props) {
     }
   }, [state.status]);
 
-  if (state.status === 'idle') return null;
+  if (state.status === 'idle') {
+    // 큰 화면 오른쪽 칸이 비어 보이지 않게 (모바일에서는 숨긴다)
+    return (
+      <p className="quick-result__idle">
+        조건을 넣고 ‘혜택과 적금 찾기’를 누르면 받을 수 있는 혜택과 맞는 적금이 여기에 나와요.
+      </p>
+    );
+  }
   return (
-    <div ref={top} className="result">
+    <div ref={top} className="quick-result">
       <Body state={state} onRetry={onRetry} />
     </div>
   );

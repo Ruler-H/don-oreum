@@ -908,8 +908,35 @@
 }
 
 /* 결과로 스크롤할 때 위에 조금 여유 */
-.result {
+.result,
+.quick-result {
   scroll-margin-top: var(--space-4);
+}
+
+/* 직접 입력: 아직 찾기 전 오른쪽 칸 안내 (큰 화면에서만) */
+.quick-result__idle {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .quick-result__idle {
+    display: block;
+    padding: var(--space-5);
+    font-size: var(--font-size-body);
+    color: var(--color-text-muted);
+    border: var(--border-width) dashed var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  /* 입력 칸과 결과 칸의 윗선을 맞추고, 위 칩과는 사람 결과처럼 띄운다 */
+  .result--quick {
+    margin-top: var(--space-4);
+  }
+
+  .result--quick .quick,
+  .quick-result > :first-child {
+    margin-top: 0;
+  }
 }
 
 /* 결과 맨 위 한 줄 요약 */

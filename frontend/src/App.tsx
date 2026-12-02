@@ -119,10 +119,15 @@ export function App() {
         />
 
         {quickMode && (
-          <>
-            <QuickForm onSubmit={setQuickRequest} busy={quickState.status === 'loading'} />
-            <QuickResult state={quickState} onRetry={() => setQuickAttempt((n) => n + 1)} />
-          </>
+          // 사람 결과와 같은 2단: 큰 화면에서는 왼쪽 입력, 오른쪽 결과 (모바일은 입력 → 결과 한 줄)
+          <div className="result result--quick">
+            <div className="result__aside">
+              <QuickForm onSubmit={setQuickRequest} busy={quickState.status === 'loading'} />
+            </div>
+            <div className="result__main">
+              <QuickResult state={quickState} onRetry={() => setQuickAttempt((n) => n + 1)} />
+            </div>
+          </div>
         )}
 
         {persona && (
