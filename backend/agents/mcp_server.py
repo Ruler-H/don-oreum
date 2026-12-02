@@ -138,7 +138,7 @@ def search_policies(
     query: str = Field(min_length=2, description="찾을 정책 설명 (예: 제주 청년 전세 보증금 지원)"),
     top_k: int = Field(default=8, ge=1, le=30),
 ) -> PolicyList:
-    """청년정책 의미 검색 (온통청년 제주·전국 금융·주거 정책, 임베딩 + BigQuery 벡터 검색)."""
+    """청년정책 의미 검색 (제주·전국 금융·주거·자산형성 정책만, 일자리·교육 제외)."""
     return PolicyList(policies=tools.search_policies(query, top_k))
 
 

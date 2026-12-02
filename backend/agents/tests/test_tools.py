@@ -7,7 +7,7 @@ import pytest
 
 from agents import tools
 from agents.calculator import after_tax, interest_tax, savings_interest
-from agents.schemas import LeakType
+from agents.schemas import LeakType, PolicyDoc
 
 PERIOD = {"start_date": date(2026, 9, 1), "end_date": date(2026, 11, 30)}
 
@@ -542,3 +542,46 @@ def test_get_policies_는_진행_중인_정책을_요청_순서대로_가져온�
     assert tools.get_policies([]) == []
     with pytest.raises(ValueError):
         tools.get_policies([str(i) for i in range(tools.MAX_POLICY_IDS + 1)])
+
+
+def _policy(name, category, subcategory):
+    return PolicyDoc(
+        policy_id="p",
+        name=name,
+        scope="jeju",
+        category=category,
+        subcategory=subcategory,
+        supervising_org="제주특별자치도",
+        distance=0.1,
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "category", "subcategory", "expected"),
+    [
+        ("청년미래적금", "금융･복지･문화", "취약계층 및 금융지원", True),
+        ("청년 자산형성 지원(청년도약계좌)", "복지문화", "취약계층 및 금융지원", True),
+        ("청년 전월세 대출보증", "주거", "전월세 및 주거급여 지원", True),
+        ("제주 일자리 재형저축 사업", "일자리", "취업", True),  # 분야는 일자리지만 자산형성
+        ("청년 공공일자리사업", "일자리", "취업", False),
+        ("청년 희망이음 일자리(청년인턴)사업", "일자리", "취업", False),
+        ("청년 체인지 메이커 아카데미 운영", "교육", "미래역량강화", False),
+        ("청년 문화예술 패스", "금융･복지･문화", "문화활동 및 생활지원", False),
+    ],
+)
+def test_정책은_금융_주거_자산형성_분야만_찾는다(name, category, subcategory, expected):
+    assert tools.is_finance_policy(_policy(name, category, subcategory)) is expected
+
+
+def test_search_policies_는_분야_조건을_SQL_에_넣는다():
+    with (
+        patch.object(tools, "embed", return_value=[[0.1, 0.2]]),
+        patch.object(tools, "query", return_value=[]) as query,
+    ):
+        tools.search_policies("제주 청년 전세", 6)
+
+    sql, params = query.call_args.args
+    assert "@finance_category" in sql and "@finance_name" in sql
+    assert params["finance_category"] == tools.FINANCE_CATEGORY
+    assert params["finance_subcategory"] == tools.FINANCE_SUBCATEGORY
+    assert params["search_k"] == 30 and params["top_k"] == 6

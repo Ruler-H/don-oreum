@@ -597,9 +597,27 @@ def get_policies(policy_ids: list[str]) -> list[PolicyDoc]:
     return sorted((PolicyDoc(**r) for r in rows), key=lambda d: order[d.policy_id])
 
 
+# 재무 목표와 관계있는 분야만 찾는다 (금융·주거·자산형성). 일자리·교육·참여·문화 사업은 뺀다.
+# - 온통청년 분야: 주거 > …, 금융･복지･문화(복지문화) > 취약계층 및 금융지원
+# - 분야가 '일자리'로 등록된 자산형성 사업(예: 제주 일자리 재형저축 사업)은 이름으로 넣는다
+FINANCE_CATEGORY = "주거"
+FINANCE_SUBCATEGORY = "금융지원"
+FINANCE_NAME = "저축|적금|자산|재형|계좌|대출|보증|월세|전세|주거|주택"
+
+
+def is_finance_policy(doc: PolicyDoc) -> bool:
+    """search_policies 의 분야 조건과 같은 판정 (테스트·설명용)."""
+    return bool(
+        FINANCE_CATEGORY in (doc.category or "")
+        or FINANCE_SUBCATEGORY in (doc.subcategory or "")
+        or re.search(FINANCE_NAME, doc.name)
+    )
+
+
 def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
     """청년정책을 의미 검색한다 (Vertex AI 임베딩 + BigQuery VECTOR_SEARCH, 진행 중인 정책만).
 
+    금융·주거·자산형성 분야만 찾는다 (is_finance_policy 와 같은 조건).
     정책 벡터는 manage.py embed_youth_policies 로 만든다.
     """
     if not 1 <= top_k <= 50:
@@ -619,10 +637,22 @@ def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
         ) AS v
         JOIN `{policies}` AS p ON p.policy_id = v.base.policy_id
         WHERE p.is_active  -- VECTOR_SEARCH 첫 인자에는 JOIN 을 못 쓰므로 넉넉히 찾고 거른다
+          AND (
+            STRPOS(IFNULL(p.category, ''), @finance_category) > 0
+            OR STRPOS(IFNULL(p.subcategory, ''), @finance_subcategory) > 0
+            OR REGEXP_CONTAINS(p.name, @finance_name)
+          )
         ORDER BY v.distance
         LIMIT @top_k
         """,
-        {"query_embedding": vector, "search_k": top_k * 3, "top_k": top_k},
+        {
+            "query_embedding": vector,
+            "search_k": top_k * 5,  # 분야 조건으로 거르는 만큼 더 넉넉히
+            "top_k": top_k,
+            "finance_category": FINANCE_CATEGORY,
+            "finance_subcategory": FINANCE_SUBCATEGORY,
+            "finance_name": FINANCE_NAME,
+        },
     )
     return [PolicyDoc(**r) for r in rows]
 
