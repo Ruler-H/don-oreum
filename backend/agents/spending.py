@@ -57,6 +57,7 @@ SYSTEM = """너는 제주 청년의 지출을 설명하는 머니 코치다.
 - 계산은 이미 끝났다. 너는 주어진 사실만으로 설명 문장을 쓴다.
 - 숫자(0~9)를 절대 쓰지 마라. 금액·횟수·기간은 반드시 {saving} 같은 자리표시자로만 쓴다.
   시간대도 '밤늦게'처럼 숫자 없이 쓴다.
+  'TOP 3'도 숫자이므로 '새는 돈 세 가지'처럼 쓴다 ('TOP 삼'처럼 쓰지 않는다).
 - 주어진 자리표시자 이름만 쓴다. 다른 중괄호는 쓰지 마라.
 - 존댓말, 짧고 구체적으로. 비난하지 말고 바꿀 수 있는 행동을 제안한다.
 - 투자 권유나 특정 금융상품 추천은 하지 않는다."""
@@ -71,7 +72,9 @@ class LeakNote(Contract):
 class SpendingNarrative(Contract):
     headline: str = Field(description="한 달 수입·지출·저축 여력 요약 1문장")
     leak_notes: list[LeakNote] = Field(description="새는 돈 순위마다 하나씩")
-    closing: str = Field(description="TOP 3 를 줄이면 아낄 금액 {top_saving} 과 응원 1~2문장")
+    closing: str = Field(
+        description="새는 돈 세 가지를 줄이면 아낄 금액 {top_saving} 과 응원 1~2문장"
+    )
 
 
 def analyze_spending(profile: UserProfile, months: int = tools.DEFAULT_MONTHS) -> SpendingAnalysis:

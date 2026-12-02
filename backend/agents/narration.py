@@ -51,14 +51,19 @@ def render(text: str, values: Mapping[str, str]) -> str:
         if len(last) >= 2 and not any(ch.isdigit() for ch in last):
             rendered = rendered.replace(f"{value} {last}", value)
     # 값이 '2회'인데 문장이 '{count}번'이면 '2회번'이 된다
-    return _COUNT_DOUBLED.sub(r"\1회", rendered)
+    rendered = _COUNT_DOUBLED.sub(r"\1회", rendered)
+    # 숫자를 못 쓰게 하면 'TOP 3'을 'TOP 삼'·'TOP 세'로 쓴다. 숫자로 되돌리고 조사를 맞춘다
+    return _TOP_THREE.sub(lambda m: "TOP 3" + _top_particle(m[1]), rendered)
 
 
 _BOTH_PARTICLES = re.compile(r"\}(을|를|이|가|은|는|과|와)\((?:을|를|이|가|은|는|과|와)\)")
 _COUNT_DOUBLED = re.compile(r"(\d)회\s?번")
+_TOP_THREE = re.compile(r"TOP\s*(?:삼|셋)(을|를|이|가|은|는|과|와|으로|로|의)?(?![가-힣])")
 
 
-_PLACEHOLDER = re.compile(r"\{(\w+)\}(으로|로|을|를|이|가|은|는|과|와)?")
+_PLACEHOLDER = re.compile(
+    r"\{(\w+)\}(으로|로|이에요|예요|이나|이라|을|를|이|가|은|는|과|와|나|라)?"
+)
 # (받침 있을 때, 받침 없을 때)
 _PARTICLES = {
     "을": ("을", "를"),
@@ -71,9 +76,21 @@ _PARTICLES = {
     "와": ("과", "와"),
     "으로": ("으로", "로"),
     "로": ("으로", "로"),
+    "이에요": ("이에요", "예요"),
+    "예요": ("이에요", "예요"),
+    "이나": ("이나", "나"),
+    "나": ("이나", "나"),
+    "이라": ("이라", "라"),
+    "라": ("이라", "라"),
 }
 # 끝이 한글이 아닐 때 읽는 소리의 받침 여부 (%: 퍼센트)
 _TRAILING_BATCHIM = {"%": False}
+
+
+def _top_particle(particle: str | None) -> str:
+    if not particle:
+        return ""
+    return particle if particle == "의" else _particle("3", particle)
 
 
 def _particle(value: str, particle: str) -> str:

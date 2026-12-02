@@ -98,3 +98,31 @@ def test_값의_끝_단어를_문장이_다시_쓰면_한_번만():
     )
     # 숫자가 들어간 끝 단어(금액)는 건드리지 않는다
     assert render("{amount} 원 단위", values) == "20만 원 원 단위"
+
+
+@pytest.mark.parametrize(
+    ("template", "value", "expected"),
+    [
+        ("{v}이나 반복", "14회", "14회나 반복"),
+        ("{v}나 반복", "7만 원", "7만 원이나 반복"),
+        ("{v}이라 좋아요", "10개월", "10개월이라 좋아요"),
+        ("{v}라 좋아요", "600만 원", "600만 원이라 좋아요"),
+        ("총 {v}예요", "10개월", "총 10개월이에요"),
+        ("총 {v}이에요", "3회", "총 3회예요"),
+    ],
+)
+def test_이나_이라_이에요도_값에_맞춘다(template, value, expected):
+    assert render(template, {"v": value}) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("TOP 삼의 지출을 줄이면", "TOP 3의 지출을 줄이면"),
+        ("TOP 삼를 줄이면", "TOP 3을 줄이면"),
+        ("새는 돈 TOP 삼", "새는 돈 TOP 3"),
+        ("새는 돈 세 가지", "새는 돈 세 가지"),
+    ],
+)
+def test_TOP_삼은_숫자로_되돌린다(text, expected):
+    assert render(text, {}) == expected
