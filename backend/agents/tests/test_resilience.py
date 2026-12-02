@@ -48,7 +48,7 @@ def snapshots(settings, tmp_path, mocked):  # noqa: F811
 
 def test_혜택_탐색이_시간을_넘기면_혜택만_비우고_나머지는_정상(mocked, short_timeouts):  # noqa: F811
     events = []
-    with patch("agents.benefits.generate_json", side_effect=slow(1.0)):
+    with patch("agents.policy_rules.generate_json", side_effect=slow(1.0)):
         result = asyncio.run(orchestrator.run_plan("u001", on_event=events.append))
 
     assert result.degraded == ["benefits"]

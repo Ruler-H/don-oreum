@@ -14,13 +14,12 @@ from django.core.cache import cache
 from django.urls import reverse
 
 from agents import benefits as benefit_agent
-from agents import orchestrator, tools
-from agents.benefits import BenefitJudgements
+from agents import orchestrator, policy_rules, tools
 from agents.guardrail import TextFinding, TextReview
 from agents.mcp_client import DonOreumTools, ToolNotFound
-from agents.schemas import LocalCurrencySaving, SavingsOffer
+from agents.schemas import BenefitType, LocalCurrencySaving, SavingsOffer
 from agents.tests.test_api import GOAL
-from agents.tests.test_benefits import doc, judgement
+from agents.tests.test_benefits import doc
 from agents.tests.test_planner import narrative
 from agents.tests.test_products import PITCH, SAVING_A
 from agents.tests.test_spending import GOOD, LEAKS, PROFILE, SUMMARY
@@ -54,7 +53,14 @@ NO_LOCAL = LocalCurrencySaving(
 POLICY = doc("p1", "청년월세 지원")
 # 월 금액 0 이면 플래너가 신청 행동으로 넣지 않는다
 # (행동 4개 유지, 혜택 행동은 test_planner 에서 검증)
-JUDGED = BenefitJudgements(policies=[judgement(1, "needs_check", 0, ["무주택 확인"])])
+# POLICY 는 미리 구조화한 조건이 없어 판정 때 구조화한다 (Gemini 응답)
+JUDGED = policy_rules._Batch(
+    policies=[
+        policy_rules._Extracted(
+            policy_no=1, benefit_type=BenefitType.HOUSING, other_conditions=["무주택 확인"]
+        )
+    ]
+)
 
 
 @pytest.fixture(autouse=True)
@@ -87,7 +93,7 @@ def mocked():
             patch("agents.spending.generate_json", return_value=GOOD)
         )
         stack.enter_context(patch("agents.products.generate_json", return_value=PITCH))
-        stack.enter_context(patch("agents.benefits.generate_json", return_value=JUDGED))
+        stack.enter_context(patch("agents.policy_rules.generate_json", return_value=JUDGED))
         m["planner_llm"] = stack.enter_context(
             patch("agents.planner.generate_json", return_value=narrative(4))
         )
@@ -360,7 +366,7 @@ def test_단계마다_시작과_끝_이벤트를_보내고_2단계는_모두_시
     mocked["spending_llm"].side_effect = slowly(GOOD)
     with (
         patch("agents.products.generate_json", side_effect=slowly(PITCH)),
-        patch("agents.benefits.generate_json", side_effect=slowly(JUDGED)),
+        patch("agents.policy_rules.generate_json", side_effect=slowly(JUDGED)),
     ):
         result = asyncio.run(orchestrator.run_plan("u001", on_event=events.append))
 

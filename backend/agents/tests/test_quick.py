@@ -117,18 +117,27 @@ def test_SSE_quick_plan(client, mocked):  # noqa: F811
     assert {kind for kind, _ in events[:-1]} == {"step", "tool"}
 
 
-def test_주거_혼인_가구원_수가_혜택_판정_입력에_들어간다(mocked):  # noqa: F811
+def test_주거_혼인_가구원_수가_혜택_판정에_쓰인다(mocked):  # noqa: F811
     from unittest.mock import patch
 
-    from agents import benefits
-    from agents.tests.test_orchestrator import JUDGED
+    from agents import policy_rules
+    from agents.schemas import BenefitType
 
+    # 신혼부부 대상 정책: 기혼이면 혼인 조건 충족, 남은 조건만 확인 필요
+    married_only = policy_rules._Batch(
+        policies=[
+            policy_rules._Extracted(
+                policy_no=1,
+                benefit_type=BenefitType.HOUSING,
+                marital="married_or_parent",
+                other_conditions=["무주택 세대"],
+            )
+        ]
+    )
     req = REQ.model_copy(update={"housing": "전세", "marital_status": "기혼", "household_size": 3})
-    with patch.object(benefits, "generate_json", return_value=JUDGED) as llm:
+    with patch.object(policy_rules, "generate_json", return_value=married_only):
         result = asyncio.run(quick.run_quick(req, use_cache=False))
 
-    prompt = llm.call_args.args[0]
-    assert '"혼인": "기혼"' in prompt
-    assert '"가구원 수": "3명"' in prompt
-    assert "세입자" in prompt
+    [benefit] = [b for b in result.benefits.benefits if b.benefit_id == "p1"]
+    assert benefit.unmet_conditions == ["무주택 세대 확인 필요"]
     assert (result.profile.housing_type, result.profile.household_size) == ("전세", 3)

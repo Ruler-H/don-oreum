@@ -25,6 +25,7 @@ from agents.schemas import (
     LocalCurrencyItem,
     LocalCurrencySaving,
     PolicyDoc,
+    PolicyRequirements,
     SavingConditions,
     SavingsGoal,
     SavingsOffer,
@@ -568,12 +569,22 @@ POLICY_EMBEDDING_TABLE = "youth_policy_embeddings"
 
 
 MAX_POLICY_IDS = 20
-_POLICY_COLUMNS = """
+REQUIREMENTS_TABLE = "policy_requirements"  # manage.py extract_policy_requirements
+POLICY_BASE_COLUMNS = """
     p.policy_id, p.name, p.scope, p.category, p.subcategory, p.supervising_org,
     p.min_age, p.max_age, p.income_condition, p.description, p.support,
     p.extra_qualification, p.excluded_target, p.apply_period, p.apply_url,
     p.ref_url, p.biz_end
 """
+_POLICY_COLUMNS = POLICY_BASE_COLUMNS + ", r.requirements AS requirements_json"
+# 미리 구조화한 자격 조건 (없으면 판정 때 구조화한다)
+_REQUIREMENTS_JOIN = "LEFT JOIN `{requirements}` AS r ON r.policy_id = p.policy_id"
+
+
+def _policy_doc(row: dict[str, Any]) -> PolicyDoc:
+    raw = row.pop("requirements_json", None)
+    requirements = PolicyRequirements.model_validate_json(raw) if raw else None
+    return PolicyDoc(**row, requirements=requirements)
 
 
 def get_policies(policy_ids: list[str]) -> list[PolicyDoc]:
@@ -589,12 +600,13 @@ def get_policies(policy_ids: list[str]) -> list[PolicyDoc]:
         f"""
         SELECT {_POLICY_COLUMNS}, 0.0 AS distance
         FROM `{table_id(POLICY_TABLE)}` AS p
+        {_REQUIREMENTS_JOIN.format(requirements=table_id(REQUIREMENTS_TABLE))}
         WHERE p.policy_id IN UNNEST(@policy_ids) AND p.is_active
         """,
         {"policy_ids": policy_ids},
     )
     order = {pid: i for i, pid in enumerate(policy_ids)}
-    return sorted((PolicyDoc(**r) for r in rows), key=lambda d: order[d.policy_id])
+    return sorted((_policy_doc(r) for r in rows), key=lambda d: order[d.policy_id])
 
 
 # 재무 목표와 관계있는 분야만 찾는다 (금융·주거·자산형성). 일자리·교육·참여·문화 사업은 뺀다.
@@ -636,6 +648,7 @@ def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
             distance_type => 'COSINE'
         ) AS v
         JOIN `{policies}` AS p ON p.policy_id = v.base.policy_id
+        {_REQUIREMENTS_JOIN.format(requirements=table_id(REQUIREMENTS_TABLE))}
         WHERE p.is_active  -- VECTOR_SEARCH 첫 인자에는 JOIN 을 못 쓰므로 넉넉히 찾고 거른다
           AND (
             STRPOS(IFNULL(p.category, ''), @finance_category) > 0
@@ -654,7 +667,7 @@ def search_policies(query_text: str, top_k: int = 10) -> list[PolicyDoc]:
             "finance_name": FINANCE_NAME,
         },
     )
-    return [PolicyDoc(**r) for r in rows]
+    return [_policy_doc(r) for r in rows]
 
 
 def parse_age_range(text: str | None) -> tuple[int, int] | None:

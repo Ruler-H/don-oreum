@@ -243,6 +243,69 @@ class SpendingAnalysis(Contract):
 # ---------------------------------------------------------------------------
 
 
+class BenefitType(StrEnum):
+    CASH = "cash"  # 현금성 지원금
+    TRANSPORT = "transport"  # 교통비 지원
+    HOUSING = "housing"  # 월세·주거 지원
+    ASSET_MATCHING = "asset_matching"  # 자산형성 매칭 (정부 기여금 등)
+    LOAN = "loan"  # 대출·보증 (자격이 맞아도 금융기관 심사를 거쳐 결정)
+    TAX = "tax"  # 세제 혜택
+    OTHER = "other"
+
+
+class Eligibility(StrEnum):
+    ELIGIBLE = "eligible"  # 프로필로 조건 충족 확인
+    NEEDS_CHECK = "needs_check"  # 소득 증빙 등 추가 확인 필요
+    INELIGIBLE = "ineligible"
+
+
+class PolicyRequirements(Contract):
+    """정책 원문에서 뽑은 자격 조건 (사용자와 상관없이 정책마다 한 번, manage.py
+    extract_policy_requirements → BigQuery policy_requirements).
+
+    프로필로 판단할 수 있는 조건(혼인·주거·고용·지역·소득)은 구조화해 코드가 판정하고
+    (agents.policy_rules), 프로필로 알 수 없는 조건만 other_conditions 에 남겨
+    '확인 필요'로 보여 준다.
+    """
+
+    benefit_type: BenefitType
+    monthly_value: int = Field(
+        default=0, ge=0, description="원문에 적힌 월 지원 금액(원), 없으면 0"
+    )
+    related_categories: list[str] = Field(default_factory=list)
+    conditions: list[str] = Field(default_factory=list, description="핵심 자격 조건 요약 2~4개")
+    marital: Literal["any", "married_or_parent"] = Field(
+        default="any", description="married_or_parent: 신혼부부·기혼·예비부부·자녀 양육 가구 대상"
+    )
+    living_apart: bool = Field(
+        default=False, description="부모와 따로 사는 청년(독립 세대·세대주) 대상"
+    )
+    homeless: bool = Field(default=False, description="무주택자 대상")
+    public_rental: Literal["any", "required", "excluded"] = Field(
+        default="any",
+        description="공공임대주택(행복주택 등) 입주자 대상(required) / 제외(excluded)",
+    )
+    employment: Literal["any", "employed", "regular", "unemployed", "student", "self_employed"] = (
+        Field(default="any", description="고용 조건")
+    )
+    region: str | None = Field(
+        default=None, description="제주 안 특정 시·읍·면 거주 조건 (예: 서귀포시). 없으면 null"
+    )
+    median_income_limit: int | None = Field(
+        default=None, ge=1, le=500, description="본인 가구 기준 중위소득 N% 이하"
+    )
+    personal_income_limit: int | None = Field(
+        default=None, ge=1, description="본인 연 소득(총급여) 상한(원)"
+    )
+    other_conditions: list[str] = Field(
+        default_factory=list, description="프로필로 판단할 수 없는 조건 (확인 필요로 보여 줌)"
+    )
+    exclusions: list[str] = Field(
+        default_factory=list,
+        description="참여 제한 대상 (연체자·중복 수혜 등). 해당하지 않는다고 보고 판정에 쓰지 않음",
+    )
+
+
 class PolicyDoc(Contract):
     """벡터 검색으로 찾은 청년정책 한 건 (BigQuery youth_policies)."""
 
@@ -266,6 +329,9 @@ class PolicyDoc(Contract):
     )
     biz_end: date | None = None
     distance: float = Field(description="쿼리와의 코사인 거리 (작을수록 가깝다)")
+    requirements: PolicyRequirements | None = Field(
+        default=None, description="미리 구조화한 자격 조건 (없으면 판정 때 추출)"
+    )
 
 
 class BenefitInput(Contract):
@@ -275,22 +341,6 @@ class BenefitInput(Contract):
     query: str | None = Field(
         default=None, description="추가 관심사 (예: 월세, 교통비). 없으면 프로필로만 검색"
     )
-
-
-class BenefitType(StrEnum):
-    CASH = "cash"  # 현금성 지원금
-    TRANSPORT = "transport"  # 교통비 지원
-    HOUSING = "housing"  # 월세·주거 지원
-    ASSET_MATCHING = "asset_matching"  # 자산형성 매칭 (정부 기여금 등)
-    LOAN = "loan"  # 대출·보증 (자격이 맞아도 금융기관 심사를 거쳐 결정)
-    TAX = "tax"  # 세제 혜택
-    OTHER = "other"
-
-
-class Eligibility(StrEnum):
-    ELIGIBLE = "eligible"  # 프로필로 조건 충족 확인
-    NEEDS_CHECK = "needs_check"  # 소득 증빙 등 추가 확인 필요
-    INELIGIBLE = "ineligible"
 
 
 class Benefit(Contract):
