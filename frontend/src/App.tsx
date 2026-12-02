@@ -6,6 +6,7 @@ import { Disclaimer } from './components/Disclaimer';
 import { OreumSteps } from './components/OreumSteps';
 import { PlanHeadline } from './components/PlanHeadline';
 import { PlanNotice } from './components/PlanNotice';
+import { OreumHero } from './components/OreumHero';
 import { PersonaPicker } from './components/PersonaPicker';
 import { PlanSection } from './components/PlanSection';
 import { QuickForm } from './components/QuickForm';
@@ -88,6 +89,7 @@ export function App() {
         <h1 className="header__title">돈오름</h1>
         <p className="header__tagline">오름을 오르듯, 지출 점검부터 적금까지 한 걸음씩</p>
         <p className="header__note">합성 데이터 기반 데모 · 정보 제공용이며 금융 자문이 아닙니다</p>
+        {!persona && !quickMode && <OreumHero />}
       </header>
 
       <main>

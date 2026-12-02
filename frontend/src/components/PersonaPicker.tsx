@@ -53,28 +53,28 @@ export function PersonaPicker({ personas, selectedId, onSelect, quickSelected, o
             >
               <span className="personas__name">
                 {p.name} <span className="personas__age num">{p.age}세</span>
+                <span className="badge badge--keyword">{p.keyword}</span>
               </span>
               <span className="personas__summary">{p.summary}</span>
               <span className="personas__goal">목표 · {p.goal}</span>
             </button>
           </li>
         ))}
-        {onQuick && (
-          <li>
-            <button
-              type="button"
-              className="personas__item personas__item--quick"
-              aria-pressed={Boolean(quickSelected)}
-              onClick={onQuick}
-            >
-              <span className="personas__name">내 조건으로 해 보기</span>
-              <span className="personas__summary">
-                나이·소득·주거·목표 몇 가지만 넣으면 혜택과 적금을 찾아요
-              </span>
-            </button>
-          </li>
-        )}
       </ul>
+      {onQuick && (
+        <div className="personas__quick">
+          <p className="personas__or">또는 내 조건으로</p>
+          <button
+            type="button"
+            className="button button--block"
+            aria-pressed={Boolean(quickSelected)}
+            onClick={onQuick}
+          >
+            내 조건으로 해 보기
+          </button>
+          <p className="muted">나이·소득·주거·목표 몇 가지만 넣으면 혜택과 적금을 찾아요</p>
+        </div>
+      )}
     </section>
   );
 }

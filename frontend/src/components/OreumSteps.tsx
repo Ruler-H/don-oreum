@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { Agent, ProgressEvent, UserPlan } from '../api/types';
 import { agentProgress, isFinished, type AgentStatus } from '../lib/agents';
 import { formatRate } from '../lib/format';
+import { STEP_LABELS } from '../lib/steps';
 
 type Step = {
   id: string;
@@ -16,13 +17,13 @@ type Step = {
 const STEPS: Step[] = [
   {
     id: 'spending',
-    label: '지출 점검',
+    label: STEP_LABELS[0],
     agents: ['data', 'spending'],
     detail: (plan) => `새는 돈 ${Math.min(plan.spending.leaks.length, 3)}곳`,
   },
   {
     id: 'benefits',
-    label: '혜택 찾기',
+    label: STEP_LABELS[1],
     agents: ['benefits'],
     detail: (plan) => {
       const possible = plan.benefits.benefits.filter((b) => b.eligibility !== 'ineligible');
@@ -31,7 +32,7 @@ const STEPS: Step[] = [
   },
   {
     id: 'savings',
-    label: '적금 시작',
+    label: STEP_LABELS[2],
     agents: ['products'],
     detail: (plan) => {
       const pick = plan.products.candidates.find(
@@ -42,7 +43,7 @@ const STEPS: Step[] = [
   },
   {
     id: 'plan',
-    label: '이번 달 계획',
+    label: STEP_LABELS[3],
     agents: ['planner', 'guardrail'],
     detail: (plan) => `할 일 ${plan.plan.actions.length}개`,
   },

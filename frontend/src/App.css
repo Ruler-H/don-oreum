@@ -465,10 +465,6 @@
 }
 
 /* 직접 입력 */
-.personas__item--quick {
-  border-style: dashed;
-}
-
 .quick {
   display: grid;
   gap: var(--space-3);
@@ -591,8 +587,10 @@
   font-weight: var(--font-weight-strong);
 }
 
+/* 결과 화면의 '내 조건으로 해 보기' 칩: 페르소나와 구분되게 초록 글자 */
 .chips__item--quick {
-  border-style: dashed;
+  color: var(--color-primary-strong);
+  border-color: var(--color-primary);
 }
 
 /* 결과로 스크롤할 때 위에 조금 여유 */
@@ -881,4 +879,85 @@
 .table td {
   padding-left: var(--space-3);
   white-space: nowrap;
+}
+
+/* 첫 화면: 오름 실루엣과 네 단계 (오름 초록 한 가지 색의 명도만) */
+.hero {
+  margin: var(--space-5) 0 0;
+}
+
+.hero__art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero__back {
+  fill: var(--color-surface-sunken);
+}
+
+.hero__hill {
+  fill: var(--color-primary-soft);
+}
+
+.hero__ridge {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+
+.hero__stop circle {
+  fill: var(--color-primary-strong);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.hero__stop text {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  fill: var(--color-on-primary);
+}
+
+.hero__steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.hero__index {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary-strong);
+}
+
+/* 페르소나 카드의 이야기 배지 */
+.badge--keyword {
+  color: var(--color-primary-strong);
+  border-color: var(--color-primary-soft);
+  background: var(--color-primary-soft);
+  font-weight: var(--font-weight-strong);
+}
+
+/* 직접 입력: 페르소나 목록 아래 눈에 띄는 버튼 (부스에서 직접 써 보도록) */
+.personas__quick {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  text-align: center;
+}
+
+.personas__or {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.button--block {
+  width: 100%;
+  margin-top: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--radius-md);
 }

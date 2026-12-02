@@ -482,6 +482,30 @@ describe('App', () => {
     );
   });
 
+  it('첫 화면: 오름 일러스트에 네 단계, 페르소나 이야기 배지, 직접 입력 버튼', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockImplementation(() => new Promise(() => {}));
+    render(<App />);
+
+    const hero = screen.getByRole('img', { name: /오름을 오르는 네 단계/ });
+    expect(hero).toHaveAccessibleName(
+      '오름을 오르는 네 단계: 지출 점검, 혜택 찾기, 적금 시작, 이번 달 계획',
+    );
+    expect(hero.querySelectorAll('.hero__stop')).toHaveLength(4);
+    for (const [name, keyword] of [
+      ['하늘', '새는 돈'],
+      ['은별', '전세 보증금'],
+      ['바다', '첫 적금'],
+    ]) {
+      expect(screen.getByRole('button', { name: new RegExp(name) })).toHaveTextContent(keyword);
+    }
+    const quick = screen.getByRole('button', { name: '내 조건으로 해 보기' });
+    expect(quick).toHaveClass('button');
+
+    // 사람을 고르면 일러스트는 접고 결과의 오름 단계를 보여 준다
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+    expect(screen.queryByRole('img', { name: /오름을 오르는 네 단계/ })).not.toBeInTheDocument();
+  });
+
   it('서버에 닿지 못하면 미리 받아 둔 스냅샷을 안내와 함께 보여 준다', async () => {
     vi.spyOn(planApi, 'fetchSnapshot').mockResolvedValue({ ...PLAN, source: 'snapshot' });
     vi.spyOn(planApi, 'streamPlan').mockRejectedValue(new TypeError('Failed to fetch'));
