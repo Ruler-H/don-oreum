@@ -353,52 +353,177 @@
 
 /* 에이전트 진행 상황 */
 .agents {
+  display: grid;
+  gap: var(--space-2);
   margin-top: var(--space-3);
-  border-top: var(--border-width) solid var(--color-border);
   font-size: var(--font-size-body);
+}
+
+/* 실행 단계 한 줄. 동시에 도는 에이전트는 나란히 */
+.agents__stage[data-parallel] {
+  padding: var(--space-2);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.agents__together {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-primary-strong);
+}
+
+.agents__row {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--space-2);
 }
 
 .agents__item {
   display: grid;
-  grid-template-columns: var(--space-4) auto 1fr auto;
-  align-items: baseline;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
-  border-bottom: var(--border-width) solid var(--color-border);
+  grid-template-columns: auto 1fr auto;
+  align-content: start;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
   color: var(--color-text-muted);
 }
 
-.agents__mark {
+.agents__item[data-status='running'] {
+  border-color: var(--color-primary);
+}
+
+/* 상태 아이콘: 대기 빈 원 / 작업 중 도는 고리 / 끝 초록 체크 / 대체 회색 / 실패 붉은 흙 */
+.agents__icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 2px solid var(--color-disabled);
+  border-radius: 50%;
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-bold);
-  color: var(--color-primary);
+  line-height: 1;
+  color: var(--color-on-primary);
+}
+
+.agents__item[data-status='running'] .agents__icon {
+  border-color: var(--color-primary-soft);
+  border-top-color: var(--color-primary);
+  animation: spin 0.9s linear infinite;
+}
+
+.agents__item[data-status='done'] .agents__icon {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.agents__item[data-status='fallback'] .agents__icon {
+  border-color: var(--color-text-muted);
+  background: var(--color-text-muted);
+}
+
+.agents__item[data-status='error'] .agents__icon {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
 }
 
 .agents__name {
+  align-self: center;
   font-weight: var(--font-weight-strong);
   color: var(--color-text);
-  transition: color var(--duration-fast);
 }
 
 .agents__item[data-status='waiting'] .agents__name {
   color: var(--color-text-muted);
 }
 
-.agents__detail {
-  font-size: var(--font-size-caption);
-}
-
+/* 한 줄짜리 단계: 아이콘 · 이름 · 상태를 한 줄에, 설명과 도구는 그 아래 */
 .agents__status {
+  align-self: center;
   font-size: var(--font-size-caption);
   text-align: right;
 }
 
+.agents__detail,
+.agents__more {
+  grid-column: 2 / -1;
+  font-size: var(--font-size-caption);
+}
+
+/* 나란히 놓인 칸은 좁으니 상태를 이름 아래로 */
+.agents__stage[data-parallel] .agents__item {
+  grid-template-columns: auto 1fr;
+  padding: var(--space-2);
+}
+
+.agents__stage[data-parallel] .agents__status,
+.agents__stage[data-parallel] .agents__detail,
+.agents__stage[data-parallel] .agents__more {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+
+.agents__stage[data-parallel] .agents__name {
+  white-space: nowrap;
+}
+
 .agents__item[data-status='running'] .agents__status {
   color: var(--color-primary-strong);
-  animation: pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+.agents__item[data-status='done'] .agents__status {
+  color: var(--color-text-secondary);
+}
+
+.agents__item[data-status='fallback'] .agents__status {
+  color: var(--color-text-secondary);
 }
 
 .agents__item[data-status='error'] .agents__status {
   color: var(--color-danger);
+}
+
+/* 에이전트가 부른 MCP 도구: 기본은 접고, 펼치면 작은 코드 배지 */
+.agents__more summary {
+  cursor: pointer;
+  color: var(--color-info);
+}
+
+.agents__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.agents__tool {
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-caption);
+  color: var(--color-info);
+  background: var(--color-info-soft);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.agents__tool[data-status='start'] {
+  color: var(--color-text-muted);
+  background: var(--color-surface-sunken);
+  animation: pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+.agents__tool[data-status='error'] {
+  color: var(--color-danger);
+  text-decoration: line-through;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 .agents-summary {
@@ -425,31 +550,6 @@
   background: var(--color-info-soft);
   font-size: var(--font-size-body);
   color: var(--color-text-secondary);
-}
-
-.agents__item[data-status='fallback'] .agents__status {
-  color: var(--color-text-secondary);
-}
-
-/* 에이전트가 부른 MCP 도구 */
-.agents__tools {
-  grid-column: 2 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-caption);
-  color: var(--color-info);
-}
-
-.agents__tool[data-status='start'] {
-  color: var(--color-text-muted);
-  animation: pulse var(--duration-pulse) ease-in-out infinite;
-}
-
-.agents__tool[data-status='error'] {
-  color: var(--color-danger);
-  text-decoration: line-through;
 }
 
 /* 데모·정보 제공용 안내 (머리말, 하단 고지 앞 두 줄) */
@@ -918,7 +1018,7 @@
   fill: var(--color-on-primary);
 }
 
-.hero__steps ol {
+.hero__steps {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-1);
@@ -960,4 +1060,60 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   border-radius: var(--radius-md);
+}
+
+/* 진행 화면: 단계 점은 상태대로, 깃발은 끝난 단계까지 한 칸씩 오른다 */
+.hero--progress {
+  display: block;
+  margin: var(--space-3) 0 0;
+}
+
+.hero__stop[data-status='waiting'] circle {
+  fill: var(--color-surface);
+  stroke: var(--color-disabled);
+}
+
+.hero__stop[data-status='waiting'] text {
+  fill: var(--color-text-muted);
+}
+
+.hero__stop[data-status='running'] circle {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+  stroke-width: 3;
+  animation: pulse var(--duration-pulse) ease-in-out infinite;
+}
+
+.hero__stop[data-status='running'] text {
+  fill: var(--color-primary-strong);
+}
+
+.hero__stop[data-status='error'] circle {
+  fill: var(--color-danger);
+}
+
+.hero__flag {
+  transition: transform var(--duration-step) var(--ease-climb);
+}
+
+.hero__flag line {
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+.hero__flag path {
+  fill: var(--color-money-accent);
+}
+
+.hero__steps li[data-status='waiting'] {
+  color: var(--color-text-muted);
+}
+
+.hero__steps li[data-status='waiting'] .hero__index {
+  color: var(--color-disabled);
+}
+
+.hero__steps li[data-status='running'] .hero__label {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-primary-strong);
 }

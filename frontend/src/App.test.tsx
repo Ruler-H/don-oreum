@@ -438,14 +438,26 @@ describe('App', () => {
     step('start', 'benefits');
     step('start', 'products');
 
-    // 세 에이전트가 동시에 일한다
+    // 세 에이전트가 동시에 일한다: 한 줄에 나란히, 작업 중 아이콘
+    const together = within(agents).getByText('동시에 일하는 에이전트 3개').closest('li')!;
     for (const name of ['지출 분석', '혜택 탐색', '상품 비교']) {
       expect(row(name)).toHaveTextContent('일하는 중');
+      expect(row(name)).toHaveAttribute('data-status', 'running');
+      expect(together).toContainElement(row(name));
     }
     expect(row('데이터 조회')).toHaveTextContent('1.2초');
+    expect(row('데이터 조회').querySelector('.agents__icon')).toHaveTextContent('✓');
     expect(row('플래너')).toHaveTextContent('기다리는 중');
+    // 깃발: 아직 끝난 단계가 없다
+    expect(
+      screen.getByRole('img', { name: '오름 4단계 중 0단계까지 올랐어요' }),
+    ).toBeInTheDocument();
 
     step('done', 'spending', 2.9);
+    // 지출 점검(데이터 조회 + 지출 분석)이 끝나면 깃발이 한 칸 오른다
+    expect(
+      screen.getByRole('img', { name: '오름 4단계 중 1단계까지 올랐어요' }),
+    ).toBeInTheDocument();
     const steps = screen.getByRole('navigation', { name: '오름 단계' });
     expect(within(steps).getByText('지출 점검').closest('li')).toHaveAttribute(
       'data-status',
@@ -553,6 +565,12 @@ describe('App', () => {
     tool('done', 'search_savings');
     tool('start', 'get_saving_conditions');
 
+    // 도구 이름은 기본으로 접혀 있고, 몇 번 불렀는지만 보인다
+    const more = screen.getByText(/도구/, { selector: 'summary' }).closest('details')!;
+    expect(more).not.toHaveAttribute('open');
+    expect(more.querySelector('summary')).toHaveTextContent('도구 2번');
+    await userEvent.click(more.querySelector('summary')!);
+    expect(more).toHaveAttribute('open');
     const list = screen.getByRole('list', { name: '상품 비교가 부른 MCP 도구' });
     expect(within(list).getByText('search_savings')).toHaveAttribute('data-status', 'done');
     expect(within(list).getByText('get_saving_conditions')).toHaveAttribute('data-status', 'start');
@@ -601,11 +619,13 @@ describe('App', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     const agents = screen.getByRole('list', { name: '에이전트 진행 상황' });
-    expect(
-      within(agents)
-        .getAllByRole('listitem')
-        .map((li) => li.dataset.status),
-    ).toHaveLength(2);
+    // 혜택 탐색·상품 비교 두 에이전트만, 동시에 도니 한 줄에 나란히
+    const items = agents.querySelectorAll('.agents__item');
+    expect([...items].map((li) => li.textContent)).toEqual([
+      expect.stringContaining('혜택 탐색'),
+      expect.stringContaining('상품 비교'),
+    ]);
+    expect(within(agents).getByText('동시에 일하는 에이전트 2개')).toBeInTheDocument();
     expect(window.location.search).toBe('?mode=quick');
 
     respond(QUICK);

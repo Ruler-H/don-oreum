@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { Agent, ProgressEvent, UserPlan } from '../api/types';
-import { agentProgress, isFinished, type AgentStatus } from '../lib/agents';
+import { agentProgress, type AgentStatus } from '../lib/agents';
 import { formatRate } from '../lib/format';
-import { STEP_LABELS } from '../lib/steps';
+import { STEP_AGENTS, STEP_LABELS, stepStatuses } from '../lib/steps';
 
 type Step = {
   id: string;
@@ -18,13 +18,13 @@ const STEPS: Step[] = [
   {
     id: 'spending',
     label: STEP_LABELS[0],
-    agents: ['data', 'spending'],
+    agents: STEP_AGENTS[0],
     detail: (plan) => `새는 돈 ${Math.min(plan.spending.leaks.length, 3)}곳`,
   },
   {
     id: 'benefits',
     label: STEP_LABELS[1],
-    agents: ['benefits'],
+    agents: STEP_AGENTS[1],
     detail: (plan) => {
       const possible = plan.benefits.benefits.filter((b) => b.eligibility !== 'ineligible');
       return `혜택 ${possible.length}개`;
@@ -33,7 +33,7 @@ const STEPS: Step[] = [
   {
     id: 'savings',
     label: STEP_LABELS[2],
-    agents: ['products'],
+    agents: STEP_AGENTS[2],
     detail: (plan) => {
       const pick = plan.products.candidates.find(
         (c) => c.product_code === plan.products.recommended_product_code,
@@ -44,7 +44,7 @@ const STEPS: Step[] = [
   {
     id: 'plan',
     label: STEP_LABELS[3],
-    agents: ['planner', 'guardrail'],
+    agents: STEP_AGENTS[3],
     detail: (plan) => `할 일 ${plan.plan.actions.length}개`,
   },
 ];
@@ -60,23 +60,13 @@ const LOADING_TEXT: Record<AgentStatus, string> = {
 type Props = { plan: UserPlan | null; events: ProgressEvent[] | null };
 
 export function OreumSteps({ plan, events }: Props) {
-  const progress = events ? agentProgress(events) : null;
-
-  function statusOf(step: Step): AgentStatus {
-    if (plan) return 'done';
-    if (!progress) return 'waiting';
-    const statuses = step.agents.map((a) => progress[a].status);
-    if (statuses.includes('error')) return 'error';
-    if (statuses.every(isFinished)) return 'done';
-    if (statuses.some((s) => s !== 'waiting')) return 'running';
-    return 'waiting';
-  }
+  const statuses = stepStatuses(events ? agentProgress(events) : null, Boolean(plan));
 
   return (
     <nav className="steps" aria-label="오름 단계">
       <ol className="steps__list">
         {STEPS.map((step, i) => {
-          const status = statusOf(step);
+          const status = statuses[i];
           return (
             <li
               key={step.id}

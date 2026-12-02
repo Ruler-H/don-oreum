@@ -15,7 +15,9 @@ import { SavingsSection } from './components/SavingsSection';
 import { SpendingSection } from './components/SpendingSection';
 import { usePlan } from './hooks/usePlan';
 import { useQuickPlan } from './hooks/useQuickPlan';
+import { agentProgress } from './lib/agents';
 import { prefetchSnapshots } from './lib/snapshots';
+import { stepStatuses } from './lib/steps';
 import { findPersona, PERSONAS } from './personas';
 
 /** ?user=u002 · ?mode=quick 으로 바로 열 수 있다 (시연·스크린샷용) */
@@ -114,14 +116,19 @@ export function App() {
               <PlanHeadline name={persona.name} plan={state.plan.plan} />
             )}
 
-            <OreumSteps
-              plan={
-                state.status === 'success' && state.plan.guardrail.verdict !== 'block'
-                  ? state.plan
-                  : null
-              }
-              events={state.status === 'loading' ? state.events : null}
-            />
+            {state.status === 'loading' ? (
+              // 기다리는 동안: 에이전트가 끝날 때마다 깃발이 오름을 한 칸씩 오른다
+              <OreumHero statuses={stepStatuses(agentProgress(state.events))} />
+            ) : (
+              <OreumSteps
+                plan={
+                  state.status === 'success' && state.plan.guardrail.verdict !== 'block'
+                    ? state.plan
+                    : null
+                }
+                events={null}
+              />
+            )}
 
             {state.status === 'loading' && (
               <>
