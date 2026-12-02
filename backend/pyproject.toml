@@ -19,36 +19,19 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "google-genai>=2.34.0",
     "mcp>=2.3.0",
+    "openpyxl>=3.1.5",
+    "xlrd>=2.0.2",
 ]
 requires-python = "==3.13.*"
 license = {text = "MIT"}
 
-
-[tool.pdm]
-distribution = false
-
-[tool.pdm.scripts]
-dev = { cmd = "python manage.py runserver", help = "개발 서버 (http://localhost:8000)" }
-asgi = { cmd = "uvicorn config.asgi:application --reload", help = "ASGI 서버 (배포와 같은 방식)" }
-mcp = { cmd = "python -m agents.mcp_server", env = { DJANGO_SETTINGS_MODULE = "config.settings" }, help = "MCP 서버 (stdio)" }
-test = { cmd = "pytest", help = "테스트" }
-test-live = { cmd = "pytest -m live", help = "실데이터 검증 (BigQuery·Gemini, ADC 로그인 필요)" }
-lint = { composite = ["ruff check .", "ruff format --check ."], help = "린트·포맷 검사" }
-fmt = { composite = ["ruff check --fix .", "ruff format ."], help = "린트 자동 수정·포맷" }
-makemigrations = { cmd = "python manage.py makemigrations", help = "마이그레이션 생성" }
-migrate = { cmd = "python manage.py migrate", help = "마이그레이션 적용 (로컬 DB)" }
-check = { composite = [
-    "lint",
-    "python manage.py check --settings=config.test_settings",
-    "python manage.py makemigrations --check --dry-run --settings=config.test_settings",
-    "test",
-], help = "린트 + Django 체크 + 마이그레이션 누락 + 테스트" }
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.6",
+    "xlwt>=1.3.0",
 ]
 
 [tool.ruff]
@@ -75,3 +58,24 @@ addopts = "-q -m 'not live'"
 markers = ["live: 실제 BigQuery·Gemini 를 쓰는 검증 (pdm run test-live)"]
 # 테스트 환경에는 collectstatic 결과(staticfiles/)가 없다
 filterwarnings = ["ignore:No directory at:UserWarning"]
+
+[tool.pdm]
+distribution = false
+
+[tool.pdm.scripts]
+dev = { cmd = "python manage.py runserver", help = "개발 서버 (http://localhost:8000)" }
+asgi = { cmd = "uvicorn config.asgi:application --reload", help = "ASGI 서버 (배포와 같은 방식)" }
+mcp = { cmd = "python -m agents.mcp_server", env = { DJANGO_SETTINGS_MODULE = "config.settings" }, help = "MCP 서버 (stdio)" }
+test = { cmd = "pytest", help = "테스트" }
+test-live = { cmd = "pytest -m live", help = "실데이터 검증 (BigQuery·Gemini, ADC 로그인 필요)" }
+lint = { composite = ["ruff check .", "ruff format --check ."], help = "린트·포맷 검사" }
+fmt = { composite = ["ruff check --fix .", "ruff format ."], help = "린트 자동 수정·포맷" }
+makemigrations = { cmd = "python manage.py makemigrations", help = "마이그레이션 생성" }
+migrate = { cmd = "python manage.py migrate", help = "마이그레이션 적용 (로컬 DB)" }
+check = { composite = [
+    "lint",
+    "python manage.py check --settings=config.test_settings",
+    "python manage.py makemigrations --check --dry-run --settings=config.test_settings",
+    "test",
+], help = "린트 + Django 체크 + 마이그레이션 누락 + 테스트" }
+
