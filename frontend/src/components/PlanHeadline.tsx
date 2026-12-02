@@ -19,6 +19,7 @@ export function PlanHeadline({ name, plan }: Props) {
     known && planMonths != null && (current === null || current > planMonths) ? current : undefined;
   // 보증금 목표: 전월세 대출보증을 쓰면 직접 모을 돈이 줄어 기간 안에 모인다 (백엔드 계산값)
   const loan = !plan.achieves_goal && plan.loan_option?.months_to_own ? plan.loan_option : null;
+  const gap = goalGap(plan, Boolean(loan));
 
   return (
     <section className="headline" aria-labelledby="headline-title">
@@ -55,9 +56,24 @@ export function PlanHeadline({ name, plan }: Props) {
           )}
         </dl>
       )}
+      {gap && <p className="headline__gap num">{gap}</p>}
       {loan && <LoanNote loan={loan} goalMonths={goal.months} />}
     </section>
   );
+}
+
+/**
+ * 목표 기간과의 차이 ("목표 24개월보다 25개월 늦어요"). 기간 안에 닿으면 없다.
+ * 개월 수는 백엔드 값(months_to_goal·goal.months)이고, 화면은 둘의 차이만 쓴다.
+ */
+function goalGap(plan: SavingsPlan, withLoan: boolean): string | null {
+  if (plan.achieves_goal) return null;
+  const head = withLoan ? '대출보증 없이 계획대로 하면' : '계획대로 하면';
+  const target = plan.goal.months;
+  const months = plan.months_to_goal;
+  if (months == null) return `${head} 목표 ${target}개월 안에 닿지 않고 ${OVER_TEN_YEARS} 걸려요`;
+  if (months <= target) return null;
+  return `${head} 목표 ${target}개월보다 ${months - target}개월 늦어요`;
 }
 
 function headlineText(

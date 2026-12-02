@@ -714,6 +714,7 @@ describe('App', () => {
     const pace = screen.getByLabelText('목표까지 걸리는 기간 비교');
     expect(pace).toHaveTextContent('지금 속도 매달 53만 2,800원57개월');
     expect(pace).toHaveTextContent('49개월');
+    expect(screen.getByText('계획대로 하면 목표 24개월보다 25개월 늦어요')).toBeInTheDocument();
   });
 
   it('보증금 목표에 대출보증을 반영하면 직접 모을 돈과 기간을 요약 맨 위에 보여 준다', async () => {
@@ -749,6 +750,9 @@ describe('App', () => {
     ).toBeInTheDocument();
     const pace = screen.getByLabelText('목표까지 걸리는 기간 비교');
     expect(pace).toHaveTextContent('대출보증까지 쓰면 직접 모을 돈 600만 원10개월');
+    expect(
+      screen.getByText('대출보증 없이 계획대로 하면 목표 24개월보다 25개월 늦어요'),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/보증금 중 2,400만 원\(80%\)을 대출로 마련하고 600만 원만 직접 모으는/),
     ).toHaveTextContent('목표 24개월 안에 모여요');
@@ -792,6 +796,26 @@ describe('App', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('목표까지 걸리는 기간 비교')).not.toBeInTheDocument();
+    expect(screen.queryByText(/개월 늦어요/)).not.toBeInTheDocument();
+  });
+
+  it('계획대로 해도 10년 안에 못 닿으면 목표 기간 안에 닿지 않는다고 알린다', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      plan: {
+        ...PLAN.plan,
+        current_pace_months: null,
+        months_to_goal: null,
+        achieves_goal: false,
+        loan_option: null,
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(
+      await screen.findByText('계획대로 하면 목표 24개월 안에 닿지 않고 10년 넘게 걸려요'),
+    ).toBeInTheDocument();
   });
 
   it('지출·혜택·적금은 끝나는 대로 먼저 보여 주고 최종 결과가 오면 바꾼다', async () => {
