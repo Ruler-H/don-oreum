@@ -135,6 +135,30 @@ describe('App', () => {
     expect(screen.queryByText('잦은 카페 소액 결제')).not.toBeInTheDocument();
   });
 
+  it('지출 점검: 수입을 지출·여력으로 나눈 막대, 새는 돈 아이콘·절감 배지, 새는 카테고리 색, 탐나는전 근거 접기', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const spending = await screen.findByRole('region', { name: '1. 지출 점검' });
+    expect(spending.querySelector('.split__spent')).not.toBeNull();
+    const leaks = spending.querySelectorAll('.leaks__item');
+    expect(leaks.length).toBeGreaterThan(0);
+    for (const leak of leaks) {
+      expect(leak.querySelector('.leak-icon')).not.toBeNull();
+      expect(leak.querySelector('.leaks__saving')).toHaveTextContent(/^줄이면 매달 /);
+    }
+    // 카페 소액 결제가 새는 돈이라 '카페' 카테고리 막대만 표시
+    const bars = within(spending).getByRole('list', { name: '카테고리별 월평균 지출' });
+    const cafe = within(bars).getByText('카페').closest('li')!;
+    expect(cafe).toHaveAttribute('data-leak', 'true');
+    expect(cafe).toHaveTextContent('새는 돈');
+    expect(within(bars).getByText('주거').closest('li')).toHaveAttribute('data-leak', 'false');
+    // 탐나는전 근거 기사는 접혀 있다
+    const more = within(spending).getByText('근거 기사 보기').closest('details')!;
+    expect(more).not.toHaveAttribute('open');
+  });
+
   it('적금은 은행 이름을 두 번 쓰지 않고, 계좌를 옮겨야 하는 우대 조건과 월 한도를 보여 준다', async () => {
     const pick = PLAN.products.candidates.find(
       (c) => c.product_code === PLAN.products.recommended_product_code,

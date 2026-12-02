@@ -199,7 +199,8 @@
 }
 
 .figures dd {
-  font-weight: var(--font-weight-strong);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap; /* 세 칸에 '161만 7,200원'이 한 줄로 (비율은 아래 막대가 보여 준다) */
 }
 
 /* 새는 돈 */
@@ -223,11 +224,41 @@
   font-size: var(--font-size-body);
 }
 
-/* 새는 돈마다 반복되는 절감액은 본문색 굵게 (주황은 화면의 핵심 금액에만) */
+/* 새는 돈 카드: 아이콘 · 본문. 금액은 크게, 절감액은 초록 배지로 통일 */
+.leaks__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+}
+
+.leak-icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: var(--space-2);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+}
+
+.leaks__head {
+  align-items: baseline;
+}
+
+.leaks__amount {
+  flex: none;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+}
+
 .leaks__saving {
-  margin-top: var(--space-1);
+  display: inline-block;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-strong);
-  color: var(--color-text);
+  color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-sm);
 }
 
 /* 표 */
@@ -604,12 +635,30 @@
 }
 
 /* 탐나는전 */
+/* 탐나는전: 제주 특화 카드라 귤색 테두리·바탕으로 다른 카드와 구분 */
 .local {
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-left: var(--border-strong) solid var(--color-money-accent);
-  background: var(--color-surface);
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  background: var(--color-money-soft);
+  border: var(--border-width) solid var(--color-money-accent);
+  border-radius: var(--radius-md);
   font-size: var(--font-size-body);
+}
+
+.local__tag {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-money);
+}
+
+.local__more {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+}
+
+.local__more summary {
+  cursor: pointer;
+  color: var(--color-info);
 }
 
 .local .subsection-title {
@@ -1175,5 +1224,54 @@
 
 .headline__num {
   font-style: normal;
+  color: var(--color-money);
+}
+
+/* 수입 한 줄 = 지출 + 저축 여력 */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+}
+
+.split__spent,
+.split__left {
+  block-size: var(--bar-height-lg);
+  inline-size: calc(var(--share) * 100%);
+}
+
+.split__spent {
+  background: var(--color-chart-neutral);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.split__left {
+  background: var(--color-primary);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.split__legend {
+  display: flex;
+  justify-content: space-between;
+  inline-size: 100%;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.split__key--left {
+  color: var(--color-primary-strong);
+  font-weight: var(--font-weight-strong);
+}
+
+/* 카테고리 막대: 새는 돈이 있는 카테고리만 귤색 */
+.bars__item[data-leak='true'] .bars__bar {
+  background: var(--color-money-accent);
+}
+
+.bars__leak {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
   color: var(--color-money);
 }

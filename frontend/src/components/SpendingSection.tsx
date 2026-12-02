@@ -1,5 +1,7 @@
 import type { CategorySpending, Leak, LocalCurrencySaving, SpendingAnalysis } from '../api/types';
+import type { CSSProperties } from 'react';
 import { formatCount, formatShare, formatWon } from '../lib/format';
+import { LeakIcon } from './LeakIcon';
 
 type Props = { spending: SpendingAnalysis };
 
@@ -30,6 +32,7 @@ export function SpendingSection({ spending }: Props) {
           <dd className="num">{formatWon(spending.savings_capacity)}</dd>
         </div>
       </dl>
+      <IncomeSplit spending={spending} />
 
       <h3 className="subsection-title">새는 돈 TOP {top.length}</h3>
       <ol className="leaks">
@@ -52,7 +55,10 @@ export function SpendingSection({ spending }: Props) {
       {spending.local_currency && <LocalCurrency saving={spending.local_currency} />}
 
       <h3 className="subsection-title">카테고리별 월평균</h3>
-      <CategoryBars categories={spending.category_breakdown} />
+      <CategoryBars
+        categories={spending.category_breakdown}
+        leaking={new Set([...top, ...patterns].map((l) => l.category))}
+      />
     </section>
   );
 }
@@ -70,29 +76,62 @@ function frequencyLabel(leak: Leak): string {
 function LeakItem({ leak }: { leak: Leak }) {
   return (
     <li className="leaks__item">
-      <p className="leaks__head">
-        <span>
-          {leak.title || leak.subcategory || leak.category}{' '}
-          <span className="muted num">{frequencyLabel(leak)}</span>
-        </span>
-        <span className="num">{formatWon(leak.monthly_amount)}</span>
-      </p>
-      <p>{leak.reason}</p>
-      {leak.tip && <p className="leaks__tip">{leak.tip}</p>}
-      <p className="leaks__saving num">줄이면 매달 {formatWon(leak.reducible_amount)}</p>
+      <LeakIcon leak={leak} />
+      <div className="leaks__body">
+        <p className="leaks__head">
+          <span className="leaks__title">
+            {leak.title || leak.subcategory || leak.category}{' '}
+            <span className="muted num">{frequencyLabel(leak)}</span>
+          </span>
+          <span className="leaks__amount num">{formatWon(leak.monthly_amount)}</span>
+        </p>
+        <p>{leak.reason}</p>
+        {leak.tip && <p className="leaks__tip">{leak.tip}</p>}
+        <p className="leaks__saving num">줄이면 매달 {formatWon(leak.reducible_amount)}</p>
+      </div>
     </li>
   );
 }
 
+/**
+ * 수입 한 줄을 지출과 저축 여력으로 나눈 가로 막대 (길이는 백엔드 금액의 비율).
+ * 지출이 수입보다 많으면(여력 음수) 지출만 꽉 채운다.
+ */
+function IncomeSplit({ spending }: { spending: SpendingAnalysis }) {
+  const income = Math.max(1, spending.monthly_income);
+  const spent = Math.min(1, spending.monthly_spending / income);
+  return (
+    <div className="split" aria-hidden="true">
+      <span className="split__spent" style={{ '--share': spent } as CSSProperties} />
+      {spending.savings_capacity > 0 && (
+        <span className="split__left" style={{ '--share': 1 - spent } as CSSProperties} />
+      )}
+      <p className="split__legend">
+        <span className="split__key split__key--spent">지출</span>
+        <span className="split__key split__key--left">저축 여력</span>
+      </p>
+    </div>
+  );
+}
+
 /** 카테고리별 지출 가로 막대 (막대 길이는 가장 큰 카테고리 대비 비중, 숫자는 백엔드 값) */
-function CategoryBars({ categories }: { categories: CategorySpending[] }) {
+function CategoryBars({
+  categories,
+  leaking,
+}: {
+  categories: CategorySpending[];
+  leaking: Set<string>;
+}) {
   const top = Math.max(...categories.map((c) => c.share), 0.01);
   return (
     <ul className="bars" aria-label="카테고리별 월평균 지출">
       {categories.map((c) => (
-        <li key={c.category} className="bars__item">
+        <li key={c.category} className="bars__item" data-leak={leaking.has(c.category)}>
           <p className="bars__head">
-            <span>{c.category}</span>
+            <span>
+              {c.category}
+              {leaking.has(c.category) && <span className="bars__leak">새는 돈</span>}
+            </span>
             <span className="num">
               {formatWon(c.monthly_amount)} <span className="muted">{formatShare(c.share)}</span>
             </span>
@@ -114,6 +153,7 @@ const SUBCATEGORY_LABEL: Record<string, string> = { 외식: '외식', 커피: '�
 function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
   return (
     <div className="local" aria-labelledby="local-title">
+      <p className="local__tag">제주 지역화폐</p>
       <h3 id="local-title" className="subsection-title">
         제주 {saving.name}으로 결제하면
       </h3>
@@ -144,19 +184,22 @@ function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
           </span>
         </p>
       )}
-      <p className="muted local__note">근거: {saving.source}</p>
-      {(saving.source_links?.length ?? 0) > 0 && (
-        <ul className="local__sources" aria-label="탐나는전 정책 근거">
-          {saving.source_links!.map((link) => (
-            <li key={link.url}>
-              <a href={link.url} target="_blank" rel="noreferrer">
-                {link.title}
-              </a>{' '}
-              <span className="muted num">{link.date}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <details className="local__more">
+        <summary>근거 기사 보기</summary>
+        <p className="muted local__note">근거: {saving.source}</p>
+        {(saving.source_links?.length ?? 0) > 0 && (
+          <ul className="local__sources" aria-label="탐나는전 정책 근거">
+            {saving.source_links!.map((link) => (
+              <li key={link.url}>
+                <a href={link.url} target="_blank" rel="noreferrer">
+                  {link.title}
+                </a>{' '}
+                <span className="muted num">{link.date}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
     </div>
   );
 }
