@@ -806,3 +806,9 @@
   list-style: disc;
   font-size: var(--text-xs);
 }
+
+/* 가구 소득 비율(중위소득 약 N%)의 근거와 가정 */
+.benefits__basis {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-xs);
+}

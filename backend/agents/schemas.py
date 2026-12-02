@@ -327,6 +327,10 @@ class BenefitSearchResult(Contract):
     user_id: str
     benefits: list[Benefit] = Field(description="받을 수 있음 → 확인 필요 → 해당 없음 순")
     query: str = Field(default="", description="정책 검색에 쓴 쿼리")
+    income_basis: str | None = Field(
+        default=None,
+        description="가구 소득 비율(중위소득 약 N%)을 구한 근거와 가정 한 줄 (모르면 None)",
+    )
     ai_explained: bool = Field(default=False, description="자격 판정을 Gemini 가 했는지")
 
 

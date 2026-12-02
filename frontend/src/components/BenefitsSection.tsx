@@ -29,6 +29,7 @@ export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props)
         {title}
       </h2>
       {benefits.benefits.length === 0 && <p className="muted">찾은 청년 정책이 없어요.</p>}
+      {benefits.income_basis && <p className="muted benefits__basis">{benefits.income_basis}</p>}
       {GROUPS.map(({ group, title, note }) => {
         const items = benefits.benefits.filter((b) => groupOf(b) === group);
         if (items.length === 0) return null;

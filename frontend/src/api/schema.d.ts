@@ -939,6 +939,11 @@ export interface components {
        */
       query: string;
       /**
+       * Income Basis
+       * @description 가구 소득 비율(중위소득 약 N%)을 구한 근거와 가정 한 줄 (모르면 None)
+       */
+      income_basis?: string | null;
+      /**
        * Ai Explained
        * @description 자격 판정을 Gemini 가 했는지
        * @default false

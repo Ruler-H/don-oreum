@@ -370,3 +370,24 @@ def test_신청_URL_이_없으면_참고_사이트를_scheme_붙여_링크로():
         [b] = benefits.judge(INPUT, [loan]).benefits
 
     assert str(b.apply_url) == "https://www.hf.go.kr/"
+
+
+def test_가구_소득_비율의_근거와_가정을_한_줄로_남긴다():
+    one = EUNBYEOL.model_copy(update={"household_size": 1})
+    family = EUNBYEOL.model_copy(
+        update={"household_size": 4, "household_income": 6_500_000, "housing_type": "본가 거주"}
+    )
+    unknown = EUNBYEOL.model_copy(update={"household_size": 4, "household_income": None})
+
+    assert benefits.income_basis(one) == (
+        "가구 소득 판정 기준: 1인 가구라 본인 실수령액 월 215만 원 ÷ 2026년 1인 기준 중위소득 "
+        "256만 4,238원 = 약 84%. 실수령액 기준이라 실제 소득 인정액과 다를 수 있어요."
+    )
+    assert "본가 거주 4인 가구, 부모 소득을 합친 가구 월 소득 650만 원(가정)" in (
+        benefits.income_basis(family) or ""
+    )
+    assert "= 약 100%" in (benefits.income_basis(family) or "")
+    assert benefits.income_basis(unknown) is None
+    with patch.object(benefits, "generate_json", side_effect=LLMError("x")):
+        result = benefits.judge(INPUT.model_copy(update={"profile": family}), [doc("p1", "a")])
+    assert result.income_basis == benefits.income_basis(family)

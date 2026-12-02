@@ -77,6 +77,20 @@ describe('App', () => {
     expect(within(benefits).getByText('청년 전월세 대출보증')).toBeInTheDocument();
   });
 
+  it('가구 소득 비율의 근거와 가정을 혜택 위에 한 줄로 보여 준다', async () => {
+    const basis =
+      '가구 소득 판정 기준: 본가 거주 4인 가구, 부모 소득을 합친 가구 월 소득 650만 원(가정) ÷ 2026년 4인 기준 중위소득 649만 4,738원 = 약 100%. 가정한 가구 소득이라 실제 판정과 다를 수 있어요.';
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      benefits: { ...PLAN.benefits, income_basis: basis },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const benefits = await screen.findByRole('region', { name: '2. 혜택 찾기' });
+    expect(within(benefits).getByText(basis)).toBeInTheDocument();
+  });
+
   it('새는 돈은 화면용 이름으로, 구독·항공권은 TOP 3 밖이어도 따로 보여 준다', async () => {
     const [base] = PLAN.spending.leaks;
     const leak = (title: string, type: typeof base.leak_type, reducible: number): typeof base => ({

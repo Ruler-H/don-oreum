@@ -194,6 +194,7 @@ def judge(
         user_id=inp.profile.user_id,
         benefits=benefits,
         query=query,
+        income_basis=income_basis(inp.profile),
         ai_explained=bool(judgements) or not to_judge,
     )
 
@@ -244,6 +245,32 @@ def income_ratio(profile: UserProfile) -> int | None:
     if found is None:
         return None
     return round(found[0] / MEDIAN_INCOME_2026[profile.household_size] * 100)
+
+
+def income_basis(profile: UserProfile) -> str | None:
+    """가구 소득 비율(약 N%)을 어떻게 구했는지 한 줄 (화면에 판정 근거로 보여 준다)."""
+    found = _household_income(profile)
+    ratio = income_ratio(profile)
+    if found is None or ratio is None:
+        return None
+    income, _ = found
+    size = profile.household_size
+    median = won(MEDIAN_INCOME_2026[size])
+    if profile.household_income is None:
+        source = f"1인 가구라 본인 실수령액 월 {won(income)}"
+        caveat = "실수령액 기준이라 실제 소득 인정액과 다를 수 있어요."
+    else:
+        with_parents = "본가" in (profile.housing_type or "")
+        family = "부모" if with_parents else "함께 사는 가족"
+        source = (
+            f"{'본가 거주 ' if with_parents else ''}{size}인 가구, "
+            f"{family} 소득을 합친 가구 월 소득 {won(income)}(가정)"
+        )
+        caveat = "가정한 가구 소득이라 실제 판정과 다를 수 있어요."
+    return (
+        f"가구 소득 판정 기준: {source} ÷ 2026년 {size}인 기준 중위소득 {median} "
+        f"= 약 {ratio}%. {caveat}"
+    )
 
 
 # 비율이 기준과 이만큼(%p) 안으로 가까우면 확인 필요 (실수령액 추정이라 오차가 있다)
