@@ -777,6 +777,7 @@
     "achieves_goal": false,
     "months_to_goal": 17,
     "current_monthly_saving": 327176,
+    "monthly_gain": 286680,
     "current_pace_months": 31,
     "summary": "이번 달부터 매달 59만 원을 모으면 목표 기간이 끝났을 때 724만 2,230원이 모일 것으로 예상돼요. 목표 금액인 1,000만 원에 도달하기에는 275만 7,770원이 부족하며, 목표를 달성하기까지는 총 17개월이 걸려요. 새는 돈을 줄여 매달 27만 1,000원을 추가로 확보하면 목표 달성 기간을 단축하는 데 큰 도움이 됩니다.",
     "ai_explained": true,

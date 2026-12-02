@@ -708,6 +708,7 @@
     "achieves_goal": true,
     "months_to_goal": 12,
     "current_monthly_saving": 532800,
+    "monthly_gain": 100256,
     "current_pace_months": 12,
     "summary": "보증금 3,000만 원 중 2,400만 원은 청년 전월세 대출보증으로 마련하고, 직접 모을 600만 원은 매달 50만 원씩 저축하여 마련하는 계획이에요. 대출 없이 적금만으로 보증금 전체를 모으려면 총 49개월이 걸리지만, 이 계획을 통하면 총 12개월이 걸려요. 계획대로 저축하면 목표 기간이 끝났을 때 613만 7,480원이 모일 것으로 예상돼요.",
     "ai_explained": true,
