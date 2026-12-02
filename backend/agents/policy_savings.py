@@ -25,6 +25,7 @@ from agents.schemas import (
     PolicySavingsOption,
     ProductComparison,
     SavingsGoal,
+    UserProfile,
 )
 
 
@@ -91,6 +92,7 @@ def option(
     comparison: ProductComparison,
     goal: SavingsGoal,
     today: date | None = None,
+    profile: UserProfile | None = None,
 ) -> PolicySavingsOption | None:
     """자격이 되는 정책 적금이 있으면 추천 적금과 같은 월 납입액·기간으로 비교한다."""
     benefit = next(
@@ -127,9 +129,18 @@ def option(
         f"{label}은 지금 예상 금리({percent(recommended.expected_rate)})가 "
         f"{term}개월 동안 이어진다고 가정했어요.",
         f"{term}개월을 채워야 기여금과 비과세를 받아요. 일반 중도해지하면 둘 다 받지 못해요.",
-        f"중소기업 재직 청년 등 우대형이면 기여금이 납입액의 "
-        f"{policy.preferred_contribution_rate:g}%로 늘어요.",
     ]
+    preferred = profile is not None and maybe_preferred(profile)
+    preferred_extra = (
+        int(principal * (policy.preferred_contribution_rate - policy.contribution_rate) / 100)
+        if preferred
+        else None
+    )
+    if not preferred:
+        notes.append(
+            f"중소기업 재직 청년 등 우대형이면 기여금이 납입액의 "
+            f"{policy.preferred_contribution_rate:g}%로 늘어요."
+        )
     if comparison.monthly_deposit > policy.monthly_limit:
         notes.append(
             f"매달 {won(policy.monthly_limit)}까지만 넣을 수 있어 "
@@ -165,6 +176,8 @@ def option(
         application_note=None if open_now else application_note(policy.policy_id, today),
         notes=notes,
         source_url=policy.source_url,
+        preferred_extra_contribution=preferred_extra,
+        preferred_note=PREFERRED_NOTE if preferred else None,
     )
 
 
@@ -173,8 +186,35 @@ def attach(
     benefits: BenefitSearchResult,
     goal: SavingsGoal,
     today: date | None = None,
+    profile: UserProfile | None = None,
 ) -> ProductComparison:
     """상품 비교 결과에 정책 적금 비교를 붙인다 (혜택·상품 결과가 모두 나온 뒤)."""
     return comparison.model_copy(
-        update={"policy_option": option(benefits, comparison, goal, today)}
+        update={"policy_option": option(benefits, comparison, goal, today, profile)}
     )
+
+
+# 우대형(기여금 12%) 중 중소기업 재직자 조건 (KB 상품 공시, 2026-10):
+# 개인 소득 3,600만 원 이하 + 가구 중위소득 150% 이하 + 중소기업 재직.
+# 회사 규모는 프로필로 알 수 없어 '회사가 중소기업이면'으로 조건부로 보여 준다.
+PREFERRED_INCOME_LIMIT = 36_000_000
+PREFERRED_MEDIAN_LIMIT = 150
+NOT_SME_WORDS = ("공공기관", "공기업", "공무원", "대기업")
+PREFERRED_NOTE = (
+    "회사가 중소기업이고 개인 소득 3,600만 원·가구 중위소득 150% 이하이면 우대형이에요. "
+    "29개월 이상 중소기업에 다녀야 하고, 재직 확인은 가입할 때 해요."
+)
+
+
+def maybe_preferred(profile: UserProfile) -> bool:
+    """회사가 중소기업이라면 우대형이 될 수 있는지 (회사 규모 말고 나머지 조건은 충족)."""
+    from agents.benefits import income_ratio  # 순환 import 방지
+
+    if profile.employment_type not in ("정규직", "계약직"):
+        return False
+    if any(word in profile.job for word in NOT_SME_WORDS):
+        return False
+    if profile.monthly_net_income * 12 > PREFERRED_INCOME_LIMIT:
+        return False
+    ratio = income_ratio(profile)
+    return ratio is not None and ratio <= PREFERRED_MEDIAN_LIMIT

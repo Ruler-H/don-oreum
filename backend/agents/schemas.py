@@ -582,6 +582,11 @@ class PolicySavingsOption(Contract):
     application_note: str | None = Field(default=None, description="신청 기간이 아닐 때 안내")
     notes: list[str] = Field(default_factory=list, description="비교 전제·유의 사항")
     source_url: HttpUrl | None = None
+    preferred_extra_contribution: NonNegWon | None = Field(
+        default=None,
+        description="회사가 중소기업이면(우대형) 더 받는 기여금. 우대형이 될 수 없어 보이면 None",
+    )
+    preferred_note: str | None = Field(default=None, description="우대형 조건 안내")
 
     @model_validator(mode="after")
     def _amounts(self) -> Self:

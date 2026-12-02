@@ -113,3 +113,32 @@ def test_application_note_는_정책_적금이_아니면_없다():
     assert policy_savings.application_note(FUTURE_SAVINGS.policy_id, IN_ROUND_2) is None
     first_only = policy_savings.application_note(FUTURE_SAVINGS.policy_id, date(2026, 8, 1))
     assert first_only is not None and first_only.startswith("지금은 신청 기간이 아니에요. 1차 모집")
+
+
+def test_회사가_중소기업이면_우대형으로_더_받는_기여금을_보여_준다():
+    from agents.tests.test_policy_rules import BADA, EUNBYEOL, HANEUL
+
+    eunbyeol = policy_savings.option(
+        benefits(future()), comparison(500_000), GOAL, AFTER_ROUND_2, EUNBYEOL
+    )
+    bada = policy_savings.option(benefits(future()), comparison(), GOAL, AFTER_ROUND_2, BADA)
+
+    assert eunbyeol is not None and bada is not None
+    # 월 50만 원 × 36개월 × (12% − 6%)
+    assert eunbyeol.preferred_extra_contribution == 1_080_000
+    assert "중소기업" in (eunbyeol.preferred_note or "")
+    assert not any("우대형이면" in n for n in eunbyeol.notes)  # 일반 안내 대신 개인화 문장
+    # 바다는 공공기관이라 우대형 대상이 아님
+    assert bada.preferred_extra_contribution is None
+    assert any("우대형이면" in n for n in bada.notes)
+    assert policy_savings.maybe_preferred(HANEUL) is True
+
+
+def test_우대형은_소득이_높거나_고용_형태를_모르면_보이지_않는다():
+    from agents.tests.test_policy_rules import HANEUL
+
+    rich = HANEUL.model_copy(update={"monthly_net_income": 3_100_000})  # 연 3,720만 원
+    guest = HANEUL.model_copy(update={"employment_type": "입력 안 함"})
+
+    assert policy_savings.maybe_preferred(rich) is False
+    assert policy_savings.maybe_preferred(guest) is False

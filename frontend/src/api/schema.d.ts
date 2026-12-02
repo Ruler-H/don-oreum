@@ -573,6 +573,16 @@ export interface components {
       notes?: string[];
       /** Source Url */
       source_url?: string | null;
+      /**
+       * Preferred Extra Contribution
+       * @description 회사가 중소기업이면(우대형) 더 받는 기여금. 우대형이 될 수 없어 보이면 None
+       */
+      preferred_extra_contribution?: number | null;
+      /**
+       * Preferred Note
+       * @description 우대형 조건 안내
+       */
+      preferred_note?: string | null;
     };
     /** PreferentialCondition */
     PreferentialCondition: {

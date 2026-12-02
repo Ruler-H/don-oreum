@@ -33,6 +33,7 @@ EUNBYEOL = HANEUL.model_copy(
 BADA = HANEUL.model_copy(
     update={
         "region": "제주시 아라동",
+        "job": "공공기관 청년 인턴 (계약직)",
         "employment_type": "계약직",
         "housing_type": "본가 거주",
         "monthly_net_income": 1_800_000,

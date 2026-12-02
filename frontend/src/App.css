@@ -820,3 +820,19 @@
   font-weight: var(--weight-semibold);
   color: var(--color-heuk-600);
 }
+
+/* 청년미래적금 우대형 (회사가 중소기업이면) */
+.policy__preferred {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.policy__preferred .num {
+  font-weight: var(--weight-semibold);
+  color: var(--color-oreum-700);
+}
+
+.policy__preferred .muted {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}

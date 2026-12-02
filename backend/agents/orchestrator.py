@@ -323,7 +323,7 @@ async def run_plan(
         tool_calls = list(t.calls)
 
     # 혜택(자격)과 상품(추천 적금)이 모두 나와야 정부 기여금 적금을 같은 조건으로 비교할 수 있다
-    comparison = policy_savings.attach(comparison, benefits, plan_goal)
+    comparison = policy_savings.attach(comparison, benefits, plan_goal, profile=profile)
 
     # 3단계: 플래너
     planner_input = PlannerInput(

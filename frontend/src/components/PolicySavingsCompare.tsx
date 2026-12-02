@@ -71,6 +71,16 @@ export function PolicySavingsCompare({ option }: Props) {
         </tbody>
       </table>
 
+      {option.preferred_extra_contribution != null && (
+        <div className="policy__preferred">
+          <p className="num">
+            회사가 중소기업이면 우대형(기여금 {option.preferred_contribution_rate}%)이라 기여금이{' '}
+            {formatWon(option.preferred_extra_contribution)} 더 붙어요
+          </p>
+          {option.preferred_note && <p className="muted">{option.preferred_note}</p>}
+        </div>
+      )}
+
       <ul className="policy__notes muted">
         {(option.notes ?? []).map((n) => (
           <li key={n}>{n}</li>

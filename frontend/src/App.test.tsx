@@ -228,6 +228,9 @@ describe('App', () => {
           application_note: note,
           notes: ['36개월을 채워야 기여금과 비과세를 받아요. 일반 중도해지하면 둘 다 받지 못해요.'],
           source_url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148972819',
+          preferred_extra_contribution: 648_000,
+          preferred_note:
+            '회사가 중소기업이고 개인 소득 3,600만 원·가구 중위소득 150% 이하이면 우대형이에요.',
         },
       },
     });
@@ -246,6 +249,9 @@ describe('App', () => {
     );
     expect(within(savings).getByText(note)).toBeInTheDocument();
     expect(within(savings).getByText(/일반 중도해지하면/)).toBeInTheDocument();
+    expect(
+      within(savings).getByText(/회사가 중소기업이면 우대형\(기여금 12%\)이라 기여금이/),
+    ).toHaveTextContent('64만 8,000원 더 붙어요');
 
     const benefits = screen.getByRole('region', { name: '2. 혜택 찾기' });
     expect(within(benefits).getByText(note)).toBeInTheDocument();
