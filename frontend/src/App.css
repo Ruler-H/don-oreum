@@ -334,8 +334,14 @@
   font-weight: var(--font-weight-strong);
 }
 
+.savings__maturity-label {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+/* 추천 카드에서 가장 큰 글씨: 만기에 받는 돈 */
 .savings__maturity {
-  margin-top: var(--space-2);
   font-size: var(--font-size-display);
   font-weight: var(--font-weight-bold);
   color: var(--color-money);
@@ -348,10 +354,38 @@
   font-size: var(--font-size-body);
 }
 
+/* 우대 조건 체크리스트: ✓ 충족(초록) / △ 옮기면 충족·? 확인 필요(파랑) / × 미충족(회색) */
 .conditions li {
   display: grid;
-  grid-template-columns: var(--space-4) 1fr;
+  grid-template-columns: auto 1fr;
+  align-items: start;
   gap: var(--space-2);
+}
+
+.conditions__mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-top: 0.15em;
+  border: 2px solid var(--status-unmet);
+  border-radius: 50%;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--status-unmet);
+}
+
+.conditions li[data-achievable='true'] .conditions__mark {
+  border-color: var(--status-met);
+  background: var(--status-met);
+  color: var(--color-on-primary);
+}
+
+.conditions li[data-achievable='switch'] .conditions__mark,
+.conditions li[data-achievable='null'] .conditions__mark {
+  border-color: var(--status-check);
+  color: var(--status-check);
 }
 
 .conditions li[data-achievable='false'] {
@@ -930,15 +964,12 @@
 }
 
 /* 우대 조건 상태: 충족 / 옮기면 충족·확인 필요 / 미충족 */
-.conditions li[data-achievable='true'] .conditions__status,
-.conditions li[data-achievable='true'] .conditions__mark {
+.conditions li[data-achievable='true'] .conditions__status {
   color: var(--status-met);
 }
 
 .conditions li[data-achievable='switch'] .conditions__status,
-.conditions li[data-achievable='null'] .conditions__status,
-.conditions li[data-achievable='switch'] .conditions__mark,
-.conditions li[data-achievable='null'] .conditions__mark {
+.conditions li[data-achievable='null'] .conditions__status {
   color: var(--status-check);
 }
 
@@ -1345,6 +1376,105 @@
 }
 
 .benefits__amount small {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+/* 비교한 적금: 모바일에서 표 대신 카드 목록, 추천 상품 강조 */
+.offers {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.offers__item {
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.offers__item[aria-current='true'] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.offers__bank {
+  font-weight: var(--font-weight-strong);
+}
+
+.offers__name {
+  font-size: var(--font-size-caption);
+}
+
+.offers__figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: var(--space-2);
+}
+
+.offers__figures dt {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.offers__figures dd {
+  font-weight: var(--font-weight-bold);
+}
+
+.badge--pick {
+  color: var(--color-on-primary);
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-strong);
+  font-weight: var(--font-weight-strong);
+}
+
+/* 청년미래적금 vs 추천 적금: 36개월 뒤 받는 돈 막대, 더 받는 부분은 귤색 */
+.maturity {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.maturity__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+}
+
+.maturity__bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-1);
+  block-size: var(--bar-height-lg);
+  inline-size: calc(var(--compare) * 100%);
+  background: var(--color-chart-neutral);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.maturity__row--policy .maturity__bar {
+  inline-size: calc(var(--policy) * 100%);
+  background: var(--color-primary);
+}
+
+.maturity__extra {
+  inline-size: calc((var(--policy) - var(--base)) / var(--policy) * 100%);
+  background: var(--color-money-accent);
+}
+
+.maturity__diff {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  text-align: right;
+  color: var(--color-money);
+}
+
+.maturity__diff-note {
   display: block;
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-regular);

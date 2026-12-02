@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { PolicySavingsOption } from '../api/types';
 import { formatRate, formatWon, productLabel } from '../lib/format';
 
@@ -19,6 +20,7 @@ export function PolicySavingsCompare({ option }: Props) {
         정부가 보태 주니 {option.name}이{' '}
         <span className="num">{formatWon(option.extra_amount)}</span> 더 많아요
       </p>
+      <MaturityBars option={option} compare={compare} />
       <p className="muted num policy__basis">
         매달 {formatWon(option.monthly_deposit)}씩 {term} 넣을 때 (만기를 채운 경우)
       </p>
@@ -91,6 +93,48 @@ export function PolicySavingsCompare({ option }: Props) {
           정책브리핑 발표 보기
         </a>
       )}
+    </div>
+  );
+}
+
+/**
+ * 두 상품의 '36개월 뒤 받는 돈'을 나란히 막대로. 청년미래적금 막대 끝의 귤색 부분이 더 받는 돈이고,
+ * 차이 금액은 두 막대 사이에 크게 쓴다 (막대 길이만 화면 비율, 금액은 백엔드 값).
+ */
+function MaturityBars({ option, compare }: { option: PolicySavingsOption; compare: string }) {
+  const top = Math.max(option.maturity_amount, option.compare_maturity_amount, 1);
+  const base = Math.min(option.maturity_amount, option.compare_maturity_amount) / top;
+  return (
+    <div
+      className="maturity"
+      aria-label={`${option.term_months}개월 뒤 받는 돈 비교`}
+      role="group"
+      style={
+        {
+          '--policy': option.maturity_amount / top,
+          '--compare': option.compare_maturity_amount / top,
+          '--base': base,
+        } as CSSProperties
+      }
+    >
+      <div className="maturity__row maturity__row--policy">
+        <p className="maturity__label">
+          {option.name} <span className="num">{formatWon(option.maturity_amount)}</span>
+        </p>
+        <span className="maturity__bar" aria-hidden="true">
+          <span className="maturity__extra" />
+        </span>
+      </div>
+      <p className="maturity__diff num">
+        +{formatWon(option.extra_amount)}
+        <span className="maturity__diff-note">정부 기여금·비과세만큼 더</span>
+      </p>
+      <div className="maturity__row">
+        <p className="maturity__label">
+          {compare} <span className="num">{formatWon(option.compare_maturity_amount)}</span>
+        </p>
+        <span className="maturity__bar" aria-hidden="true" />
+      </div>
     </div>
   );
 }

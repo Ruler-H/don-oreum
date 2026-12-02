@@ -11,7 +11,7 @@ function conditionStatus(c: Condition): { mark: string; label: string; state: st
   if (c.achievable === true && c.requires_switch) {
     return { mark: '△', label: '옮기면 충족', state: 'switch' };
   }
-  if (c.achievable === true) return { mark: '●', label: '충족', state: 'true' };
+  if (c.achievable === true) return { mark: '✓', label: '충족', state: 'true' };
   if (c.achievable === false) return { mark: '×', label: '미충족', state: 'false' };
   return { mark: '?', label: '확인 필요', state: 'null' };
 }
@@ -40,9 +40,10 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
           <p className="savings__name">
             {productLabel(recommended.bank_name, recommended.product_name)}
           </p>
-          <p className="savings__maturity num">
-            만기 {formatWon(recommended.expected_maturity_amount)}
+          <p className="savings__maturity-label">
+            <span className="num">{recommended.save_term_months}</span>개월 뒤 만기에 받는 돈
           </p>
+          <p className="savings__maturity num">{formatWon(recommended.expected_maturity_amount)}</p>
           <p className="muted num">
             내가 받을 금리 {formatRate(recommended.expected_rate)} (최고{' '}
             {formatRate(recommended.max_rate)})
@@ -85,32 +86,32 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
       {products.candidates.length > 0 && (
         <>
           <h3 className="subsection-title">비교한 적금</h3>
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">상품</th>
-                <th scope="col">내 금리</th>
-                <th scope="col">만기 수령액</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.candidates.map((c) => (
-                <tr
-                  key={c.product_code}
-                  aria-current={c.product_code === products.recommended_product_code}
-                >
-                  <th scope="row">
+          {/* 모바일에서 읽기 편하게 표 대신 카드 목록. 추천 상품은 강조 */}
+          <ul className="offers" aria-label="비교한 적금">
+            {products.candidates.map((c) => {
+              const picked = c.product_code === products.recommended_product_code;
+              return (
+                <li key={c.product_code} className="offers__item" aria-current={picked}>
+                  <p className="offers__bank">
                     {c.bank_name}
                     <BankBadge candidate={c} />
-                    <br />
-                    <span className="muted">{productOnly(c.bank_name, c.product_name)}</span>
-                  </th>
-                  <td className="num">{formatRate(c.expected_rate)}</td>
-                  <td className="num">{formatWon(c.expected_maturity_amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    {picked && <span className="badge badge--pick">추천</span>}
+                  </p>
+                  <p className="offers__name muted">{productOnly(c.bank_name, c.product_name)}</p>
+                  <dl className="offers__figures">
+                    <div>
+                      <dt>내 금리</dt>
+                      <dd className="num">{formatRate(c.expected_rate)}</dd>
+                    </div>
+                    <div>
+                      <dt>만기 수령액</dt>
+                      <dd className="num">{formatWon(c.expected_maturity_amount)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
     </section>

@@ -273,6 +273,10 @@ describe('App', () => {
     );
     expect(within(savings).getByText(note)).toBeInTheDocument();
     expect(within(savings).getByText(/일반 중도해지하면/)).toBeInTheDocument();
+    // 36개월 뒤 받는 돈 막대 두 개와 그 사이의 차이 금액
+    const bars = within(savings).getByRole('group', { name: '36개월 뒤 받는 돈 비교' });
+    expect(bars.querySelectorAll('.maturity__bar')).toHaveLength(2);
+    expect(bars.querySelector('.maturity__diff')).toHaveTextContent('+77만 6,200원');
     expect(
       within(savings).getByText(/회사가 중소기업이면 우대형\(기여금 12%\)이라 기여금이/),
     ).toHaveTextContent('64만 8,000원 더 붙어요');
@@ -285,6 +289,27 @@ describe('App', () => {
       .closest('div')!;
     expect(waiting).toHaveTextContent('청년미래적금');
     expect(within(benefits).queryByRole('heading', { name: /받을 수 있어요/ })).toBeNull();
+  });
+
+  it('비교한 적금은 카드 목록이고 추천 상품을 강조, 우대 조건은 체크리스트', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue(PLAN);
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const savings = await screen.findByRole('region', { name: '3. 적금 시작' });
+    const offers = within(savings).getByRole('list', { name: '비교한 적금' });
+    const picked = [...offers.querySelectorAll('.offers__item')].filter(
+      (li) => li.getAttribute('aria-current') === 'true',
+    );
+    expect(picked).toHaveLength(1);
+    expect(picked[0]).toHaveTextContent('추천');
+    expect(within(savings).queryByRole('table', { name: /비교한 적금/ })).not.toBeInTheDocument();
+    // 만기 금액은 라벨과 따로, 우대 조건 충족은 ✓
+    expect(savings.querySelector('.savings__maturity-label')).toHaveTextContent(
+      /개월 뒤 만기에 받는 돈/,
+    );
+    const met = savings.querySelector(".conditions li[data-achievable='true'] .conditions__mark");
+    expect(met).toHaveTextContent('✓');
   });
 
   it('대출·보증은 받을 수 있어요와 나눠 심사가 있다고 알린다', async () => {
