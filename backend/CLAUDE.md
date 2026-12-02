@@ -59,6 +59,14 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 - 요청 전체는 `resilience.serve_plan` 이 50초 한도를 둔다. 넘기거나 데이터 조회가 실패하거나 가드레일이 block 하면 `agents/snapshots/<user>.json`(기본 요청만)을 `source="snapshot"` 으로 돌려준다.
 - 새 에이전트·단계를 넣으면 `STEP_AGENT`·`AGENT_TIMEOUTS` 에 등록하고 대체 결과(`fallback=`)를 정한다. 없는 사용자(`ToolNotFound`)는 대체하지 않는다.
 
+## 데이터 갱신 (외부 OpenAPI → BigQuery)
+- 요청 때는 BigQuery 만 읽는다. 외부 OpenAPI(온통청년·금감원)는 `refresh_data` 배치만 부른다 (`agents/refresh.py`).
+- 운영: Cloud Run Job `don-oreum-refresh` 를 Cloud Scheduler 가 깨운다 (정책 매주 월 04:00, 적금 매월 5일 04:30, `infra/refresh-job-setup.sh`). 배포 때 Job 이미지도 함께 바뀐다. 시연 중에는 `infra/demo-day.sh up` 이 멈춘다.
+- 바뀐 것만 다시: 임베딩·자격 조건·우대 조건 표의 `source_hash`(원문·추출 지시문·모델 해시)가 같으면 이전 결과를 쓴다. 추출 지시문(`policy_rules.SYSTEM`, `extract_saving_conditions.SYSTEM`)을 고치면 해시가 바뀌어 다음 갱신 때 전부 다시 추출한다.
+- 교체는 임시 표 → 복사 한 번(원자적). 행 수가 30% 넘게 줄면 바꾸지 않고 실패한다 (`--force` 로 무시).
+- 갱신 뒤 세 사람 결과가 시연용 스냅샷과 달라지면 알린다 → 로컬에서 `pdm run test-live` 후 `snapshot_demo` 로 다시 만들어 커밋.
+- 인증키: `YOUTH_API_KEY`, `FSS_API_KEY` (.env, 운영은 Secret Manager `youth-api-key`·`fss-api-key`).
+
 ## 명령
 `backend/` 에서 실행한다. 스크립트 정의는 `pyproject.toml` 의 `[tool.pdm.scripts]` 에 있고, 목록은 `pdm run --list` 로 본다.
 ```
@@ -70,9 +78,13 @@ pdm run python manage.py mcp_smoke [--url http://localhost:8000/mcp]   # MCP 클
 pdm run test-live         # 페르소나 기대 결과 실데이터 검증 (ADC 로그인 필요)
 pdm run python manage.py bench_plan --runs 2 --json ../data/bench-plan.json   # 순차 vs 병렬 응답 시간 (실제 호출, 수 분)
 pdm run python manage.py snapshot_demo --tries 3   # 시연용 스냅샷 → agents/snapshots/ (데이터·프롬프트를 바꾸면 다시 만들어 커밋)
+pdm run python manage.py refresh_data           # 데이터 정기 갱신: 정책·적금 수집 → 바뀐 것만 임베딩·추출 → 페르소나 확인
+pdm run python manage.py refresh_data --only policies|savings   # 한쪽만 (Cloud Scheduler 가 이렇게 부른다)
 pdm run python manage.py ingest_youth_policies   # 청년정책 수집 → youth_policies
-pdm run python manage.py embed_youth_policies    # 정책 임베딩 → youth_policy_embeddings (수집 후)
-pdm run python manage.py extract_policy_requirements   # 정책 자격 조건 구조화 → policy_requirements (수집 후, 혜택 판정이 쓴다)
+pdm run python manage.py ingest_saving_products  # 금감원 적금 수집 → saving_products·saving_options (공시월 같으면 건너뜀)
+pdm run python manage.py embed_youth_policies    # 정책 임베딩 → youth_policy_embeddings (전부 다시, --changed-only)
+pdm run python manage.py extract_policy_requirements   # 정책 자격 조건 구조화 → policy_requirements (혜택 판정이 쓴다)
+pdm run python manage.py extract_saving_conditions     # 적금 우대 조건 구조화 → saving_conditions
 pdm run check             # 린트 + Django 체크 + 마이그레이션 누락 + 테스트 (완료 보고 전 필수)
 pdm run test              # 테스트만 (인자 전달 가능: pdm run test core/tests -k health)
 pdm run lint              # 린트·포맷 검사 / pdm run fmt: 자동 수정
