@@ -6,6 +6,7 @@ Gemini 는 숫자 대신 자리표시자({saving} 등)로 문장을 쓰고, 코�
 
 import json
 import logging
+import re
 
 from pydantic import Field
 
@@ -33,7 +34,11 @@ SUMMARY_FIELDS = {
     "top_saving",
     "top_yearly",
     "new_capacity",
+    "top_count",
 }
+# 새는 돈 개수는 Gemini 가 쓰지 않고 코드가 넣는다 (새는 돈이 둘인데 '세 가지'로 쓰던 문제)
+COUNT_WORDS = {1: "한 가지", 2: "두 가지", 3: "세 가지", 4: "네 가지", 5: "다섯 가지"}
+_WRITTEN_COUNT = re.compile(r"(?:한|두|세|네|다섯)\s*가지|(?:하나|둘|셋|넷)만|TOP")
 MAX_ATTEMPTS = 2
 
 LEAK_LABELS = {
@@ -59,7 +64,8 @@ SYSTEM = """너는 제주 청년의 지출을 설명하는 머니 코치다.
   숫자는 화면에 아라비아 숫자(예: 3개월)로 나가므로, '삼개월'·'십이 개월'·'오만 원'처럼
   한글로 풀어 쓰지 말고 자리표시자를 쓴다. 자리표시자 뒤 조사(을/를, 이/가)는 코드가 맞춘다.
   시간대도 '밤늦게'처럼 숫자 없이 쓴다.
-  'TOP 3'도 숫자이므로 '새는 돈 세 가지'처럼 쓴다 ('TOP 삼'처럼 쓰지 않는다).
+  새는 돈 개수도 직접 쓰지 말고 {top_count} 자리표시자로 쓴다 (예: '새는 돈 {top_count}를 줄이면').
+  'TOP 3'·'세 가지'처럼 개수를 직접 쓰지 않는다.
 - 주어진 자리표시자 이름만 쓴다. 다른 중괄호는 쓰지 마라.
 - 존댓말, 짧고 구체적으로. 비난하지 말고 바꿀 수 있는 행동을 제안한다.
 - 투자 권유나 특정 금융상품 추천은 하지 않는다."""
@@ -75,7 +81,7 @@ class SpendingNarrative(Contract):
     headline: str = Field(description="한 달 수입·지출·저축 여력 요약 1문장")
     leak_notes: list[LeakNote] = Field(description="새는 돈 순위마다 하나씩")
     closing: str = Field(
-        description="새는 돈 세 가지를 줄이면 아낄 금액 {top_saving} 과 응원 1~2문장"
+        description="새는 돈 {top_count}를 줄이면 아낄 금액 {top_saving} 과 응원 1~2문장"
     )
 
 
@@ -177,7 +183,10 @@ def _validate(narrative: SpendingNarrative, top_count: int) -> None:
     if sorted(n.rank for n in narrative.leak_notes) != list(range(1, top_count + 1)):
         raise NarrationError(f"leak_notes 순위는 1~{top_count} 가 하나씩 있어야 합니다")
     check_template(narrative.headline, SUMMARY_FIELDS)
-    check_template(narrative.closing, SUMMARY_FIELDS, required={"top_saving"})
+    check_template(narrative.closing, SUMMARY_FIELDS, required={"top_saving", "top_count"})
+    for text in (narrative.headline, narrative.closing):
+        if _WRITTEN_COUNT.search(text):
+            raise NarrationError("새는 돈 개수를 직접 썼습니다. {top_count} 자리표시자로 쓰세요")
     for note in narrative.leak_notes:
         check_template(note.explanation, LEAK_FIELDS)
         check_template(note.tip, LEAK_FIELDS, required={"saving"})
@@ -235,6 +244,7 @@ def _summary_values(summary: SpendingSummary, top: list[Leak]) -> dict[str, str]
         "top_saving": won(top_saving),
         "top_yearly": won(top_saving * 12),
         "new_capacity": won(summary.savings_capacity + top_saving),
+        "top_count": COUNT_WORDS.get(len(top), f"{len(top)}가지"),
     }
 
 
@@ -258,6 +268,6 @@ def _subscription_names(leak: Leak) -> str | None:
 def _fallback_summary(values: dict[str, str]) -> str:
     return (
         f"{values['months']} 평균 매달 {values['income']}을 벌고 {values['spending']}을 썼어요. "
-        f"새는 돈 TOP {TOP_LEAKS}만 줄여도 매달 {values['top_saving']}, "
+        f"새는 돈 {values['top_count']}만 줄여도 매달 {values['top_saving']}, "
         f"1년이면 {values['top_yearly']}을 더 모을 수 있어요."
     )

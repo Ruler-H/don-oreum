@@ -63,8 +63,11 @@ GOOD = SpendingNarrative(
         LeakNote(rank=r, explanation="한 달 {count}, {amount}이 나가요.", tip="줄이면 {saving}")
         for r in (1, 2, 3)
     ],
-    closing="셋만 줄여도 매달 {top_saving}, 일 년이면 {top_yearly}이에요.",
+    closing="새는 돈 {top_count}만 줄여도 매달 {top_saving}, 일 년이면 {top_yearly}이에요.",
 )
+
+
+GOOD_TWO = GOOD.model_copy(update={"leak_notes": [n for n in GOOD.leak_notes if n.rank <= 2]})
 
 
 def run(*responses):
@@ -80,7 +83,7 @@ def test_숫자는_코드가_계산한_값으로_채운다():
     assert result.ai_explained is True
     assert result.summary == (
         "최근 3개월 평균 230만 원을 벌고 197만 원을 썼어요. "
-        "셋만 줄여도 매달 27만 1,000원, 1년이면 325만 2,000원이에요."
+        "새는 돈 세 가지만 줄여도 매달 27만 1,000원, 1년이면 325만 2,000원이에요."
     )
     assert result.leaks[0].reason == "한 달 14회, 33만 5,000원이 나가요."
     assert result.leaks[0].tip == "줄이면 16만 7,000원"
@@ -93,6 +96,34 @@ def test_TOP_3_만_설명하고_나머지는_규칙_문장을_유지한다():
 
     assert [leak.reason for leak in result.leaks[3:]] == [LEAKS[3].reason]
     assert result.top_reducible_total == 167_000 + 83_000 + 21_000
+
+
+@pytest.mark.parametrize(
+    "closing",
+    [
+        "새는 돈 세 가지를 줄이면 {top_saving}을 아껴요.",  # 피드백: 바다는 둘인데 '세 가지'
+        "TOP 삼만 줄여도 {top_saving}이에요.",
+        "셋만 줄여도 {top_saving}이에요.",
+    ],
+)
+def test_새는_돈_개수를_직접_쓰면_다시_쓰게_한다(closing):
+    bad = GOOD.model_copy(update={"closing": closing})
+    result, llm = run(bad, GOOD)
+
+    assert llm.call_count == 2
+    assert "{top_count}" in llm.call_args_list[1].args[0]
+    assert "새는 돈 세 가지만" in result.summary
+
+
+def test_새는_돈이_둘이면_두_가지로_쓴다():
+    with patch.object(spending, "generate_json", side_effect=[GOOD_TWO]):
+        result = spending.explain(PROFILE, SUMMARY, LEAKS[:2])
+    assert "새는 돈 두 가지만 줄여도" in result.summary
+    # Gemini 가 실패해도 대체 문장이 실제 개수를 쓴다
+    with patch.object(spending, "generate_json", side_effect=LLMError("x")):
+        fallback = spending.explain(PROFILE, SUMMARY, LEAKS[:2])
+    assert "새는 돈 두 가지만 줄여도" in fallback.summary
+    assert "TOP" not in fallback.summary
 
 
 def test_숫자를_직접_쓰면_규칙을_알려주고_다시_쓰게_한다():
