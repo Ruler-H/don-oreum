@@ -102,7 +102,16 @@ export function PolicySavingsCompare({ option }: Props) {
  * 두 상품의 '36개월 뒤 받는 돈'을 나란히 막대로. 청년미래적금 막대 끝의 귤색 부분이 더 받는 돈이고,
  * 차이 금액은 두 막대 사이에 크게 쓴다 (막대 길이만 화면 비율, 금액은 백엔드 값).
  */
-function MaturityBars({ option, compare }: { option: PolicySavingsOption; compare: string }) {
+export function MaturityBars({
+  option,
+  compare,
+  showDiff = true,
+}: {
+  option: PolicySavingsOption;
+  compare: string;
+  /** 막대 사이 차이 금액 (요약 카드처럼 위 문장에 이미 있으면 뺀다) */
+  showDiff?: boolean;
+}) {
   const top = Math.max(option.maturity_amount, option.compare_maturity_amount, 1);
   const base = Math.min(option.maturity_amount, option.compare_maturity_amount) / top;
   return (
@@ -126,10 +135,12 @@ function MaturityBars({ option, compare }: { option: PolicySavingsOption; compar
           <span className="maturity__extra" />
         </span>
       </div>
-      <p className="maturity__diff num">
-        +<CountUpWon value={option.extra_amount} />
-        <span className="maturity__diff-note">정부 기여금·비과세만큼 더</span>
-      </p>
+      {showDiff && (
+        <p className="maturity__diff num">
+          +<CountUpWon value={option.extra_amount} />
+          <span className="maturity__diff-note">정부 기여금·비과세만큼 더</span>
+        </p>
+      )}
       <div className="maturity__row">
         <p className="maturity__label">
           {compare} <span className="num">{formatWon(option.compare_maturity_amount)}</span>

@@ -1,8 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { HousingLoanOption, SavingsPlan } from '../api/types';
-import { formatWon } from '../lib/format';
+import type { HousingLoanOption, PolicySavingsOption, SavingsPlan } from '../api/types';
+import { formatWon, productLabel } from '../lib/format';
+import { CountUpWon } from './CountUp';
+import { MaturityBars } from './PolicySavingsCompare';
 
-type Props = { name: string; plan: SavingsPlan };
+type Props = { name: string; plan: SavingsPlan; policy?: PolicySavingsOption | null };
 
 const OVER_TEN_YEARS = '10년 넘게';
 // '10년 넘게'(null) 오름의 높이 기준 개월
@@ -12,7 +14,7 @@ const OVER_TEN_YEARS_MONTHS = 120;
  * 결과 맨 위 요약: 한 줄 결론(가장 큰 글씨, 숫자만 귤색) + 시나리오별 오름 높이 비교 + 목표선.
  * 숫자는 모두 백엔드 계산값 (current_pace_months·months_to_goal·loan_option). 높이만 화면에서 비율로 그린다.
  */
-export function PlanHeadline({ name, plan }: Props) {
+export function PlanHeadline({ name, plan, policy }: Props) {
   if (plan.loan_option) return <LoanHeadline name={name} plan={plan} loan={plan.loan_option} />;
   const goal = plan.goal;
   const planMonths = plan.achieves_goal ? goal.months : plan.months_to_goal;
@@ -50,7 +52,38 @@ export function PlanHeadline({ name, plan }: Props) {
         />
       )}
       {gap && <p className="headline__gap num">{gap}</p>}
+      {/* 비교할 오름이 없으면(지금 속도로도 기간 안) 정부 기여금 적금 비교를 요약에 올린다 (바다) */}
+      {compare === undefined && policy && policy.extra_amount > 0 && (
+        <PolicyHighlight policy={policy} />
+      )}
     </section>
+  );
+}
+
+/** 요약 카드 속 '정부가 보태 주니 O원 더': 적금 구획의 비교를 한눈에 (숫자는 백엔드 값) */
+function PolicyHighlight({ policy }: { policy: PolicySavingsOption }) {
+  return (
+    <div className="headline__policy">
+      <p className="headline__policy-lead">
+        {policy.open_now ? '지금 신청할 수 있는' : '다음 모집 때 들 수 있는'} {policy.name}과
+        비교하면
+      </p>
+      <p className="headline__policy-extra">
+        정부가 보태 주니{' '}
+        <em className="headline__num num">
+          <CountUpWon value={policy.extra_amount} />
+        </em>{' '}
+        더 많아요
+      </p>
+      <MaturityBars
+        option={policy}
+        compare={productLabel(policy.compare_bank_name, policy.compare_product_name)}
+        showDiff={false}
+      />
+      <a className="headline__policy-more" href="#savings">
+        적금 비교 자세히 보기
+      </a>
+    </div>
   );
 }
 

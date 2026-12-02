@@ -1700,3 +1700,28 @@
   font-weight: var(--font-weight-bold);
   fill: var(--color-primary-strong);
 }
+
+/* 요약 카드 속 청년미래적금 비교 (오름 그래프가 없을 때) */
+.headline__policy {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.headline__policy-lead {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.headline__policy-extra {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.headline__policy-more {
+  display: inline-block;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+}

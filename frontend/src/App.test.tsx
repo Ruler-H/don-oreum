@@ -961,6 +961,34 @@ describe('App', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('오름 그래프가 없으면(지금 속도로도 기간 안) 요약 카드에 청년미래적금 비교를 올린다', async () => {
+    const policy = PLAN.products.policy_option!;
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      plan: {
+        ...PLAN_NO_LOAN,
+        projected_amount: PLAN.goal.target_amount,
+        achieves_goal: true,
+        months_to_goal: PLAN.goal.months,
+        current_pace_months: 8, // 지금 속도가 더 빠르다 → 오름 비교 없음
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const headline = (await screen.findByRole('heading', { name: /계획대로 모으면/ })).closest(
+      'section',
+    )!;
+    expect(within(headline).queryByLabelText('목표까지 걸리는 기간 비교')).toBeNull();
+    expect(headline.querySelector('.headline__policy-extra')).toHaveTextContent(
+      `정부가 보태 주니 ${formatWon(policy.extra_amount)} 더 많아요`,
+    );
+    expect(headline.querySelector('.headline__policy-lead')).toHaveTextContent(
+      '다음 모집 때 들 수 있는 청년미래적금과 비교하면',
+    );
+    expect(headline.querySelectorAll('.maturity__bar')).toHaveLength(2);
+  });
+
   it('지금 속도로 못 닿으면 10년 넘게, 기간 안에 닿으면 달성 예상으로 요약한다', async () => {
     const stream = vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
       ...PLAN,

@@ -130,7 +130,11 @@ export function App() {
             {/* 큰 화면에서는 왼쪽(요약·단계·진행 상황)과 오른쪽(상세) 2단, 모바일은 한 줄 흐름 */}
             <div ref={aside} className="result__aside" data-sticky={asideFits}>
               {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
-                <PlanHeadline name={persona.name} plan={state.plan.plan} />
+                <PlanHeadline
+                  name={persona.name}
+                  plan={state.plan.plan}
+                  policy={state.plan.products.policy_option}
+                />
               )}
 
               {state.status === 'loading' ? (
