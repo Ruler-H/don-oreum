@@ -72,6 +72,7 @@ pdm run python manage.py bench_plan --runs 2 --json ../data/bench-plan.json   # 
 pdm run python manage.py snapshot_demo --tries 3   # 시연용 스냅샷 → agents/snapshots/ (데이터·프롬프트를 바꾸면 다시 만들어 커밋)
 pdm run python manage.py ingest_youth_policies   # 청년정책 수집 → youth_policies
 pdm run python manage.py embed_youth_policies    # 정책 임베딩 → youth_policy_embeddings (수집 후)
+pdm run python manage.py extract_policy_requirements   # 정책 자격 조건 구조화 → policy_requirements (수집 후, 혜택 판정이 쓴다)
 pdm run check             # 린트 + Django 체크 + 마이그레이션 누락 + 테스트 (완료 보고 전 필수)
 pdm run test              # 테스트만 (인자 전달 가능: pdm run test core/tests -k health)
 pdm run lint              # 린트·포맷 검사 / pdm run fmt: 자동 수정
