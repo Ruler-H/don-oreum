@@ -39,3 +39,8 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+
+# 로컬에서 시험한 실제 거래 내역 파일 (개인 금융 정보, 루트에 둔 것만)
+/*.xls
+/*.xlsx
+/*.csv
