@@ -124,6 +124,10 @@ describe('App', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual([expect.stringContaining('구독 4개'), expect.stringContaining('육지 왕복 항공권')]);
+    // 구독은 횟수(월 4회) 대신 결제 방식
+    const subscription = within(patterns).getAllByRole('listitem')[0];
+    expect(subscription).toHaveTextContent('매달 자동 결제');
+    expect(subscription).not.toHaveTextContent(/월 \d+회/);
     expect(screen.getByText('심야 온라인 쇼핑')).toBeInTheDocument();
     expect(screen.queryByText('잦은 카페 소액 결제')).not.toBeInTheDocument();
   });

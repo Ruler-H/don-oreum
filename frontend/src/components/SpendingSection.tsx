@@ -61,13 +61,19 @@ function leakKey(leak: Leak): string {
   return `${leak.leak_type}-${leak.title || leak.subcategory || leak.category}`;
 }
 
+/** 횟수 라벨. 구독은 횟수가 아니라 서비스 수(제목의 'N개')라 '월 4회' 대신 결제 방식을 쓴다 */
+function frequencyLabel(leak: Leak): string {
+  if (leak.leak_type === 'subscription') return '매달 자동 결제';
+  return `월 ${formatCount(leak.monthly_count)}`;
+}
+
 function LeakItem({ leak }: { leak: Leak }) {
   return (
     <li className="leaks__item">
       <p className="leaks__head">
         <span>
           {leak.title || leak.subcategory || leak.category}{' '}
-          <span className="muted num">월 {formatCount(leak.monthly_count)}</span>
+          <span className="muted num">{frequencyLabel(leak)}</span>
         </span>
         <span className="num">{formatWon(leak.monthly_amount)}</span>
       </p>
