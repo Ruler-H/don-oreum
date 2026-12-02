@@ -1679,3 +1679,19 @@
     grid-column: 1 / -1;
   }
 }
+
+/* 오름 위 단계 이름: 점 왼쪽에 붙는다 */
+.hero__stop .hero__name {
+  font-size: var(--font-size-caption); /* 그림 좌표 단위로 그려져 그림 크기를 따라 커진다 */
+  font-weight: var(--font-weight-strong);
+  fill: var(--color-text-secondary);
+}
+
+.hero__stop[data-status='waiting'] .hero__name {
+  fill: var(--color-text-muted);
+}
+
+.hero__stop[data-status='running'] .hero__name {
+  font-weight: var(--font-weight-bold);
+  fill: var(--color-primary-strong);
+}

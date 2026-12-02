@@ -55,6 +55,17 @@ export function OreumHero({ statuses }: Props) {
           <text x={p.x} y={p.y} dy="0.35em" textAnchor="middle">
             {i + 1}
           </text>
+          {/* 단계 이름은 점 오른쪽에 바로: 깃발은 점 위로 서니 겹치지 않고,
+              점마다 높이가 달라 이름끼리도 안 겹친다 */}
+          <text
+            className="hero__name"
+            x={p.x + (i === STOPS.length - 1 ? 14 : 12)}
+            y={p.y}
+            dy="0.35em"
+            textAnchor="start"
+          >
+            {STEP_LABELS[i]}
+          </text>
         </g>
       ))}
       {progress && (
@@ -70,7 +81,8 @@ export function OreumHero({ statuses }: Props) {
   );
 
   const steps = (
-    <ol className="hero__steps">
+    // 이름은 그림 안 점 옆에 있으니, 목록은 화면 읽기·진행 상태용으로만 남긴다
+    <ol className="hero__steps visually-hidden">
       {STEP_LABELS.map((stepLabel, i) => (
         <li key={stepLabel} data-status={statuses?.[i]}>
           <span className="hero__index num">{i + 1}</span>{' '}

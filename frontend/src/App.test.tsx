@@ -520,18 +520,15 @@ describe('App', () => {
       screen.getByRole('img', { name: '오름 4단계 중 1단계까지 올랐어요' }),
     ).toBeInTheDocument();
     const steps = screen.getByRole('navigation', { name: '오름 단계' });
-    expect(within(steps).getByText('지출 점검').closest('li')).toHaveAttribute(
-      'data-status',
-      'done',
-    );
-    expect(within(steps).getByText('혜택 찾기').closest('li')).toHaveAttribute(
-      'data-status',
-      'running',
-    );
-    expect(within(steps).getByText('이번 달 계획').closest('li')).toHaveAttribute(
-      'data-status',
-      'waiting',
-    );
+    expect(
+      within(steps).getByText('지출 점검', { selector: 'li *' }).closest('li'),
+    ).toHaveAttribute('data-status', 'done');
+    expect(
+      within(steps).getByText('혜택 찾기', { selector: 'li *' }).closest('li'),
+    ).toHaveAttribute('data-status', 'running');
+    expect(
+      within(steps).getByText('이번 달 계획', { selector: 'li *' }).closest('li'),
+    ).toHaveAttribute('data-status', 'waiting');
 
     respond(PLAN);
     expect(await screen.findByText(/만에 계획을 만들었어요/)).toBeInTheDocument();
