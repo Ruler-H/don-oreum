@@ -785,6 +785,21 @@
   border-radius: var(--radius-sm);
 }
 
+/* 드롭다운: 브라우저 기본 화살표(오른쪽 끝에 붙는다) 대신 안쪽으로 여백을 둔 작은 세모 */
+.quick__field select {
+  appearance: none;
+  padding-right: var(--space-7);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position:
+    right calc(var(--space-4) + var(--space-2) * 0.75) center,
+    right var(--space-4) center;
+  background-size: calc(var(--space-2) * 0.75) calc(var(--space-2) * 0.75);
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
 .quick__field input:focus-visible,
 .quick__field select:focus-visible {
   outline: var(--focus-ring);
