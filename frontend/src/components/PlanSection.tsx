@@ -1,6 +1,7 @@
 import type { SavingsPlan } from '../api/types';
 import { formatWon } from '../lib/format';
 import { ActionItem } from './ActionItem';
+import { CountUpWon } from './CountUp';
 
 type Props = { plan: SavingsPlan };
 
@@ -50,7 +51,11 @@ export function PlanSection({ plan }: Props) {
       </ol>
       {(plan.monthly_gain ?? 0) > 0 && (
         <p className="actions__total num">
-          이번 달 실천하면 매달 <strong>{formatWon(plan.monthly_gain!)}</strong> 더 모여요
+          이번 달 실천하면 매달{' '}
+          <strong>
+            <CountUpWon value={plan.monthly_gain!} />
+          </strong>{' '}
+          더 모여요
           <span className="actions__total-note">지출 줄이기·탐나는전·확정된 혜택을 더한 금액</span>
         </p>
       )}

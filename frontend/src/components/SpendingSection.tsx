@@ -2,6 +2,7 @@ import type { CategorySpending, Leak, LocalCurrencySaving, SpendingAnalysis } fr
 import type { CSSProperties } from 'react';
 import { formatCount, formatShare, formatWon } from '../lib/format';
 import { LeakIcon } from './LeakIcon';
+import { CountUpWon } from './CountUp';
 
 type Props = { spending: SpendingAnalysis };
 
@@ -21,15 +22,21 @@ export function SpendingSection({ spending }: Props) {
       <dl className="figures">
         <div>
           <dt>월 수입</dt>
-          <dd className="num">{formatWon(spending.monthly_income)}</dd>
+          <dd className="num">
+            <CountUpWon value={spending.monthly_income} />
+          </dd>
         </div>
         <div>
           <dt>월 지출</dt>
-          <dd className="num">{formatWon(spending.monthly_spending)}</dd>
+          <dd className="num">
+            <CountUpWon value={spending.monthly_spending} />
+          </dd>
         </div>
         <div>
           <dt>저축 여력</dt>
-          <dd className="num">{formatWon(spending.savings_capacity)}</dd>
+          <dd className="num">
+            <CountUpWon value={spending.savings_capacity} />
+          </dd>
         </div>
       </dl>
       <IncomeSplit spending={spending} />

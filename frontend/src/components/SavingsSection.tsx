@@ -1,6 +1,7 @@
 import type { DepositBasis, ProductCandidate, ProductComparison } from '../api/types';
 import { formatRate, formatWon, productLabel, productOnly } from '../lib/format';
 import { PolicySavingsCompare } from './PolicySavingsCompare';
+import { CountUpWon } from './CountUp';
 
 type Props = { products: ProductComparison; title?: string };
 
@@ -43,7 +44,9 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
           <p className="savings__maturity-label">
             <span className="num">{recommended.save_term_months}</span>개월 뒤 만기에 받는 돈
           </p>
-          <p className="savings__maturity num">{formatWon(recommended.expected_maturity_amount)}</p>
+          <p className="savings__maturity num">
+            <CountUpWon value={recommended.expected_maturity_amount} />
+          </p>
           <p className="muted num">
             내가 받을 금리 {formatRate(recommended.expected_rate)} (최고{' '}
             {formatRate(recommended.max_rate)})

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { PolicySavingsOption } from '../api/types';
 import { formatRate, formatWon, productLabel } from '../lib/format';
+import { CountUpWon } from './CountUp';
 
 type Props = { option: PolicySavingsOption };
 
@@ -126,7 +127,7 @@ function MaturityBars({ option, compare }: { option: PolicySavingsOption; compar
         </span>
       </div>
       <p className="maturity__diff num">
-        +{formatWon(option.extra_amount)}
+        +<CountUpWon value={option.extra_amount} />
         <span className="maturity__diff-note">정부 기여금·비과세만큼 더</span>
       </p>
       <div className="maturity__row">
