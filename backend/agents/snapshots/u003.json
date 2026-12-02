@@ -13,7 +13,9 @@
     "has_car": false,
     "marital_status": "미혼",
     "household_size": 4,
-    "household_income": 6500000
+    "household_income": 6500000,
+    "company_size": "공공기관",
+    "workplace_region": "제주시"
   },
   "goal": {
     "description": "첫 적금 시작 (월 30만 원)",
@@ -90,7 +92,7 @@
         "monthly_amount": 521600,
         "monthly_count": 6.0,
         "reducible_amount": 260000,
-        "reason": "밤늦은 시간대 온라인 쇼핑으로 6회 동안 52만 1,600원이 지출되었습니다.",
+        "reason": "밤늦은 시간에 온라인 쇼핑으로 52만 1,600원을 쓰며 6회 동안 지출이 컸습니다.",
         "tip": "장바구니에 담고 하루 뒤에 결제하면 26만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0209",
@@ -121,7 +123,7 @@
         "monthly_amount": 62033,
         "monthly_count": 11.3,
         "reducible_amount": 18000,
-        "reason": "카페에서 소액 결제가 11회 반복되며 6만 2,033원이 쓰였습니다.",
+        "reason": "카페에서 잦은 소액 결제로 6만 2,033원이 나갔고 횟수는 11회에 달합니다.",
         "tip": "텀블러를 사용하고 방문 횟수를 줄이면 1만 8,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0204",
@@ -191,7 +193,7 @@
       "excluded_merchants": []
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 두 가지를 줄이면 매달 27만 8,000원을 아껴 저축 여력을 더 늘릴 수 있습니다. 힘내세요!",
+    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 두 가지를 줄이면 매달 27만 8,000원을 아껴 저축 여력을 74만 4,917원까지 늘릴 수 있습니다. 제주 청년 바다님의 알뜰한 일상을 응원합니다.",
     "ai_explained": true
   },
   "benefits": {
@@ -215,27 +217,6 @@
         "apply_url": "https://fill4young.kinfa.or.kr/yfs/main",
         "source": "온통청년 정책 20260605005400113228 (전국)",
         "application_note": "지금은 신청 기간이 아니에요. 2차 모집(2026년 10월 7~16일)이 끝났고, 3차 모집은 2027년 정부 예산이 확정된 뒤 공고될 예정이에요."
-      },
-      {
-        "benefit_id": "20260421005400212786",
-        "name": "일하는 청년 보금자리 지원 사업",
-        "provider": "제주특별자치도청",
-        "benefit_type": "housing",
-        "eligibility": "needs_check",
-        "estimated_monthly_value": 0,
-        "related_categories": [
-          "주거"
-        ],
-        "conditions": [
-          "도내 중소기업 재직",
-          "월급여 382만원 미만"
-        ],
-        "unmet_conditions": [
-          "고용보험 피보험자수 1인 이상 도내 중소기업 재직 확인 필요"
-        ],
-        "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
-        "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)",
-        "application_note": null
       },
       {
         "benefit_id": "20260421005400212801",
@@ -338,6 +319,27 @@
         ],
         "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
         "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)",
+        "application_note": null
+      },
+      {
+        "benefit_id": "20260421005400212786",
+        "name": "일하는 청년 보금자리 지원 사업",
+        "provider": "제주특별자치도청",
+        "benefit_type": "housing",
+        "eligibility": "ineligible",
+        "estimated_monthly_value": 0,
+        "related_categories": [
+          "주거"
+        ],
+        "conditions": [
+          "도내 중소기업 재직",
+          "월급여 382만원 미만"
+        ],
+        "unmet_conditions": [
+          "중소기업 재직자 대상 (현재 공공기관)"
+        ],
+        "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
+        "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)",
         "application_note": null
       },
       {
@@ -591,7 +593,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "매달 계획대로 꾸준히 납입하여 목표를 달성하면 우대금리를 챙길 수 있어 청년 인턴 기간 동안 목돈을 모으기에 좋습니다. 12개월 동안 매월 30만 원씩 성실히 저축하여 연 5%의 금리를 적용받고 만기 시 368만 2,490원을 받아보세요.",
+    "recommendation_reason": "매달 30만 원씩 12개월 동안 꾸준히 납입하여 목표를 달성하면 우대금리를 모두 챙겨 연 5%의 금리로 만기에 368만 2,490원을 모을 수 있습니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 466917,
@@ -648,7 +650,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "이번 달 급여일인 12월 20일에 맞춰 카카오뱅크 앱에서 카카오뱅크 AI 목표적금을 개설하고 첫 회 납입금 30만 원을 이체합니다. 우대금리 혜택을 모두 챙길 수 있도록 매월 자동이체를 설정하고 만기일까지 꾸준히 납입을 이어갑니다.",
+        "detail": "매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하세요. 만기 전월까지 매월 한 번 이상 납입하고 만기일에 목표 금액 이상을 유지하면 우대금리를 받을 수 있습니다.",
         "monthly_impact": 300000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false
@@ -656,8 +658,8 @@
       {
         "order": 2,
         "action_type": "apply_benefit",
-        "title": "청년미래적금 공고 확인 및 신청 준비",
-        "detail": "이번 달에는 우선 카카오뱅크 AI 목표적금으로 저축을 시작하고, 추후 청년미래적금의 다음 모집 공고가 나오면 자격을 확인하여 신청합니다. 만기까지 유지하면 일반 적금보다 77만 6,200원을 더 모을 것으로 예상됩니다.",
+        "title": "청년미래적금 공고 확인하기",
+        "detail": "지금은 신청 기간이 아니므로 이번 달에는 카카오뱅크 AI 목표적금으로 저축을 시작하고, 다음 모집 공고가 나오면 신청하세요. 만기를 채우면 일반 적금보다 77만 6,200원을 더 모을 것으로 예상됩니다.",
         "monthly_impact": 0,
         "ref_id": "20260605005400113228",
         "conditional": false
@@ -665,8 +667,8 @@
       {
         "order": 3,
         "action_type": "use_local_currency",
-        "title": "탐나는전으로 연매출 10억 원 이하 가맹점 이용하기",
-        "detail": "제주 지역화폐인 탐나는전을 연매출 10억 원 이하 가맹점에서 사용하고 결제액의 10%를 포인트로 적립받아 생활비를 절약합니다. 이번 달에 꾸준히 활용하면 1만 7,870원 상당의 포인트를 쌓아 가맹점에서 현금처럼 쓸 수 있습니다.",
+        "title": "지역화폐로 포인트 적립하기",
+        "detail": "연매출 10억 원 이하 가맹점에서 결제할 때마다 10%를 포인트로 적립받아 현금처럼 사용하세요. 이번 달에는 지출을 조절하여 1만 7,870원을 적립하는 것을 목표로 삼아봅니다.",
         "monthly_impact": 17870,
         "ref_id": "tamnajeon",
         "conditional": false
@@ -675,7 +677,7 @@
         "order": 4,
         "action_type": "cut_spending",
         "title": "심야 온라인 쇼핑 줄이기",
-        "detail": "밤늦은 시간에 습관적으로 하던 온라인 쇼핑을 멈추고, 사고 싶은 물건은 장바구니에 담아둔 뒤 하루가 지나고 다시 고민하는 습관을 기릅니다. 이 방법을 실천하면 이번 달 지출에서 26만 원을 아낄 수 있습니다.",
+        "detail": "구매하고 싶은 물건이 생기면 장바구니에 담아두고 하루 뒤에 다시 고민하는 습관을 들여 26만 원을 아껴보세요.",
         "monthly_impact": 260000,
         "ref_id": "late_night",
         "conditional": false
@@ -684,7 +686,7 @@
         "order": 5,
         "action_type": "cut_spending",
         "title": "카페 방문 횟수 줄이기",
-        "detail": "외출할 때 개인 텀블러를 챙겨 다니며 습관적인 카페 방문 횟수를 조금씩 줄여나갑니다. 일상 속 소액 결제를 줄이는 것만으로도 이번 달에 1만 8,000원의 여윳돈을 추가로 확보할 수 있습니다.",
+        "detail": "개인 텀블러를 사용하고 카페 방문 횟수를 조금씩 줄여서 이번 달에는 1만 8,000원을 추가로 저축해 보세요.",
         "monthly_impact": 18000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -696,7 +698,7 @@
     "current_monthly_saving": 466917,
     "monthly_gain": 295870,
     "current_pace_months": 8,
-    "summary": "바다 님의 첫 적금 시작을 위해 이번 달부터 매달 30만 원을 꾸준히 저축하는 계획을 시작합니다. 계획대로 저축을 이어가면 만기 시점에 368만 2,490원이 모일 것으로 예상됩니다. 목표를 달성하기까지 총 12개월이 걸리며, 새는 돈을 줄여 매달 27만 8,000원을 추가로 확보하면 저축 여력을 더욱 든든하게 다질 수 있습니다.",
+    "summary": "이번 달부터 매달 30만 원을 꾸준히 모으면 목표 기간이 끝났을 때 368만 2,490원이 모일 것으로 예상돼요. 불필요한 지출을 줄여 매달 27만 8,000원을 아끼면서 저축을 이어가면 총 12개월이 걸려요.",
     "ai_explained": true,
     "loan_option": null
   },
@@ -718,42 +720,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.52,
+      "seconds": 1.58,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.52,
-      "seconds": 1.94,
+      "started_at": 1.58,
+      "seconds": 1.84,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.52,
-      "seconds": 3.1,
+      "started_at": 1.58,
+      "seconds": 2.73,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.52,
-      "seconds": 4.71,
+      "started_at": 1.58,
+      "seconds": 4.64,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
       "started_at": 6.23,
-      "seconds": 4.14,
+      "seconds": 2.74,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 10.37,
-      "seconds": 0.74,
+      "started_at": 8.97,
+      "seconds": 0.89,
       "fallback": false
     }
   ],
@@ -770,7 +772,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 11.12,
+  "total_seconds": 9.86,
   "degraded": [],
   "source": "live"
 }
