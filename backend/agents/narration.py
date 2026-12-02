@@ -47,6 +47,10 @@ def render(text: str, values: Mapping[str, str]) -> str:
         first = value.split(" ", 1)[0]
         if first and " " in value:
             rendered = rendered.replace(f"{first} {value}", value)
+            # '카카오뱅크에서 카카오뱅크 AI 목표적금': 은행 이름 + 조사 뒤에 그 이름으로 시작하는 값
+            rendered = re.sub(
+                rf"{re.escape(first)}(?:에서|의|은행에서)\s+(?={re.escape(value)})", "", rendered
+            )
         last = value.rsplit(" ", 1)[-1]
         if len(last) >= 2 and not any(ch.isdigit() for ch in last):
             rendered = rendered.replace(f"{value} {last}", value)

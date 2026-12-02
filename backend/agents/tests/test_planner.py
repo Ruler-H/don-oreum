@@ -497,3 +497,17 @@ def test_대출보증_시나리오면_요약에_직접_모을_돈을_꼭_쓴다(
     assert llm.call_count == 2  # 첫 답은 {own_amount} 가 없어 다시 요청
     assert plan.ai_explained is True
     assert plan.summary.endswith("600만 원")
+
+
+def test_첫_월급이라고_쓰면_다시_쓰게_한다():
+    good = narrative(4)
+    first = good.actions[0].model_copy(
+        update={"detail": "첫 월급이 들어오는 {payday}에 {deposit}씩"}
+    )
+    first_salary = good.model_copy(update={"actions": [first, *good.actions[1:]]})
+    plan, llm = run(planner_input(), first_salary, good)
+
+    assert llm.call_count == 2
+    assert "첫 월급" not in " ".join(a.detail for a in plan.actions)
+    prompt = llm.call_args_list[1].args[0]
+    assert "첫 월급" in prompt  # 두 번째 요청에 지적을 붙였다

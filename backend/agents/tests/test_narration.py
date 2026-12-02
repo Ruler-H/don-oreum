@@ -154,3 +154,20 @@ def test_괄호로_끝나는_값은_괄호_안_마지막_글자로_조사를_맞
 )
 def test_한글로_풀어_쓴_기간은_아라비아_숫자로(text, expected):
     assert render(text, {}) == expected
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        ("{bank}에서 {product} 가입하기", "카카오뱅크 AI 목표적금 가입하기"),
+        ("카카오뱅크에서 {product} 가입하기", "카카오뱅크 AI 목표적금 가입하기"),
+        ("{bank}의 {product}", "카카오뱅크 AI 목표적금"),
+        (
+            "{bank}에서 {other} 가입하기",
+            "카카오뱅크에서 MZ 플랜적금 가입하기",
+        ),  # 겹치지 않으면 그대로
+    ],
+)
+def test_은행_이름_뒤에_같은_이름으로_시작하는_상품이_오면_한_번만(template, expected):
+    values = {"bank": "카카오뱅크", "product": "카카오뱅크 AI 목표적금", "other": "MZ 플랜적금"}
+    assert render(template, values) == expected

@@ -77,6 +77,9 @@ SYSTEM = """너는 제주 청년의 '이번 달 실행 계획'을 쓰는 머니 
   (예: "보증금 {house_goal} 중 {loan_amount}은 {loan_name}로 마련하고, 직접 모을 {own_amount}은
   …"), 대출 없이 적금만 하면 {months_without_loan}이 걸린다는 비교를 덧붙인다.
   대출은 갚아야 하는 돈이므로 '지원금'·'받는다'로 쓰지 않는다.
+- 사용자는 이미 일하며 매달 월급을 받는다. '첫 월급'처럼 처음 월급을 받는 것처럼 쓰지 않는다.
+- 상품 이름({product})에 은행 이름이 들어 있으면 '{bank}에서 {product}'처럼
+  은행을 두 번 쓰지 않는다.
 - 투자 권유나 수익 보장 표현은 쓰지 않는다."""
 
 
@@ -125,6 +128,10 @@ SUMMARY_MEANINGS = {
 }
 # '{months_to_goal}이 더 걸린다'처럼 전체 기간을 추가 기간으로 쓰면 거부한다
 MONTHS_AS_EXTRA = re.compile(r"\{months_to_goal\}[^.!?\n]{0,8}더|더[^.!?\n]{0,4}\{months_to_goal\}")
+
+
+# 페르소나는 모두 이미 일하고 있다. '첫 월급'은 사실과 다르다 (바다: 인턴으로 근무 중)
+FIRST_SALARY = re.compile(r"첫\s*(?:월급|급여)")
 
 
 # 탐나는전 결제 행동의 ref_id (가드레일 REF_EXISTS 가 spending.local_currency 로 확인)
@@ -505,7 +512,11 @@ def _drafts(
                 f"{v['payday']} 월급날에 {product_label(v['bank'], v['product'])} 자동이체 걸기",
                 f"월급이 들어오면 {v['deposit']}이 먼저 적금으로 빠지게 하세요. "
                 f"{v['term']} 뒤 {v['maturity']}을 받아요 ({v['rate']}).",
-                {"종류": "적금 가입", "우대 조건": _met_conditions(recommended)},
+                {
+                    "종류": "적금 가입",
+                    "우대 조건": _met_conditions(recommended),
+                    "급여일": "{payday} 는 매달 월급이 들어오는 날이다. 사용자는 이미 일하고 있다",
+                },
             )
         )
     if loan:
@@ -690,6 +701,9 @@ def _validate(
     # 대출보증으로 다시 계산한 결과가 있으면 요약에서도 해결책('직접 모을 돈')을 알린다
     required = SUMMARY_REQUIRED | ({"own_amount"} if "own_amount" in summary_values else set())
     check_template(narrative.summary, set(summary_values), required=required)
+    texts = [narrative.summary] + [t for a in narrative.actions for t in (a.title, a.detail)]
+    if any(FIRST_SALARY.search(t) for t in texts):
+        raise NarrationError("사용자는 이미 일하고 있다. '첫 월급'이라고 쓰지 마라")
     if MONTHS_AS_EXTRA.search(narrative.summary):
         raise NarrationError(
             "{months_to_goal} 은 목표까지 걸리는 전체 기간이다. "
