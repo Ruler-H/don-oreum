@@ -681,6 +681,7 @@ describe('App', () => {
         current_pace_months: 57,
         months_to_goal: 49,
         achieves_goal: false,
+        loan_option: null,
       },
     });
     render(<App />);
@@ -697,10 +698,55 @@ describe('App', () => {
     expect(pace).toHaveTextContent('49개월');
   });
 
+  it('보증금 목표에 대출보증을 반영하면 직접 모을 돈과 기간을 요약 맨 위에 보여 준다', async () => {
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      plan: {
+        ...PLAN.plan,
+        current_monthly_saving: 532_800,
+        current_pace_months: 57,
+        months_to_goal: 49,
+        achieves_goal: false,
+        projected_amount: 15_168_970,
+        loan_option: {
+          benefit_id: 'loan',
+          name: '청년 전월세 대출보증',
+          loan_ratio: 80,
+          loan_amount: 24_000_000,
+          own_amount: 6_000_000,
+          months_to_own: 10,
+          within_goal: true,
+          notes: ['대출은 갚아야 하는 돈이에요. 이자는 은행마다 달라 계산에 넣지 않았어요.'],
+        },
+      },
+    });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: '은별님, 대출보증을 쓰면 직접 모을 600만 원은 10개월이면 모여요',
+      }),
+    ).toBeInTheDocument();
+    const pace = screen.getByLabelText('목표까지 걸리는 기간 비교');
+    expect(pace).toHaveTextContent('대출보증까지 쓰면 직접 모을 돈 600만 원10개월');
+    expect(
+      screen.getByText(/보증금 중 2,400만 원\(80%\)을 대출로 마련하고 600만 원만 직접 모으는/),
+    ).toHaveTextContent('목표 24개월 안에 모여요');
+    expect(screen.getByText(/대출은 갚아야 하는 돈이에요/)).toBeInTheDocument();
+  });
+
   it('지금 속도로 못 닿으면 10년 넘게, 기간 안에 닿으면 달성 예상으로 요약한다', async () => {
     const stream = vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
       ...PLAN,
-      plan: { ...PLAN.plan, current_pace_months: null, months_to_goal: 49, achieves_goal: false },
+      plan: {
+        ...PLAN.plan,
+        current_pace_months: null,
+        months_to_goal: 49,
+        achieves_goal: false,
+        loan_option: null,
+      },
     });
     const { unmount } = render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));

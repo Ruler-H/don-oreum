@@ -982,6 +982,51 @@ export interface components {
        */
       disclaimers?: string[];
     };
+    /**
+     * HousingLoanOption
+     * @description 보증금 목표에 전월세 대출보증을 쓰면 직접 모을 돈이 얼마로 줄고 언제 모이는지.
+     *
+     *     숫자는 코드 계산값 (planner._housing_loan). 대출 비율은 보수적 가정이다.
+     */
+    HousingLoanOption: {
+      /**
+       * Benefit Id
+       * @description 자격이 확인된 대출·보증 혜택
+       */
+      benefit_id: string;
+      /** Name */
+      name: string;
+      /**
+       * Loan Ratio
+       * @description 계산에 쓴 대출 비율 (%, 보증금 대비)
+       */
+      loan_ratio: number;
+      /**
+       * Loan Amount
+       * @description 대출로 마련하는 금액 (만 원 단위 버림)
+       */
+      loan_amount: number;
+      /**
+       * Own Amount
+       * @description 직접 모아야 할 금액 = 목표 − 대출
+       */
+      own_amount: number;
+      /**
+       * Months To Own
+       * @description 이 계획의 월 저축으로 직접 모을 돈까지 걸리는 개월
+       */
+      months_to_own?: number | null;
+      /**
+       * Within Goal
+       * @description 목표 기간 안에 직접 모을 돈이 모이는지
+       */
+      within_goal: boolean;
+      /**
+       * Notes
+       * @description 가정·유의 사항
+       */
+      notes?: string[];
+    };
     /** PlanAction */
     PlanAction: {
       /**
@@ -1057,6 +1102,8 @@ export interface components {
        * @default false
        */
       ai_explained: boolean;
+      /** @description 보증금 목표이고 전월세 대출보증 자격이 되면, 대출을 반영해 다시 계산한 결과 */
+      loan_option?: components['schemas']['HousingLoanOption'] | null;
     };
     /**
      * Severity

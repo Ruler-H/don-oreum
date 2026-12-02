@@ -1,4 +1,4 @@
-import type { SavingsPlan } from '../api/types';
+import type { HousingLoanOption, SavingsPlan } from '../api/types';
 import { formatWon } from '../lib/format';
 
 type Props = { name: string; plan: SavingsPlan };
@@ -17,6 +17,8 @@ export function PlanHeadline({ name, plan }: Props) {
   // 지금 속도가 계획보다 느릴 때만 비교한다 (10년 넘게 = 가장 느림)
   const compare =
     known && planMonths != null && (current === null || current > planMonths) ? current : undefined;
+  // 보증금 목표: 전월세 대출보증을 쓰면 직접 모을 돈이 줄어 기간 안에 모인다 (백엔드 계산값)
+  const loan = !plan.achieves_goal && plan.loan_option?.months_to_own ? plan.loan_option : null;
 
   return (
     <section className="headline" aria-labelledby="headline-title">
@@ -24,7 +26,7 @@ export function PlanHeadline({ name, plan }: Props) {
         {goal.description} · 목표 <span className="num">{formatWon(goal.target_amount)}</span>
       </p>
       <h2 id="headline-title" className="headline__title">
-        {headlineText(name, plan, planMonths, compare)}
+        {loan ? loanHeadline(name, loan) : headlineText(name, plan, planMonths, compare)}
       </h2>
 
       {compare !== undefined && planMonths != null && (
@@ -40,10 +42,20 @@ export function PlanHeadline({ name, plan }: Props) {
             sub={`매달 ${formatWon(plan.monthly_saving_target)}`}
             months={planMonths}
             longest={compare ?? planMonths * 2}
-            primary
+            primary={!loan}
           />
+          {loan?.months_to_own && (
+            <PaceBar
+              label="대출보증까지 쓰면"
+              sub={`직접 모을 돈 ${formatWon(loan.own_amount)}`}
+              months={loan.months_to_own}
+              longest={compare ?? planMonths * 2}
+              primary
+            />
+          )}
         </dl>
       )}
+      {loan && <LoanNote loan={loan} goalMonths={goal.months} />}
     </section>
   );
 }
@@ -90,6 +102,30 @@ function PaceBar({ label, sub, months, longest, primary }: BarProps) {
           {months === null ? OVER_TEN_YEARS : `${months}개월`}
         </span>
       </dd>
+    </div>
+  );
+}
+
+function loanHeadline(name: string, loan: HousingLoanOption): string {
+  return `${name}님, 대출보증을 쓰면 직접 모을 ${formatWon(loan.own_amount)}은 ${loan.months_to_own}개월이면 모여요`;
+}
+
+/** 대출보증을 반영한 계산의 내용과 가정 (갚아야 하는 돈이라는 점을 함께 알린다) */
+function LoanNote({ loan, goalMonths }: { loan: HousingLoanOption; goalMonths: number }) {
+  return (
+    <div className="headline__loan">
+      <p className="num">
+        보증금 중 {formatWon(loan.loan_amount)}({loan.loan_ratio}%)을 대출로 마련하고{' '}
+        {formatWon(loan.own_amount)}만 직접 모으는 계산이에요 ({loan.name}).{' '}
+        {loan.within_goal
+          ? `목표 ${goalMonths}개월 안에 모여요.`
+          : `목표 ${goalMonths}개월보다 길어요.`}
+      </p>
+      <ul className="muted">
+        {(loan.notes ?? []).map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
     </div>
   );
 }

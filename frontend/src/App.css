@@ -791,3 +791,18 @@
   font-size: var(--text-sm);
   color: var(--color-basalt-700);
 }
+
+/* 보증금 목표: 전월세 대출보증을 반영한 계산 */
+.headline__loan {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.headline__loan ul {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding-left: var(--space-4);
+  list-style: disc;
+  font-size: var(--text-xs);
+}

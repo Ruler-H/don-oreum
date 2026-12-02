@@ -616,6 +616,30 @@ class PlanAction(Contract):
     )
 
 
+class HousingLoanOption(Contract):
+    """보증금 목표에 전월세 대출보증을 쓰면 직접 모을 돈이 얼마로 줄고 언제 모이는지.
+
+    숫자는 코드 계산값 (planner._housing_loan). 대출 비율은 보수적 가정이다.
+    """
+
+    benefit_id: str = Field(description="자격이 확인된 대출·보증 혜택")
+    name: str
+    loan_ratio: float = Field(gt=0, lt=100, description="계산에 쓴 대출 비율 (%, 보증금 대비)")
+    loan_amount: NonNegWon = Field(description="대출로 마련하는 금액 (만 원 단위 버림)")
+    own_amount: NonNegWon = Field(description="직접 모아야 할 금액 = 목표 − 대출")
+    months_to_own: int | None = Field(
+        default=None, ge=1, description="이 계획의 월 저축으로 직접 모을 돈까지 걸리는 개월"
+    )
+    within_goal: bool = Field(description="목표 기간 안에 직접 모을 돈이 모이는지")
+    notes: list[str] = Field(default_factory=list, description="가정·유의 사항")
+
+    @model_validator(mode="after")
+    def _amounts(self) -> Self:
+        if self.within_goal and self.months_to_own is None:
+            raise ValueError("within_goal 이면 months_to_own 이 있어야 합니다")
+        return self
+
+
 class SavingsPlan(Contract):
     user_id: str
     goal: SavingsGoal
@@ -639,6 +663,10 @@ class SavingsPlan(Contract):
     summary: str = Field(description="사용자에게 보여줄 3~5문장 요약")
     ai_explained: bool = Field(
         default=False, description="행동 문장·요약을 Gemini 가 썼는지 (False 면 템플릿 문장)"
+    )
+    loan_option: HousingLoanOption | None = Field(
+        default=None,
+        description="보증금 목표이고 전월세 대출보증 자격이 되면, 대출을 반영해 다시 계산한 결과",
     )
 
     @model_validator(mode="after")

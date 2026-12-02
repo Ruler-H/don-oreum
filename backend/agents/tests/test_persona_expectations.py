@@ -168,6 +168,19 @@ def test_E5_청년_주거_자산형성_혜택이_나온다(results):
     assert any(re.search(r"전월세|전세|보증|임대", b.name) for b in found), "전세·보증금 관련 없음"
 
 
+def test_E6_전세_대출보증을_반영하면_직접_모을_돈은_기간_안에_모인다(results):
+    r = results["u002"]
+    loan = r.plan.loan_option
+
+    assert loan is not None, "전세 보증금 목표인데 전월세 대출보증 반영 결과가 없다"
+    assert loan.within_goal is True
+    assert loan.own_amount == r.goal.target_amount - loan.loan_amount
+    actions = [a for a in r.plan.actions if a.ref_id == loan.benefit_id]
+    assert len(actions) == 1 and actions[0].monthly_impact == 0
+    assert won(loan.own_amount) in actions[0].detail
+    assert won(loan.own_amount) in r.plan.summary
+
+
 # ---------------------------------------------------------------------------
 # 바다 (u003)
 # ---------------------------------------------------------------------------

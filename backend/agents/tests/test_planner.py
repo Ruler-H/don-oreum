@@ -398,3 +398,81 @@ def test_계좌를_옮겨야_하는_우대_조건은_플래너에_옮기면_충�
 
     assert "급여이체 (급여 계좌·카드를 이 은행으로 옮기면 충족" in met
     assert met.endswith("마케팅 동의")
+
+
+def _loan(eligibility=Eligibility.ELIGIBLE, name="청년 전월세 대출보증"):
+    return Benefit(
+        benefit_id="loan",
+        name=name,
+        provider="금융위원회",
+        benefit_type=BenefitType.LOAN,
+        eligibility=eligibility,
+        estimated_monthly_value=0,
+        conditions=["만 19~34세 무주택 청년"],
+        unmet_conditions=[] if eligibility == Eligibility.ELIGIBLE else ["보증금 조건 확인"],
+        source="테스트",
+    )
+
+
+JEONSE = SavingsGoal(description="2년 뒤 전세 보증금 마련", target_amount=30_000_000, months=24)
+
+
+def test_보증금_목표를_못_이루면_전세_대출보증을_반영해_직접_모을_돈과_기간을_다시_계산한다():
+    plan, _ = run(
+        planner_input(deposit=610_000, goal=JEONSE, benefits=[_loan()]),
+        LLMError("x"),
+        LLMError("x"),
+    )
+
+    loan = plan.loan_option
+    assert loan is not None
+    assert (loan.loan_amount, loan.own_amount) == (24_000_000, 6_000_000)
+    assert loan.months_to_own == 10 and loan.within_goal is True
+    action = plan.actions[1]
+    assert (action.action_type, action.ref_id, action.monthly_impact) == (
+        ActionType.APPLY_BENEFIT,
+        "loan",
+        0,
+    )
+    assert action.title == "청년 전월세 대출보증으로 보증금 일부 마련하기"
+    assert "직접 모을 돈은 600만 원" in action.detail
+    assert "청년 전월세 대출보증으로 2,400만 원을 빌리면 직접 모을 돈은 600만 원" in plan.summary
+    # 원래 계산(대출 없이 목표까지)은 그대로 둔다
+    assert plan.achieves_goal is False
+
+
+@pytest.mark.parametrize(
+    ("goal", "benefits", "deposit"),
+    [
+        (GOAL, [_loan()], 590_000),  # 보증금 목표가 아님
+        (JEONSE, [_loan(Eligibility.NEEDS_CHECK)], 610_000),  # 자격 확인 전
+        (JEONSE, [_loan(name="청년전용 보증부 월세대출")], 610_000),  # 월세 대출
+        (JEONSE, [_loan()], 1_300_000),  # 대출 없이도 목표를 이룸
+    ],
+)
+def test_대출보증_반영은_보증금_목표이고_자격이_되고_목표에_못_미칠_때만(goal, benefits, deposit):
+    plan, _ = run(
+        planner_input(deposit=deposit, goal=goal, benefits=benefits), LLMError("x"), LLMError("x")
+    )
+
+    assert plan.loan_option is None
+    assert "loan" not in [a.ref_id for a in plan.actions]
+
+
+def test_대출보증_결과가_있으면_요약에_직접_모을_돈을_꼭_쓴다():
+    inp = planner_input(deposit=610_000, goal=JEONSE, benefits=[_loan()])
+    recommended = candidate(610_000)
+    loan = planner._housing_loan(inp, 610_000, recommended.expected_rate, "단리", 12)
+    drafts = planner._drafts(inp, recommended, loan)
+    texts = [
+        ActionText(order=i + 1, title="t", detail=" ".join(f"{{{k}}}" for k in d.required))
+        for i, d in enumerate(drafts)
+    ]
+    without = PlanNarrative(actions=texts, summary="매달 {target}, {projected}")
+    with_own = PlanNarrative(actions=texts, summary="매달 {target}, {projected}, {own_amount}")
+
+    plan, llm = run(inp, without, with_own)
+
+    assert llm.call_count == 2  # 첫 답은 {own_amount} 가 없어 다시 요청
+    assert plan.ai_explained is True
+    assert plan.summary.endswith("600만 원")
