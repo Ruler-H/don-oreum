@@ -35,6 +35,7 @@ const STATEMENT: Statement = {
   time_known: true,
   skipped_count: 2,
   ai_classified_count: 0,
+  saving_transfers_monthly: 0,
   monthly_spending: 1_358_824,
   categories: [{ category: '식비', monthly_amount: 600_000, share: 0.44 }],
   set_aside: [

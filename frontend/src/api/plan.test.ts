@@ -84,6 +84,7 @@ describe('streamQuickPlan', () => {
       company_size: null,
       workplace_region: null,
       category_spending: [{ category: '식비', monthly_amount: 400_000 }],
+      other_savings_monthly: 0,
     });
 
     expect(result).toEqual({ monthly_deposit: 500000 });

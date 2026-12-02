@@ -1367,6 +1367,12 @@ export interface components {
        */
       categories: components['schemas']['CategorySpending'][];
       /**
+       * Saving Transfers Monthly
+       * @description 적금·저축으로 보낸 이체 월평균 (정책 적금 제외, 만 원 단위 버림). 화면이 '그 밖의 적금·저축'에 미리 채운다
+       * @default 0
+       */
+      saving_transfers_monthly: number;
+      /**
        * Detected Savings
        * @description 내역에 이름이 보인 정책 적금 (이미 가입 중일 수 있음)
        */
@@ -1642,6 +1648,12 @@ export interface components {
        * @description 이미 가입한 정책 적금 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다)
        */
       enrolled_savings?: components['schemas']['EnrolledSaving'][];
+      /**
+       * Other Savings Monthly
+       * @description 정책 적금 말고 이미 넣고 있는 적금·저축 월 합계(원). 저축 여력에서 뺀다
+       * @default 0
+       */
+      other_savings_monthly: number;
       /**
        * Category Spending
        * @description 항목별 한 달 지출. 주면 지출 분석·계획까지 (새는 돈은 모름)

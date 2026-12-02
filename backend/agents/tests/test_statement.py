@@ -223,6 +223,20 @@ def test_은행_적요는_거래_종류_내용은_상대방으로_읽는다():
     }
     assert result.skipped_count == 3  # 카드결제(카드값), 청년미래적금(저축), 입금
     assert result.detected_savings == ["청년미래적금"]  # 가입 중일 수 있다고 화면이 알린다
+    assert result.saving_transfers_monthly == 0  # 정책 적금 납입은 '그 밖의 적금'에 넣지 않는다
+
+
+def test_적금_저축_이체는_월평균을_만_원_단위로_알려_준다():
+    rows = [
+        ("2026-09-01", "08:00:00", "카카오뱅크 자유적금", "305,000", "0"),
+        ("2026-09-15", "08:00:00", "주택청약", "100,000", "0"),
+        ("2026-09-30", "12:00:00", "동네 식당", "9,000", "0"),
+    ]
+
+    result = read(("통장.csv", bank_csv(rows)))
+
+    assert result.saving_transfers_monthly == 400_000  # 40만 5,000원 → 만 원 단위 버림
+    assert [t.merchant for t in result.transactions] == ["동네 식당"]  # 지출에서는 뺀다
 
 
 def test_매달_같은_금액으로_나가는_큰_출금은_고정_지출이라_남긴다():

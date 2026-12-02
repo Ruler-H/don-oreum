@@ -14,9 +14,12 @@ function Harness({
   onValue?: (v: EnrolledValue) => void;
 }) {
   const [value, setValue] = useState<EnrolledValue>({});
+  const [other, setOther] = useState<number | undefined>();
   return (
     <EnrolledSavingsInput
       value={value}
+      other={other}
+      onOther={setOther}
       detected={detected}
       onChange={(v) => {
         setValue(v);

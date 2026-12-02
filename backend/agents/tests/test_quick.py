@@ -429,7 +429,7 @@ def test_가입한_적금_납입액은_저축_여력에서_뺀다(mocked):  # no
 
     assert after.spending.savings_capacity == before.spending.savings_capacity - 500_000
     assert "가입 중인 적금" in [c.category for c in after.spending.category_breakdown]
-    assert any("50만 원은 이미 나가는 돈" in a for a in after.assumptions)
+    assert any("적금·저축 월 50만 원은 매달 나가는 돈" in a for a in after.assumptions)
 
 
 def test_지출_정보가_없으면_소득_절반에서_가입한_적금_납입액을_뺀다(mocked):  # noqa: F811
@@ -440,3 +440,18 @@ def test_지출_정보가_없으면_소득_절반에서_가입한_적금_납입�
     )
 
     assert quick.numbers_of(req).savings_capacity == 700_000  # 240만 원 절반 120만 - 50만
+
+
+def test_그_밖의_적금도_정책_적금과_합쳐_저축_여력에서_뺀다(mocked):  # noqa: F811
+    from agents.schemas import EnrolledSaving
+
+    req = REQ.model_copy(
+        update={
+            "enrolled_savings": [EnrolledSaving(name="청년미래적금", monthly_amount=500_000)],
+            "other_savings_monthly": 300_000,
+        }
+    )
+
+    assert req.committed == 800_000
+    assert quick.numbers_of(req).savings_capacity == 400_000  # 120만 - 80만
+    assert quick.enrolled_notes(req)[-1].startswith("이미 넣고 있는 적금·저축 월 80만 원")

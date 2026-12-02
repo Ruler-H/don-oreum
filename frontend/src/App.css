@@ -994,6 +994,12 @@
   color: var(--color-text-secondary);
 }
 
+.enrolled__other {
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+}
+
+.enrolled__other input,
 .enrolled__amount input {
   width: 6em;
   padding: var(--space-1) var(--space-2);

@@ -101,6 +101,12 @@ class QuickPlanRequest(Contract):
         max_length=3,
         description="이미 가입한 정책 적금 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다)",
     )
+    other_savings_monthly: int = Field(
+        0,
+        ge=0,
+        le=20_000_000,
+        description="정책 적금 말고 이미 넣고 있는 적금·저축 월 합계(원). 저축 여력에서 뺀다",
+    )
     category_spending: list[CategoryInput] | None = Field(
         None,
         max_length=20,
@@ -115,8 +121,8 @@ class QuickPlanRequest(Contract):
 
     @property
     def committed(self) -> int:
-        """이미 가입한 정책 적금에 매달 넣는 돈."""
-        return sum(e.monthly_amount for e in self.enrolled_savings)
+        """이미 넣고 있는 적금·저축 (정책 적금 + 그 밖의 적금) 월 합계."""
+        return sum(e.monthly_amount for e in self.enrolled_savings) + self.other_savings_monthly
 
     @property
     def bounds(self) -> tuple[date, date] | None:
@@ -411,14 +417,14 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
 
 
 def enrolled_notes(req: QuickPlanRequest) -> list[str]:
-    """이미 가입한 정책 적금을 어떻게 다뤘는지."""
-    if not req.enrolled_savings:
-        return []
-    names = "·".join(e.name for e in req.enrolled_savings)
-    notes = [f"이미 가입한 {names}은 다시 추천하지 않았어요."]
+    """이미 가입한 정책 적금·그 밖의 적금을 어떻게 다뤘는지."""
+    notes = []
+    if req.enrolled_savings:
+        names = "·".join(e.name for e in req.enrolled_savings)
+        notes.append(f"이미 가입한 {names}은 다시 추천하지 않았어요.")
     if req.committed > 0:
         notes.append(
-            f"{names}에 매달 넣는 {won(req.committed)}은 이미 나가는 돈으로 보고 "
+            f"이미 넣고 있는 적금·저축 월 {won(req.committed)}은 매달 나가는 돈으로 보고 "
             "저축 여력에서 뺐어요."
         )
     return notes

@@ -103,7 +103,8 @@ AUTO_DEBIT_WORDS = ("자동이체", "CMS", "자동납부", "자동결제")
 CHECK_CARD_WORDS = ("체크",)
 RECURRING_AMOUNT_RATIO = 1.1
 # 이 금액 이상이고 정기 결제가 아닌 출금은 '큰 일회성 출금'으로 기본 제외 (보증금·목돈 이체·가전 등)
-LARGE_ONE_OFF = 1_000_000  # 달마다 금액 차이가 이 비율 안이면 같은 정기 결제
+LARGE_ONE_OFF = 1_000_000
+DEPOSIT_UNIT = 10_000  # 화면 입력 단위 (만 원)  # 달마다 금액 차이가 이 비율 안이면 같은 정기 결제
 
 
 # 올린 파일 전체의 (시작일, 끝일). 없으면 거래 날짜로 잰다
@@ -165,6 +166,13 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
     )
     labels = {id(r): categorize.by_memo(r.memo) or merchant_labels[r.merchant] for r in recent}
     spending = [r for r in recent if labels[id(r)][0] not in categorize.NOT_SPENDING]
+    # 적금·저축 이체 (정책 적금은 화면에서 따로 넣으므로 뺀다): 이미 넣고 있는 돈으로 미리 채운다
+    saving_total = sum(
+        r.amount
+        for r in recent
+        if labels[id(r)][0] == categorize.SAVING[0]
+        and not any(name in f"{r.memo} {r.merchant}" for name in ENROLLABLE_SAVINGS)
+    )
     skipped += len(recent) - len(spending)
     if not spending:
         raise StatementError("카드대금·저축 이체를 빼고 나니 지출 거래가 없어요.")
@@ -187,8 +195,10 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
     )
     set_aside = [SetAsideTx(tx=t, reason=reason) for t in txs if (reason := _set_aside(t))]
     kept = [t for t in txs if not _set_aside(t)]
-    # 기간은 빼 둔 것까지 포함한 파일 전체 기준 (미리 보기 월평균은 남긴 지출만)
-    start, end, months = period(txs)
+    # 기간은 파일 전체 기준: 빼 둔 출금·카드대금·저축 이체까지 모든 출금 줄의 처음~끝
+    # (미리 보기 월평균은 남긴 지출만)
+    file_bounds = (min(r.at for r in recent).date(), max(r.at for r in recent).date())
+    start, end, months = period(txs, file_bounds)
     shown = preview(kept, (start, end)) if kept else None
     return Statement(
         files=[PurePath(name).name[:100] for name, _ in files],
@@ -203,6 +213,7 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
         categories=shown.categories if shown else [],
         set_aside=set_aside[:200],
         detected_savings=detected,
+        saving_transfers_monthly=saving_total // months // DEPOSIT_UNIT * DEPOSIT_UNIT,
     )
 
 

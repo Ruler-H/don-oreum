@@ -356,6 +356,11 @@ class Statement(Contract):
     ai_classified_count: int = Field(ge=0, description="규칙에 없어 Gemini 가 분류한 가맹점 수")
     monthly_spending: NonNegWon = Field(description="월평균 지출 (미리 보기)")
     categories: list[CategorySpending] = Field(description="카테고리별 월평균 (미리 보기, 큰 순)")
+    saving_transfers_monthly: NonNegWon = Field(
+        default=0,
+        description="적금·저축으로 보낸 이체 월평균 (정책 적금 제외, 만 원 단위 버림). "
+        "화면이 '그 밖의 적금·저축'에 미리 채운다",
+    )
     detected_savings: list[EnrollableSaving] = Field(
         default_factory=list, description="내역에 이름이 보인 정책 적금 (이미 가입 중일 수 있음)"
     )

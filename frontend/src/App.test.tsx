@@ -699,6 +699,7 @@ describe('App', () => {
         period_end: null,
         category_spending: null,
         enrolled_savings: [],
+        other_savings_monthly: 0,
       },
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
@@ -795,6 +796,52 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: '조건 바꾸기' }));
     expect(screen.getByRole('radio', { name: '항목별로 입력' })).toBeChecked();
     expect(screen.getByLabelText('주거 (월세·관리비·공과금)')).toHaveValue(50);
+  });
+
+  it('직접 입력: 거래 내역의 적금·저축 이체 월평균으로 그 밖의 적금을 미리 채우고 보낸다', async () => {
+    vi.spyOn(planApi, 'uploadStatements').mockResolvedValue({
+      files: ['bank.xls'],
+      period_start: '2026-11-02',
+      period_end: '2026-12-02',
+      months: 1,
+      transactions: [
+        {
+          tx_id: 's0001',
+          tx_at: '2026-11-03T12:00:00',
+          time_known: true,
+          amount: 9_000,
+          merchant: '동네 식당',
+          category: '식비',
+          subcategory: '외식',
+          payment_method: '체크카드',
+          is_recurring: false,
+        },
+      ],
+      time_known: true,
+      skipped_count: 2,
+      ai_classified_count: 0,
+      monthly_spending: 9_000,
+      categories: [{ category: '식비', monthly_amount: 9_000, share: 1 }],
+      saving_transfers_monthly: 300_000,
+      detected_savings: [],
+      set_aside: [],
+    });
+    const stream = vi.spyOn(planApi, 'streamQuickPlan').mockReturnValue(new Promise(() => {}));
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /내 조건으로 해 보기/ }));
+    await userEvent.click(screen.getByRole('radio', { name: '거래 내역 파일' }));
+    await userEvent.upload(screen.getByLabelText('파일 고르기'), new File(['x'], 'bank.xls'));
+
+    const other = await screen.findByLabelText('그 밖의 적금·저축 (월 합계, 만 원)');
+    await waitFor(() => expect(other).toHaveValue(30));
+    expect(screen.getByText(/적금·저축 이체 월평균으로 미리 채웠어요/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '지출 점검부터 계획까지 만들기' }));
+    expect(stream).toHaveBeenCalledWith(
+      expect.objectContaining({ other_savings_monthly: 300_000, period_start: '2026-11-02' }),
+      expect.anything(),
+    );
   });
 
   it('탐나는전으로 결제하면 돌려받는 금액을 지출 점검에 보여 준다', async () => {

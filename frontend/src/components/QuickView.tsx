@@ -211,6 +211,9 @@ function QuickConditions({
       .join(' '),
     spendingLabel(request, spending),
     (request.enrolled_savings ?? []).map((e) => `${e.name} 가입 중`).join(' · '),
+    request.other_savings_monthly
+      ? `그 밖의 적금 월 ${formatWon(request.other_savings_monthly)}`
+      : '',
   ].filter(Boolean);
   return (
     <div className="quick-cond">

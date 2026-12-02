@@ -82,6 +82,20 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
   const [enrolled, setEnrolled] = useState<EnrolledValue>(() =>
     fromEnrolled(initial?.enrolled_savings),
   );
+  const [otherMan, setOtherMan] = useState<number | undefined>(() =>
+    initial?.other_savings_monthly ? initial.other_savings_monthly / MAN : undefined,
+  );
+  const [otherFromStatement, setOtherFromStatement] = useState(false);
+
+  // 새 거래 내역을 읽으면 적금·저축 이체 월평균(백엔드 값)으로 '그 밖의 적금'을 미리 채운다
+  function changeSpending(next: SpendingValue) {
+    const read = next.statement;
+    if (read && read !== spending.statement && read.saving_transfers_monthly) {
+      setOtherMan(read.saving_transfers_monthly / MAN);
+      setOtherFromStatement(true);
+    }
+    setSpending(next);
+  }
   const categories = categoryInputs(spending.amounts);
   const transactions = chosenTransactions(spending);
   // 고른 방식의 지출 정보가 아직 없으면 제출할 수 없다
@@ -114,6 +128,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
         period_end: spending.mode === 'statement' ? (spending.statement?.period_end ?? null) : null,
         category_spending: spending.mode === 'categories' ? categories : null,
         enrolled_savings: toEnrolled(enrolled),
+        other_savings_monthly: Math.max(0, otherMan ?? 0) * MAN,
       },
       spending,
     );
@@ -265,10 +280,16 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
       <EnrolledSavingsInput
         value={enrolled}
         onChange={setEnrolled}
+        other={otherMan}
+        onOther={(man) => {
+          setOtherMan(man);
+          setOtherFromStatement(false);
+        }}
+        otherFromStatement={otherFromStatement}
         detected={spending.mode === 'statement' ? spending.statement?.detected_savings : undefined}
       />
 
-      <SpendingInput value={spending} onChange={setSpending} onBusy={setReading} />
+      <SpendingInput value={spending} onChange={changeSpending} onBusy={setReading} />
 
       {missing && !reading && (
         <p className="spend__missing">
