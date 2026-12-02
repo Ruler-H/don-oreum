@@ -42,6 +42,7 @@ from agents.schemas import (
     SavingsGoal,
     SavingsPlan,
     SpendingAnalysis,
+    monthly_gain,
 )
 from agents.spending import LEAK_LABELS
 
@@ -187,26 +188,28 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
         ]
         summary = render(narrative.summary, summary_values)
 
+    actions = [
+        PlanAction(
+            order=i + 1,
+            action_type=d.action_type,
+            title=title,
+            detail=detail,
+            monthly_impact=d.monthly_impact,
+            ref_id=d.ref_id,
+            conditional=d.conditional,
+        )
+        for i, (d, (title, detail)) in enumerate(zip(drafts, texts, strict=True))
+    ]
     return SavingsPlan(
         user_id=inp.profile.user_id,
         goal=goal,
         monthly_saving_target=target,
-        actions=[
-            PlanAction(
-                order=i + 1,
-                action_type=d.action_type,
-                title=title,
-                detail=detail,
-                monthly_impact=d.monthly_impact,
-                ref_id=d.ref_id,
-                conditional=d.conditional,
-            )
-            for i, (d, (title, detail)) in enumerate(zip(drafts, texts, strict=True))
-        ],
+        actions=actions,
         projected_amount=projected,
         achieves_goal=projected >= goal.target_amount,
         months_to_goal=months_to_goal,
         current_monthly_saving=inp.spending.savings_capacity,
+        monthly_gain=monthly_gain(actions),
         # 비교 기준 '지금 속도': 새는 돈·적금 없이 지금 남는 돈만 모을 때 (이자 0)
         current_pace_months=_months_to(
             goal.target_amount, inp.spending.savings_capacity, 0.0, None

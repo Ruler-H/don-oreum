@@ -399,14 +399,129 @@
   margin-top: var(--space-5);
 }
 
+/* 이번 달 할 일: 체크박스 · 유형 아이콘 · 제목/설명 · 오른쪽 금액 */
+.actions__item {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.actions__check {
+  display: grid;
+  place-items: center;
+  block-size: 2.25rem;
+}
+
+.actions__check input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.actions__icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-sunken);
+}
+
+/* 유형마다 색: 적금 초록 / 혜택 파랑 / 탐나는전 귤 / 지출 회색 */
+.actions__item[data-type='open_product'] .actions__icon {
+  color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+}
+
+.actions__item[data-type='apply_benefit'] .actions__icon {
+  color: var(--color-info);
+  background: var(--color-info-soft);
+}
+
+.actions__item[data-type='use_local_currency'] .actions__icon {
+  color: var(--color-money);
+  background: var(--color-money-soft);
+}
+
 .actions__type {
-  flex: none;
+  display: block;
   font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
 }
 
 .actions__title {
   flex: 1;
+}
+
+.actions__amount {
+  flex: none;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions__amount small {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+/* 설명은 두 줄까지, 길면 '더 보기' */
+.actions__detail {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.actions__detail[data-clamped='true'] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.actions__more {
+  margin-top: var(--space-1);
+  padding: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-info);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* 체크한 할 일은 흐리게 */
+.actions__item[data-done='true'] .actions__title,
+.actions__item[data-done='true'] .actions__detail {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+/* 맨 아래 합계: 실천하면 매달 더 모이는 돈 */
+.actions__total {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  font-weight: var(--font-weight-strong);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.actions__total strong {
+  font-size: var(--font-size-title);
+  color: var(--color-money);
+}
+
+.actions__total-note {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
 }
 
 /* 고지 */

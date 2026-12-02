@@ -1,12 +1,6 @@
 import type { SavingsPlan } from '../api/types';
 import { formatWon } from '../lib/format';
-
-const ACTION_LABEL: Record<SavingsPlan['actions'][number]['action_type'], string> = {
-  open_product: '적금',
-  apply_benefit: '혜택',
-  cut_spending: '지출',
-  use_local_currency: '탐나는전',
-};
+import { ActionItem } from './ActionItem';
 
 type Props = { plan: SavingsPlan };
 
@@ -49,22 +43,17 @@ export function PlanSection({ plan }: Props) {
 
       <GoalProgress plan={plan} />
 
-      <ol className="actions">
+      <ol className="actions" aria-label="이번 달 할 일">
         {plan.actions.map((a) => (
-          <li key={a.order} className="actions__item" data-type={a.action_type}>
-            <p className="actions__head">
-              <span className="actions__type">{ACTION_LABEL[a.action_type]}</span>
-              <span className="actions__title">{a.title}</span>
-            </p>
-            <p>{a.detail}</p>
-            {a.monthly_impact > 0 && (
-              <p className="muted num">
-                {a.conditional ? '자격 충족 시 ' : ''}매달 {formatWon(a.monthly_impact)}
-              </p>
-            )}
-          </li>
+          <ActionItem key={a.order} action={a} />
         ))}
       </ol>
+      {(plan.monthly_gain ?? 0) > 0 && (
+        <p className="actions__total num">
+          이번 달 실천하면 매달 <strong>{formatWon(plan.monthly_gain!)}</strong> 더 모여요
+          <span className="actions__total-note">지출 줄이기·탐나는전·확정된 혜택을 더한 금액</span>
+        </p>
+      )}
     </section>
   );
 }

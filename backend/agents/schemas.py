@@ -13,7 +13,7 @@
 
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
@@ -711,6 +711,19 @@ class PlanAction(Contract):
     )
 
 
+# 실천하면 매달 '더 생기는' 돈으로 세는 할 일 (적금 행동의 금액은 납입액이라 뺀다)
+GAIN_ACTIONS = {"cut_spending", "use_local_currency", "apply_benefit"}
+
+
+def monthly_gain(actions: list[PlanAction]) -> int:
+    """할 일을 실천하면 매달 더 생기는 돈 (자격 확인 전 혜택은 확정이 아니라 뺀다)."""
+    return sum(
+        a.monthly_impact
+        for a in actions
+        if a.action_type.value in GAIN_ACTIONS and not a.conditional
+    )
+
+
 class SavingsPlan(Contract):
     user_id: str
     goal: SavingsGoal
@@ -723,6 +736,13 @@ class SavingsPlan(Contract):
     )
     current_monthly_saving: Won = Field(
         default=0, description="지금 속도: 계획 없이 매달 남는 돈 (지출 분석의 저축 여력)"
+    )
+    monthly_gain: NonNegWon = Field(
+        default=0,
+        description=(
+            "이번 달 할 일을 실천하면 매달 더 생기는 돈: 지출 줄이기 + 탐나는전 적립 + 자격이 "
+            "확정된 혜택 (적금 납입액·자격 확인 전 혜택은 빼고)"
+        ),
     )
     current_pace_months: int | None = Field(
         default=None,
@@ -739,6 +759,18 @@ class SavingsPlan(Contract):
         default=None,
         description="대출보증 시나리오 (있으면 이 계획의 goal 은 '직접 모을 돈')",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_gain(cls, data: Any) -> Any:
+        """monthly_gain 을 주지 않으면 할 일에서 채운다 (예전 저장 결과·스냅샷도 같은 값)."""
+        if isinstance(data, dict) and "monthly_gain" not in data and "actions" in data:
+            actions = [
+                a if isinstance(a, PlanAction) else PlanAction.model_validate(a)
+                for a in data["actions"]
+            ]
+            data = {**data, "monthly_gain": monthly_gain(actions)}
+        return data
 
     @model_validator(mode="after")
     def _goal(self) -> Self:

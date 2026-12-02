@@ -511,3 +511,24 @@ def test_첫_월급이라고_쓰면_다시_쓰게_한다():
     assert "첫 월급" not in " ".join(a.detail for a in plan.actions)
     prompt = llm.call_args_list[1].args[0]
     assert "첫 월급" in prompt  # 두 번째 요청에 지적을 붙였다
+
+
+def test_실천하면_더_생기는_돈은_지출_줄이기와_확정_혜택만_더한다():
+    from agents.schemas import monthly_gain
+
+    plan, _ = run(planner_input(), LLMError("x"), LLMError("x"))
+
+    cuts = sum(a.monthly_impact for a in plan.actions if a.action_type == ActionType.CUT_SPENDING)
+    assert plan.monthly_gain == cuts  # 적금 납입액(59만 원)은 '더 생기는 돈'이 아니다
+    assert plan.monthly_gain == monthly_gain(plan.actions)
+    # 자격 확인 전 혜택은 확정이 아니라 빼고, 저장 결과에 값이 없으면 할 일에서 채운다
+    conditional = plan.actions[0].model_copy(
+        update={
+            "action_type": ActionType.APPLY_BENEFIT,
+            "monthly_impact": 200_000,
+            "conditional": True,
+        }
+    )
+    assert monthly_gain([conditional]) == 0
+    data = plan.model_dump(exclude={"monthly_gain"})
+    assert type(plan).model_validate(data).monthly_gain == plan.monthly_gain

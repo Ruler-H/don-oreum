@@ -1111,6 +1111,12 @@ export interface components {
        */
       current_monthly_saving: number;
       /**
+       * Monthly Gain
+       * @description 이번 달 할 일을 실천하면 매달 더 생기는 돈: 지출 줄이기 + 탐나는전 적립 + 자격이 확정된 혜택 (적금 납입액·자격 확인 전 혜택은 빼고)
+       * @default 0
+       */
+      monthly_gain: number;
+      /**
        * Current Pace Months
        * @description 지금 속도(저축 여력만, 이자 없이)로 목표까지 걸리는 개월. 못 닿으면(10년 넘게) None
        */

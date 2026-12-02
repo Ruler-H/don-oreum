@@ -754,6 +754,7 @@ describe('App', () => {
         goal: { description: '2년 뒤 전세 보증금', target_amount: 30_000_000, months: 24 },
         achieves_goal: false,
         months_to_goal: 49,
+        monthly_gain: 0, // 자격 확인 전 혜택만 있으면 백엔드 합계는 0
         actions: [
           {
             order: 1,
@@ -779,7 +780,41 @@ describe('App', () => {
     const planSection = screen.getByRole('region', { name: '4. 이번 달 계획' });
     expect(within(planSection).getByText('3,000만 원')).toBeInTheDocument();
     expect(within(planSection).getByText('총 49개월')).toBeInTheDocument();
-    expect(within(planSection).getByText('자격 충족 시 매달 20만 원')).toBeInTheDocument();
+    const amount = planSection.querySelector('.actions__amount')!;
+    expect(amount).toHaveTextContent('자격 충족 시');
+    expect(amount).toHaveTextContent('월 20만 원');
+    // 자격 확인 전 혜택만 있으면 '더 모여요' 합계는 없다 (백엔드 monthly_gain 0)
+    expect(planSection.querySelector('.actions__total')).toBeNull();
+  });
+
+  it('이번 달 할 일: 체크하면 흐리게, 긴 설명은 두 줄로 줄이고 펼치기, 맨 아래 합계', async () => {
+    const long =
+      '월급이 들어오면 먼저 적금으로 빠지게 자동이체를 걸고, 남은 돈으로 한 달을 지내 보세요. 만기까지 유지하면 우대 금리를 받아요.';
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      plan: {
+        ...PLAN.plan,
+        monthly_gain: 87_000,
+        actions: [{ ...PLAN.plan.actions[0], detail: long }, ...PLAN.plan.actions.slice(1)],
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const list = await screen.findByRole('list', { name: '이번 달 할 일' });
+    const first = list.querySelector('.actions__item')!;
+    expect(first.querySelector('.actions__icon')).not.toBeNull();
+    const detail = first.querySelector('.actions__detail')!;
+    expect(detail).toHaveAttribute('data-clamped', 'true');
+    await userEvent.click(within(first as HTMLElement).getByRole('button', { name: '더 보기' }));
+    expect(detail).toHaveAttribute('data-clamped', 'false');
+
+    await userEvent.click(within(first as HTMLElement).getByRole('checkbox'));
+    expect(first).toHaveAttribute('data-done', 'true');
+
+    expect(screen.getByText(/이번 달 실천하면 매달/)).toHaveTextContent(
+      '이번 달 실천하면 매달 8만 7,000원 더 모여요',
+    );
   });
 
   it('데모 모드(?demo=1)는 페르소나를 바꿔도 유지하고 결과에 데모 안내를 붙인다', async () => {
