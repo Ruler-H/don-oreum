@@ -91,6 +91,12 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
           <h3 className="subsection-title">비교한 적금</h3>
           {/* 모바일에서 읽기 편하게 표 대신 카드 목록. 추천 상품은 강조 */}
           <ul className="offers" aria-label="비교한 적금">
+            {/* 큰 화면에서만 보이는 표 머리글 (모바일은 카드마다 라벨) */}
+            <li className="offers__header" aria-hidden="true">
+              <span>상품</span>
+              <span>내 금리</span>
+              <span>만기 수령액</span>
+            </li>
             {products.candidates.map((c) => {
               const picked = c.product_code === products.recommended_product_code;
               return (

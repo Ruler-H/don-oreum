@@ -1725,3 +1725,80 @@
   margin-top: var(--space-2);
   font-size: var(--font-size-caption);
 }
+
+.offers__header {
+  display: none;
+}
+
+/* 큰 화면: 비교한 적금은 카드 대신 압축된 표 (한 줄에 상품 · 내 금리 · 만기 수령액) */
+@media (min-width: 64rem) {
+  .offers {
+    gap: 0;
+    border-top: var(--border-width) solid var(--color-border);
+  }
+
+  .offers__header,
+  .offers__item {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-4);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .offers__header {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+  }
+
+  .offers__header span:not(:first-child) {
+    text-align: right;
+  }
+
+  .offers__item {
+    border: 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+    border-radius: 0;
+  }
+
+  .offers__item[aria-current='true'] {
+    box-shadow: inset var(--border-strong) 0 0 var(--color-primary);
+  }
+
+  /* 은행·상품명은 첫 칸에 두 줄, 숫자 두 칸은 표 칸으로 */
+  .offers__bank {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .offers__name {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .offers__figures {
+    display: contents;
+  }
+
+  .offers__figures > div {
+    grid-row: 1 / span 2;
+    text-align: right;
+  }
+
+  .offers__figures > div:first-child {
+    grid-column: 2;
+  }
+
+  .offers__figures > div:last-child {
+    grid-column: 3;
+  }
+
+  .offers__figures dt {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
