@@ -11,8 +11,9 @@ const tokens = read('./tokens.css');
 // 컴포넌트 CSS 는 역할 토큰만 쓴다 (tokens.css 머리말). 팔레트·hex·임의 글자 크기가 들어오면 실패
 const sheets = { 'App.css': app, 'base.css': base };
 const defined = new Set([...tokens.matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1]));
-// 컴포넌트가 style 속성으로 넘기는 지역 변수 (OreumSteps 단계 높이, 에이전트 한 줄의 칸 수)
-const LOCAL = new Set(['--step', '--columns']);
+// 컴포넌트가 style 속성으로 넘기거나 한 구획 안에서만 쓰는 지역 변수
+// (오름 단계 높이, 한 줄의 칸 수, 오름 높이 비교의 높이·목표선·그래프 높이)
+const LOCAL = new Set(['--step', '--columns', '--height', '--goal', '--area']);
 
 describe('디자인 토큰', () => {
   it.each(Object.entries(sheets))('%s 는 정의된 역할 토큰만 쓴다', (_, css) => {

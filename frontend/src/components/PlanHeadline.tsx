@@ -1,13 +1,16 @@
+import type { CSSProperties, ReactNode } from 'react';
 import type { HousingLoanOption, SavingsPlan } from '../api/types';
 import { formatWon } from '../lib/format';
 
 type Props = { name: string; plan: SavingsPlan };
 
 const OVER_TEN_YEARS = '10년 넘게';
+// '10년 넘게'(null) 오름의 높이 기준 개월
+const OVER_TEN_YEARS_MONTHS = 120;
 
 /**
- * 결과 맨 위 한 줄 요약: 지금 속도 → 계획대로 하면 목표까지 몇 개월.
- * 숫자는 모두 백엔드 계산값 (current_pace_months·months_to_goal). 막대 길이만 화면에서 비율로 그린다.
+ * 결과 맨 위 요약: 한 줄 결론(가장 큰 글씨, 숫자만 귤색) + 시나리오별 오름 높이 비교 + 목표선.
+ * 숫자는 모두 백엔드 계산값 (current_pace_months·months_to_goal·loan_option). 높이만 화면에서 비율로 그린다.
  */
 export function PlanHeadline({ name, plan }: Props) {
   if (plan.loan_option) return <LoanHeadline name={name} plan={plan} loan={plan.loan_option} />;
@@ -26,25 +29,25 @@ export function PlanHeadline({ name, plan }: Props) {
         {goal.description} · 목표 <span className="num">{formatWon(goal.target_amount)}</span>
       </p>
       <h2 id="headline-title" className="headline__title">
-        {headlineText(name, plan, planMonths, compare)}
+        {emphasizeNumbers(headlineText(name, plan, planMonths, compare))}
       </h2>
 
       {compare !== undefined && planMonths != null && (
-        <dl className="pace" aria-label="목표까지 걸리는 기간 비교">
-          <PaceBar
-            label="지금 속도"
-            sub={`매달 ${formatWon(Math.max(0, plan.current_monthly_saving ?? 0))}`}
-            months={compare}
-            longest={compare ?? planMonths * 2}
-          />
-          <PaceBar
-            label="계획대로"
-            sub={`매달 ${formatWon(plan.monthly_saving_target)}`}
-            months={planMonths}
-            longest={compare ?? planMonths * 2}
-            primary
-          />
-        </dl>
+        <PaceHills
+          goalMonths={goal.months}
+          rows={[
+            {
+              label: '지금 속도',
+              sub: `매달 ${formatWon(Math.max(0, plan.current_monthly_saving ?? 0))}`,
+              months: compare,
+            },
+            {
+              label: '계획대로',
+              sub: `매달 ${formatWon(plan.monthly_saving_target)}`,
+              months: planMonths,
+            },
+          ]}
+        />
       )}
       {gap && <p className="headline__gap num">{gap}</p>}
     </section>
@@ -87,27 +90,68 @@ function headlineText(
   return `${name}님, 지금 속도면 ${before} → 새는 돈 줄이고 적금 들면 ${after}`;
 }
 
-type BarProps = {
-  label: string;
-  sub: string;
-  months: number | null;
-  longest: number;
-  primary?: boolean;
-};
+// 결론 문장의 핵심 숫자 (금액·개월·10년 넘게)
+const KEY_NUMBER = /(\d[\d,]*(?:만(?: \d[\d,]*)?)? ?(?:원|개월)|10년 넘게)/;
 
-function PaceBar({ label, sub, months, longest, primary }: BarProps) {
-  const width = months === null ? 100 : Math.max(4, Math.round((months / longest) * 100));
+/** 한 줄 결론에서 핵심 숫자만 귤색으로 (글자는 그대로, 색만 바꾼다) */
+function emphasizeNumbers(text: string): ReactNode[] {
+  return text.split(KEY_NUMBER).map((part, i) =>
+    i % 2 === 1 ? (
+      <em key={i} className="headline__num num">
+        {part}
+      </em>
+    ) : (
+      part
+    ),
+  );
+}
+
+type HillRow = { label: string; sub: string; months: number | null };
+
+/**
+ * 시나리오별 목표까지 걸리는 개월을 오름 높이로 비교한다 (낮을수록 빨리 닿는다).
+ * 목표 기간은 가로 점선이고, 선 아래(기간 안)에 들어오는 오름만 초록으로 칠한다.
+ */
+function PaceHills({ rows, goalMonths }: { rows: HillRow[]; goalMonths: number }) {
+  const heights = rows.map((r) => r.months ?? OVER_TEN_YEARS_MONTHS);
+  // 가장 높은 오름과 목표선이 모두 들어오게 (위에 개월 글자 자리를 남긴다)
+  const scale = Math.max(...heights, goalMonths) * 1.3;
+  const ratio = (months: number) => Math.max(0.06, months / scale);
   return (
-    <div className={primary ? 'pace__row pace__row--primary' : 'pace__row'}>
-      <dt>
-        {label} <span className="muted num">{sub}</span>
-      </dt>
-      <dd>
-        <span className="pace__bar" style={{ inlineSize: `${width}%` }} aria-hidden="true" />
-        <span className="pace__value num">
-          {months === null ? OVER_TEN_YEARS : `${months}개월`}
-        </span>
-      </dd>
+    <div
+      className="hills"
+      style={{ '--goal': ratio(goalMonths), '--columns': rows.length } as CSSProperties}
+    >
+      <dl className="hills__list" aria-label="목표까지 걸리는 기간 비교">
+        {rows.map((row, i) => (
+          <div
+            key={row.label}
+            className="hills__item"
+            data-within={row.months !== null && row.months <= goalMonths}
+          >
+            <dt>
+              {row.label} <span className="hills__sub num">{row.sub}</span>
+            </dt>
+            <dd style={{ '--height': ratio(heights[i]) } as CSSProperties}>
+              <svg
+                className="hills__hill"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {/* 아래가 넓고 꼭대기가 완만한 오름 (높이에 맞춰 늘어난다) */}
+                <path d="M0 100 C22 100 28 0 50 0 C72 0 78 100 100 100 Z" />
+              </svg>
+              <span className="hills__value num">
+                {row.months === null ? OVER_TEN_YEARS : `${row.months}개월`}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="hills__goal" aria-hidden="true">
+        <span className="num">목표 {goalMonths}개월</span>
+      </p>
     </div>
   );
 }
@@ -126,9 +170,6 @@ function LoanHeadline({
   loan: HousingLoanOption;
 }) {
   const house = loan.house_goal;
-  const known = [loan.current_pace_without_loan, loan.months_without_loan, loan.months_to_own];
-  // 10년 넘게(null)가 있으면 그 막대가 가장 길다
-  const longest = known.includes(null) ? MAX_BAR_MONTHS : Math.max(...known.map((m) => m ?? 0));
   const gap = gapText('대출보증 없이 적금만 하면', house.months, loan.months_without_loan);
   return (
     <section className="headline" aria-labelledby="headline-title">
@@ -136,29 +177,30 @@ function LoanHeadline({
         {house.description} · 목표 <span className="num">{formatWon(house.target_amount)}</span>
       </p>
       <h2 id="headline-title" className="headline__title">
-        {`${name}님, 대출보증을 쓰면 직접 모을 ${formatWon(loan.own_amount)}은 ${loan.months_to_own}개월이면 모여요`}
+        {emphasizeNumbers(
+          `${name}님, 대출보증을 쓰면 직접 모을 ${formatWon(loan.own_amount)}은 ${loan.months_to_own}개월이면 모여요`,
+        )}
       </h2>
-      <dl className="pace" aria-label="목표까지 걸리는 기간 비교">
-        <PaceBar
-          label="지금 속도 (대출 없이)"
-          sub={`매달 ${formatWon(Math.max(0, plan.current_monthly_saving ?? 0))}`}
-          months={loan.current_pace_without_loan ?? null}
-          longest={longest}
-        />
-        <PaceBar
-          label="적금만 (대출 없이)"
-          sub={`보증금 ${formatWon(house.target_amount)}`}
-          months={loan.months_without_loan ?? null}
-          longest={longest}
-        />
-        <PaceBar
-          label="대출보증 + 적금"
-          sub={`직접 모을 돈 ${formatWon(loan.own_amount)} · 매달 ${formatWon(plan.monthly_saving_target)}`}
-          months={loan.months_to_own}
-          longest={longest}
-          primary
-        />
-      </dl>
+      <PaceHills
+        goalMonths={house.months}
+        rows={[
+          {
+            label: '지금 속도 (대출 없이)',
+            sub: `매달 ${formatWon(Math.max(0, plan.current_monthly_saving ?? 0))}`,
+            months: loan.current_pace_without_loan ?? null,
+          },
+          {
+            label: '적금만 (대출 없이)',
+            sub: `보증금 ${formatWon(house.target_amount)}`,
+            months: loan.months_without_loan ?? null,
+          },
+          {
+            label: '대출보증 + 적금',
+            sub: `직접 모을 돈 ${formatWon(loan.own_amount)} · 매달 ${formatWon(plan.monthly_saving_target)}`,
+            months: loan.months_to_own,
+          },
+        ]}
+      />
       {gap && <p className="headline__gap num">{gap}</p>}
       <div className="headline__loan">
         <p className="num">
@@ -175,6 +217,3 @@ function LoanHeadline({
     </section>
   );
 }
-
-// 10년 넘게(null) 막대의 기준 길이
-const MAX_BAR_MONTHS = 120;

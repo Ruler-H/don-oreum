@@ -714,49 +714,104 @@
   color: var(--color-text-muted);
 }
 
+/* 한 줄 결론: 화면에서 가장 큰 글씨, 핵심 숫자만 귤색 */
 .headline__title {
   margin-top: var(--space-2);
-  font-size: var(--font-size-title);
+  font-size: var(--font-size-display);
   font-weight: var(--font-weight-bold);
   line-height: var(--leading-tight);
   font-variant-numeric: tabular-nums;
 }
 
-.pace {
+/* 시나리오별 오름 높이 비교: 낮을수록 빨리 닿는다. 목표 기간은 가로 점선 */
+.hills {
+  --area: 9rem;
+  position: relative;
+  margin-top: var(--space-5);
+}
+
+.hills__list {
   display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-.pace__row dt {
-  font-size: var(--font-size-body);
-}
-
-.pace__row dd {
-  display: flex;
-  align-items: center;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: var(--space-2);
-  margin-top: var(--space-1);
 }
 
-.pace__bar {
-  display: block;
-  block-size: var(--bar-height-lg);
-  background: var(--color-disabled);
-  border-radius: var(--radius-sm);
+.hills__item {
+  display: flex;
+  flex-direction: column;
 }
 
-.pace__row--primary .pace__bar {
-  background: var(--color-primary);
+.hills__item dd {
+  order: -1; /* 오름이 위, 이름이 아래 */
+  position: relative;
+  block-size: var(--area);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
 
-.pace__value {
-  flex: none;
+.hills__hill {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  inline-size: 100%;
+  block-size: calc(var(--height) * 100%);
+  fill: var(--color-chart-neutral);
+  transition: block-size var(--duration-step) var(--ease-climb);
+}
+
+.hills__item[data-within='true'] .hills__hill {
+  fill: var(--color-primary);
+}
+
+.hills__value {
+  position: absolute;
+  z-index: 1; /* 목표선이 지나가도 글자가 위에 */
+  inset-inline: 0;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding-inline: var(--space-1);
+  background: var(--color-surface);
+  bottom: calc(var(--height) * 100% + var(--space-1));
+  text-align: center;
   font-weight: var(--font-weight-strong);
+  color: var(--color-text-secondary);
 }
 
-.pace__row--primary .pace__value {
+.hills__item[data-within='true'] .hills__value {
   color: var(--color-primary-strong);
+}
+
+.hills__item dt {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  text-align: center;
+}
+
+.hills__sub {
+  display: block;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+/* 목표선: 오름 영역 위에 가로 점선, 왼쪽 위에 '목표 N개월' */
+.hills__goal {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--area) * (1 - var(--goal)));
+  transform: translateY(-100%);
+  border-bottom: 2px dashed var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-strong);
+  line-height: var(--leading-tight);
+  text-align: left; /* 첫 칸(가장 느린 지금 속도)의 개월 글자는 목표선보다 훨씬 위라 겹치지 않는다 */
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+/* 오름 위로 지나가도 읽히게 글자 뒤만 바탕색 */
+.hills__goal span {
+  padding-inline-end: var(--space-1);
+  background: var(--color-surface);
 }
 
 /* 카테고리별 지출 가로 막대 */
@@ -1116,4 +1171,9 @@
 .hero__steps li[data-status='running'] .hero__label {
   font-weight: var(--font-weight-strong);
   color: var(--color-primary-strong);
+}
+
+.headline__num {
+  font-style: normal;
+  color: var(--color-money);
 }

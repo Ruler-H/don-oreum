@@ -839,6 +839,17 @@ describe('App', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/대출은 갚아야 하는 돈이에요/)).toBeInTheDocument();
+    // 오름 높이 비교: 목표 24개월 점선 안쪽에 들어오는 건 대출보증 + 적금뿐
+    expect(screen.getByText('목표 24개월').closest('.hills__goal')).not.toBeNull();
+    expect(
+      [...pace.querySelectorAll('.hills__item')].map((el) => el.getAttribute('data-within')),
+    ).toEqual(['false', 'false', 'true']);
+    // 한 줄 결론은 핵심 숫자만 귤색 강조
+    const title = screen.getByRole('heading', { name: /은별님, 대출보증을 쓰면/ });
+    expect([...title.querySelectorAll('.headline__num')].map((el) => el.textContent)).toEqual([
+      '600만 원',
+      `${loan.months_to_own}개월`,
+    ]);
 
     // 계획 카드: 목표는 직접 모을 돈, 기간 안에 달성 (예전처럼 '총 49개월'이 메인이 아님)
     const planSection = screen.getByRole('region', { name: '4. 이번 달 계획' });
