@@ -1,0 +1,86 @@
+import type { PolicySavingsOption } from '../api/types';
+import { formatRate, formatWon, productLabel } from '../lib/format';
+
+type Props = { option: PolicySavingsOption };
+
+/**
+ * 정부 기여금 적금(청년미래적금)과 추천 적금을 같은 월 납입액·기간으로 비교한다.
+ * 숫자는 모두 백엔드 계산값 (agents/policy_savings.py). 차액도 다시 계산하지 않는다.
+ */
+export function PolicySavingsCompare({ option }: Props) {
+  const compare = productLabel(option.compare_bank_name, option.compare_product_name);
+  const term = `${option.term_months}개월`;
+  return (
+    <div className="policy" aria-labelledby="policy-title">
+      <h3 id="policy-title" className="subsection-title">
+        정부가 보태 주는 {option.name}과 비교
+      </h3>
+      <p className="policy__extra">
+        정부가 보태 주니 {option.name}이{' '}
+        <span className="num">{formatWon(option.extra_amount)}</span> 더 많아요
+      </p>
+      <p className="muted num policy__basis">
+        매달 {formatWon(option.monthly_deposit)}씩 {term} 넣을 때 (만기를 채운 경우)
+      </p>
+      {option.application_note && <p className="notice">{option.application_note}</p>}
+
+      <table className="table policy__table">
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="visually-hidden">항목</span>
+            </th>
+            <th scope="col" className="policy__col">
+              {option.name}
+            </th>
+            <th scope="col" className="policy__col">
+              {compare}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">금리</th>
+            <td className="num">{formatRate(option.base_rate)}</td>
+            <td className="num">{formatRate(option.compare_rate)}</td>
+          </tr>
+          <tr>
+            <th scope="row">이자</th>
+            <td className="num">
+              {formatWon(option.interest)}
+              <span className="figures__sub">비과세</span>
+            </td>
+            <td className="num">
+              {formatWon(option.compare_after_tax_interest)}
+              <span className="figures__sub">세후 15.4%</span>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">정부 기여금</th>
+            <td className="num">
+              {formatWon(option.government_contribution)}
+              <span className="figures__sub">납입액의 {option.contribution_rate}%</span>
+            </td>
+            <td className="num">없음</td>
+          </tr>
+          <tr aria-current="true">
+            <th scope="row">{term} 뒤 받는 돈</th>
+            <td className="num policy__total">{formatWon(option.maturity_amount)}</td>
+            <td className="num">{formatWon(option.compare_maturity_amount)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul className="policy__notes muted">
+        {(option.notes ?? []).map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
+      {option.source_url && (
+        <a className="policy__source" href={option.source_url} target="_blank" rel="noreferrer">
+          정책브리핑 발표 보기
+        </a>
+      )}
+    </div>
+  );
+}

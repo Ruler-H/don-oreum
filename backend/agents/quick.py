@@ -15,7 +15,7 @@ from typing import Literal
 from django.core.cache import cache
 from pydantic import Field
 
-from agents import guardrail, products
+from agents import guardrail, policy_savings, products
 from agents.mcp_client import DonOreumTools
 from agents.narration import won
 from agents.orchestrator import (
@@ -158,7 +158,9 @@ async def run_quick(
         tool_calls = list(t.calls)
 
     basis = products.deposit_basis(numbers, goal)
-    comparison = _safe_reason(comparison).model_copy(update={"deposit_basis": basis})
+    comparison = policy_savings.attach(
+        _safe_reason(comparison).model_copy(update={"deposit_basis": basis}), benefits, goal
+    )
     deposit = basis.deposit
     result = QuickPlan(
         profile=profile,

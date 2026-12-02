@@ -467,6 +467,113 @@ export interface components {
        */
       excluded_merchants?: string[];
     };
+    /**
+     * PolicySavingsOption
+     * @description 정부 기여금이 붙는 청년 적금(청년미래적금)과 추천 일반 적금을 같은 조건으로 비교.
+     *
+     *     정책 적금은 만기가 정해져 있어(36개월) 일반 적금도 같은 월 납입액·기간으로 다시 계산한다.
+     *     숫자는 모두 코드 계산값 (agents.policy_savings).
+     */
+    PolicySavingsOption: {
+      /**
+       * Benefit Id
+       * @description 혜택 판정 결과의 benefit_id (온통청년 정책 ID)
+       */
+      benefit_id: string;
+      /** Name */
+      name: string;
+      /**
+       * Monthly Deposit
+       * @description 비교 월 납입액 (정책 적금 월 한도 이내)
+       */
+      monthly_deposit: number;
+      /**
+       * Monthly Limit
+       * @description 정책 적금 월 납입 한도
+       */
+      monthly_limit: number;
+      /**
+       * Term Months
+       * @description 정책 적금 만기 (개월)
+       */
+      term_months: number;
+      /**
+       * Base Rate
+       * @description 정책 적금 기본 금리 (은행별 우대 금리 제외)
+       */
+      base_rate: number;
+      /**
+       * Contribution Rate
+       * @description 정부 기여금 비율 (%, 납입액 대비)
+       */
+      contribution_rate: number;
+      /**
+       * Preferred Contribution Rate
+       * @description 우대형 기여금 비율 (%, 중소기업 재직 등)
+       */
+      preferred_contribution_rate?: number | null;
+      /**
+       * Interest
+       * @description 만기 이자 (비과세)
+       */
+      interest: number;
+      /**
+       * Government Contribution
+       * @description 만기까지 받는 정부 기여금
+       */
+      government_contribution: number;
+      /**
+       * Maturity Amount
+       * @description 원금 + 비과세 이자 + 정부 기여금
+       */
+      maturity_amount: number;
+      /**
+       * Compare Product Code
+       * @description 같은 조건으로 비교한 일반 적금 (추천 상품)
+       */
+      compare_product_code: string;
+      /** Compare Bank Name */
+      compare_bank_name: string;
+      /** Compare Product Name */
+      compare_product_name: string;
+      /**
+       * Compare Rate
+       * @description 일반 적금 예상 금리 (같은 금리가 이어진다고 가정)
+       */
+      compare_rate: number;
+      /**
+       * Compare After Tax Interest
+       * @description 일반 적금 세후 이자 (15.4%)
+       */
+      compare_after_tax_interest: number;
+      /**
+       * Compare Maturity Amount
+       * @description 원 단위 금액 (0 이상)
+       */
+      compare_maturity_amount: number;
+      /**
+       * Extra Amount
+       * @description 정책 적금 수령액 − 일반 적금 수령액
+       */
+      extra_amount: number;
+      /**
+       * Open Now
+       * @description 지금 신청 기간인지
+       */
+      open_now: boolean;
+      /**
+       * Application Note
+       * @description 신청 기간이 아닐 때 안내
+       */
+      application_note?: string | null;
+      /**
+       * Notes
+       * @description 비교 전제·유의 사항
+       */
+      notes?: string[];
+      /** Source Url */
+      source_url?: string | null;
+    };
     /** PreferentialCondition */
     PreferentialCondition: {
       condition_type?: components['schemas']['ConditionType'] | null;
@@ -592,6 +699,8 @@ export interface components {
       recommendation_reason: string;
       /** @description 월 납입액 근거 */
       deposit_basis?: components['schemas']['DepositBasis'] | null;
+      /** @description 자격이 되는 정부 기여금 적금과 추천 적금의 같은 조건 비교 (없으면 None) */
+      policy_option?: components['schemas']['PolicySavingsOption'] | null;
       /**
        * Ai Explained
        * @description 우대 조건 판정·추천 이유를 Gemini 가 했는지
@@ -808,6 +917,11 @@ export interface components {
        * @description 출처 문서와 기준일 (RAG 검색 결과, 가드레일이 원문 대조에 사용)
        */
       source: string;
+      /**
+       * Application Note
+       * @description 자격과 별개로 지금 신청할 수 없을 때의 안내 (모집 기간 아님 등)
+       */
+      application_note?: string | null;
     };
     /** BenefitSearchResult */
     BenefitSearchResult: {

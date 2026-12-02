@@ -251,6 +251,39 @@ def test_자격이_확인된_정부_매칭_적금은_금액_없이_첫_행동으
     assert plan.projected_amount == baseline.projected_amount
 
 
+def test_신청_기간이_지난_정부_매칭_적금은_적금_뒤에_다음_모집_행동으로_넣고_더_받는_금액을_쓴다():
+    from agents import policy_savings
+
+    benefit = Benefit(
+        benefit_id=policy_savings.FUTURE_SAVINGS.policy_id,
+        name="청년미래적금",
+        provider="금융위원회",
+        benefit_type=BenefitType.ASSET_MATCHING,
+        eligibility=Eligibility.ELIGIBLE,
+        estimated_monthly_value=0,
+        conditions=["총급여 7,500만원 이하"],
+        source="테스트",
+        application_note=policy_savings.application_note(
+            policy_savings.FUTURE_SAVINGS.policy_id, date(2026, 12, 2)
+        ),
+    )
+    inp = planner_input(deposit=300_000, benefits=[benefit])
+    products = policy_savings.attach(inp.products, inp.benefits, inp.goal, date(2026, 12, 2))
+    inp = inp.model_copy(update={"products": products})
+
+    plan, _ = run(inp, LLMError("x"), LLMError("x"))
+
+    assert [a.action_type for a in plan.actions][:2] == [
+        ActionType.OPEN_PRODUCT,
+        ActionType.APPLY_BENEFIT,
+    ]
+    matching = plan.actions[1]
+    assert matching.title == "청년미래적금 다음 모집 때 신청하기"
+    assert matching.monthly_impact == 0
+    assert "77만 6,200원 더 받을 것으로 예상돼요" in matching.detail
+    assert "신청 기간이 아니라 이번 달은 적금에 먼저" in matching.detail
+
+
 def test_추천_상품이_없으면_적금_행동_없이_지출만_줄인다():
     plan, _ = run(planner_input(deposit=0), LLMError("x"), LLMError("x"))
 

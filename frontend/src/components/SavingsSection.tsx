@@ -1,5 +1,6 @@
 import type { DepositBasis, ProductCandidate, ProductComparison } from '../api/types';
 import { formatRate, formatWon, productLabel, productOnly } from '../lib/format';
+import { PolicySavingsCompare } from './PolicySavingsCompare';
 
 type Props = { products: ProductComparison; title?: string };
 
@@ -78,6 +79,8 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
           )}
         </div>
       )}
+
+      {products.policy_option && <PolicySavingsCompare option={products.policy_option} />}
 
       {products.candidates.length > 0 && (
         <>

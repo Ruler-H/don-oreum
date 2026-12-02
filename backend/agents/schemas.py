@@ -311,6 +311,10 @@ class Benefit(Contract):
     source: str = Field(
         description="출처 문서와 기준일 (RAG 검색 결과, 가드레일이 원문 대조에 사용)"
     )
+    application_note: str | None = Field(
+        default=None,
+        description="자격과 별개로 지금 신청할 수 없을 때의 안내 (모집 기간 아님 등)",
+    )
 
     @model_validator(mode="after")
     def _eligibility(self) -> Self:
@@ -493,6 +497,52 @@ class DepositBasis(Contract):
         return self
 
 
+class PolicySavingsOption(Contract):
+    """정부 기여금이 붙는 청년 적금(청년미래적금)과 추천 일반 적금을 같은 조건으로 비교.
+
+    정책 적금은 만기가 정해져 있어(36개월) 일반 적금도 같은 월 납입액·기간으로 다시 계산한다.
+    숫자는 모두 코드 계산값 (agents.policy_savings).
+    """
+
+    benefit_id: str = Field(description="혜택 판정 결과의 benefit_id (온통청년 정책 ID)")
+    name: str
+    monthly_deposit: NonNegWon = Field(description="비교 월 납입액 (정책 적금 월 한도 이내)")
+    monthly_limit: NonNegWon = Field(description="정책 적금 월 납입 한도")
+    term_months: int = Field(ge=1, description="정책 적금 만기 (개월)")
+    base_rate: Rate = Field(description="정책 적금 기본 금리 (은행별 우대 금리 제외)")
+    contribution_rate: float = Field(gt=0, description="정부 기여금 비율 (%, 납입액 대비)")
+    preferred_contribution_rate: float | None = Field(
+        default=None, description="우대형 기여금 비율 (%, 중소기업 재직 등)"
+    )
+    interest: NonNegWon = Field(description="만기 이자 (비과세)")
+    government_contribution: NonNegWon = Field(description="만기까지 받는 정부 기여금")
+    maturity_amount: NonNegWon = Field(description="원금 + 비과세 이자 + 정부 기여금")
+    compare_product_code: str = Field(description="같은 조건으로 비교한 일반 적금 (추천 상품)")
+    compare_bank_name: str
+    compare_product_name: str
+    compare_rate: Rate = Field(description="일반 적금 예상 금리 (같은 금리가 이어진다고 가정)")
+    compare_after_tax_interest: NonNegWon = Field(description="일반 적금 세후 이자 (15.4%)")
+    compare_maturity_amount: NonNegWon
+    extra_amount: Won = Field(description="정책 적금 수령액 − 일반 적금 수령액")
+    open_now: bool = Field(description="지금 신청 기간인지")
+    application_note: str | None = Field(default=None, description="신청 기간이 아닐 때 안내")
+    notes: list[str] = Field(default_factory=list, description="비교 전제·유의 사항")
+    source_url: HttpUrl | None = None
+
+    @model_validator(mode="after")
+    def _amounts(self) -> Self:
+        principal = self.monthly_deposit * self.term_months
+        if self.monthly_deposit > self.monthly_limit:
+            raise ValueError("monthly_deposit 이 정책 적금 월 한도를 넘습니다")
+        if self.maturity_amount != principal + self.interest + self.government_contribution:
+            raise ValueError("maturity_amount 는 원금 + 이자 + 정부 기여금이어야 합니다")
+        if self.compare_maturity_amount != principal + self.compare_after_tax_interest:
+            raise ValueError("compare_maturity_amount 는 원금 + 세후 이자여야 합니다")
+        if self.extra_amount != self.maturity_amount - self.compare_maturity_amount:
+            raise ValueError("extra_amount 는 두 수령액의 차이여야 합니다")
+        return self
+
+
 class ProductComparison(Contract):
     monthly_deposit: NonNegWon = Field(description="비교 기준 월 납입액")
     term_months: int = Field(ge=1)
@@ -500,6 +550,10 @@ class ProductComparison(Contract):
     recommended_product_code: str | None = None
     recommendation_reason: str = Field(default="", description="추천 이유 (사용자에게 보여줄 문장)")
     deposit_basis: DepositBasis | None = Field(default=None, description="월 납입액 근거")
+    policy_option: PolicySavingsOption | None = Field(
+        default=None,
+        description="자격이 되는 정부 기여금 적금과 추천 적금의 같은 조건 비교 (없으면 None)",
+    )
     ai_explained: bool = Field(
         default=False, description="우대 조건 판정·추천 이유를 Gemini 가 했는지"
     )

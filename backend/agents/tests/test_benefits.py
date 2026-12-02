@@ -294,6 +294,18 @@ def test_신규_가입이_끝난_정책은_판정하지_않고_해당_없음과_
     assert b.unmet_conditions == ["2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)"]
 
 
+def test_자격이_되어도_모집_기간이_지난_정책_적금은_신청_안내를_붙인다():
+    future = doc("20260605005400113228", "청년미래적금", scope="national")
+    result = BenefitJudgements(policies=[judgement(1, Eligibility.ELIGIBLE)])
+    with patch.object(benefits, "generate_json", return_value=result):
+        [closed] = benefits.judge(INPUT, [future], today=date(2026, 12, 2)).benefits
+        [opened] = benefits.judge(INPUT, [future], today=date(2026, 10, 8)).benefits
+
+    assert closed.eligibility == Eligibility.ELIGIBLE
+    assert "3차 모집은 2027년" in (closed.application_note or "")
+    assert opened.application_note is None
+
+
 @pytest.mark.parametrize(
     ("names", "same"),
     [

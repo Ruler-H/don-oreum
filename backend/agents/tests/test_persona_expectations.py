@@ -384,7 +384,7 @@ def test_M4_계획의_예상_금액은_추천_상품_만기액과_같은_계산�
         assert r.plan.projected_amount == pick.expected_maturity_amount
 
 
-def test_B6_바다는_가구_소득으로_정부_매칭_적금_자격이_확인되고_계획_첫_행동이다(results):
+def test_B6_바다는_정부_매칭_적금_자격이_확인되고_기여금을_더한_비교가_계획과_맞다(results):
     r = results["u003"]
     matching = [
         b
@@ -393,7 +393,15 @@ def test_B6_바다는_가구_소득으로_정부_매칭_적금_자격이_확인�
     ]
 
     assert matching, "4인 가구·가구 소득 약 100% 인데 정부 매칭 적금이 받을 수 있음으로 나오지 않음"
-    first = r.plan.actions[0]
-    assert first.action_type == ActionType.APPLY_BENEFIT
-    assert first.ref_id in {b.benefit_id for b in matching}
-    assert first.monthly_impact == 0
+    option = r.products.policy_option
+    assert option is not None and option.benefit_id in {b.benefit_id for b in matching}
+    assert option.compare_product_code == r.products.recommended_product_code
+    assert option.extra_amount > 0
+    # 신청 기간이면 첫 행동, 아니면 이번 달 적금 다음에 '다음 모집 때 신청'
+    action = r.plan.actions[0 if option.open_now else 1]
+    assert action.action_type == ActionType.APPLY_BENEFIT
+    assert action.ref_id == option.benefit_id
+    assert action.monthly_impact == 0
+    assert won(option.extra_amount) in action.detail
+    if not option.open_now:
+        assert r.plan.actions[0].action_type == ActionType.OPEN_PRODUCT

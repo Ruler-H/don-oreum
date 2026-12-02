@@ -30,7 +30,7 @@ from django.core.cache import cache
 from pydantic import Field
 
 from agents import benefits as benefit_agent
-from agents import guardrail, planner, products, spending
+from agents import guardrail, planner, policy_savings, products, spending
 from agents.mcp_client import DonOreumTools, ToolNotFound
 from agents.schemas import (
     BenefitInput,
@@ -315,6 +315,9 @@ async def run_plan(
             ),
         )
         tool_calls = list(t.calls)
+
+    # 혜택(자격)과 상품(추천 적금)이 모두 나와야 정부 기여금 적금을 같은 조건으로 비교할 수 있다
+    comparison = policy_savings.attach(comparison, benefits, goal)
 
     # 3단계: 플래너
     planner_input = PlannerInput(

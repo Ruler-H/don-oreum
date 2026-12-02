@@ -33,6 +33,7 @@ from agents.schemas import (
     Eligibility,
     PlanAction,
     PlannerInput,
+    PolicySavingsOption,
     ProductCandidate,
     SavingsPlan,
 )
@@ -221,6 +222,84 @@ def _matching_savings(benefit: Benefit) -> bool:
     )
 
 
+def _closed_ids(inp: PlannerInput) -> set[str]:
+    """자격은 되지만 지금 신청 기간이 아닌 혜택 (application_note 가 붙은 것)."""
+    return {b.benefit_id for b in inp.benefits.benefits if b.application_note}
+
+
+def _matching_draft(benefit: Benefit, option: PolicySavingsOption | None) -> _Draft:
+    """정부 매칭 저축 행동. 비교 결과가 있으면 '정부가 보태 줘서 얼마 더'를 숫자로 쓴다."""
+    closed = benefit.application_note is not None
+    title = (
+        f"{benefit.name} 다음 모집 때 신청하기" if closed else f"{benefit.name}부터 가입 신청하기"
+    )
+    when = (
+        "지금은 신청 기간이 아니다 (" + benefit.application_note + "). "
+        "이번 달에 신청하라고 쓰지 말고, 이번 달 저축은 앞의 적금 행동대로 하고 "
+        "다음 모집 공고가 나오면 신청하라고 쓴다"
+        if closed
+        else "지금 신청 기간이다. 일반 적금보다 먼저 신청하라고 쓴다"
+    )
+    if option is None or option.benefit_id != benefit.benefit_id or option.extra_amount <= 0:
+        return _Draft(
+            ActionType.APPLY_BENEFIT,
+            0,
+            benefit.benefit_id,
+            {"benefit": benefit.name},
+            set(),
+            title,
+            (
+                "내가 넣는 돈에 정부가 기여금을 더해 주는 청년 적금이에요. "
+                + (
+                    "지금은 신청 기간이 아니니, 다음 모집 공고가 나오면 신청하세요."
+                    if closed
+                    else "소득 조건을 충족하는 것으로 보여, 일반 적금보다 먼저 가입을 알아보세요."
+                )
+            ),
+            {
+                "종류": "정부 매칭 저축",
+                "신청 시기": when,
+                "자격": "충족 (" + ", ".join(benefit.conditions) + ")",
+                "금액": "기여금은 공고 기준이라 금액을 쓰지 않는다",
+            },
+        )
+    v = {
+        "benefit": benefit.name,
+        "deposit": won(option.monthly_deposit),
+        "term": f"{option.term_months}개월",
+        "contribution": won(option.government_contribution),
+        "maturity": won(option.maturity_amount),
+        "product": product_label(option.compare_bank_name, option.compare_product_name),
+        "compare_maturity": won(option.compare_maturity_amount),
+        "extra": won(option.extra_amount),
+    }
+    compare = (
+        f"매달 {v['deposit']}씩 {v['term']} 넣으면 정부 기여금 {v['contribution']}이 붙어 "
+        f"{v['product']}보다 {v['extra']} 더 받을 것으로 예상돼요."
+    )
+    return _Draft(
+        ActionType.APPLY_BENEFIT,
+        0,
+        benefit.benefit_id,
+        v,
+        {"extra"},
+        title,
+        (
+            f"{compare} 지금은 신청 기간이 아니라 이번 달은 적금에 먼저 넣고, "
+            "다음 모집 공고가 나오면 신청하세요."
+            if closed
+            else f"{compare} 일반 적금보다 먼저 신청하세요."
+        ),
+        {
+            "종류": "정부 매칭 저축",
+            "신청 시기": when,
+            "꼭 쓸 점": "같은 돈을 같은 기간 넣을 때 정부 기여금 덕분에 일반 적금보다 "
+            "{extra} 더 받을 것으로 예상된다 (만기를 채울 때만, 예상 금액)",
+            "자격": "충족 (" + ", ".join(benefit.conditions) + ")",
+        },
+    )
+
+
 def next_payday(pay_day: int, today: date | None = None) -> date:
     """오늘 이후 가장 가까운 급여일 (그 달에 없는 날이면 말일)."""
     today = today or date.today()
@@ -238,33 +317,20 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
     drafts: list[_Draft] = []
     payday = next_payday(inp.profile.pay_day)
 
-    # 자격이 확인된 정부 매칭 저축(청년미래적금 등)은 첫 행동으로:
-    # "첫 적금은 정부가 보태 주는 상품부터".
-    # 기여금은 납입액·소득에 따라 달라 원문에 월 금액이 없다.
-    # 그래서 금액(monthly_impact)은 0 이고 합계에 넣지 않는다
+    # 자격이 확인된 정부 매칭 저축(청년미래적금 등): 정부 기여금을 더한 수령액으로
+    # 추천 적금과 비교한 결과(products.policy_option)를 함께 알린다.
+    # - 지금 신청 기간이면 첫 행동 ("첫 적금은 정부가 보태 주는 상품부터")
+    # - 신청 기간이 아니면 이번 달은 추천 적금에 넣고, 다음 모집 때 신청하라고 적금 행동 뒤에 둔다
+    # 금액(monthly_impact)은 0 이다 (이번 달 납입액은 적금 행동에 이미 들어 있다).
     # 정부 매칭 저축은 보통 중복 가입이 안 되므로 하나만 (자격 판정 순서상 첫 번째)
-    for benefit in [b for b in inp.benefits.benefits if _matching_savings(b)][:1]:
-        v = {"benefit": benefit.name}
-        drafts.append(
-            _Draft(
-                ActionType.APPLY_BENEFIT,
-                0,
-                benefit.benefit_id,
-                v,
-                set(),
-                f"{benefit.name}부터 가입 신청하기",
-                "내가 넣는 돈에 정부가 기여금을 더해 주는 청년 적금이에요. "
-                "소득 조건을 충족하는 것으로 보여, 일반 적금보다 먼저 가입을 알아보세요. "
-                "기여금 비율과 신청 기간은 공고에서 확인해요.",
-                {
-                    "종류": "정부 매칭 저축 가입 신청",
-                    "꼭 쓸 점": "내가 넣는 돈에 정부가 기여금을 더해 준다. "
-                    "그래서 일반 적금보다 먼저 가입을 알아보라고 권한다",
-                    "자격": "충족 (" + ", ".join(benefit.conditions) + ")",
-                    "금액": "기여금은 공고 기준이라 금액을 쓰지 않는다",
-                },
-            )
-        )
+    matching = [
+        _matching_draft(b, inp.products.policy_option)
+        for b in inp.benefits.benefits
+        if _matching_savings(b)
+    ][:1]
+    open_now = bool(matching) and matching[0].ref_id not in _closed_ids(inp)
+    if open_now:
+        drafts += matching
 
     if recommended:
         v = {
@@ -289,6 +355,8 @@ def _drafts(inp: PlannerInput, recommended: ProductCandidate | None) -> list[_Dr
                 {"종류": "적금 가입", "우대 조건": _met_conditions(recommended)},
             )
         )
+    if matching and not open_now:
+        drafts += matching
 
     for benefit in inp.benefits.benefits:
         if benefit.eligibility == Eligibility.INELIGIBLE or benefit.estimated_monthly_value <= 0:

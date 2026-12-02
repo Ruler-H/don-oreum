@@ -20,6 +20,7 @@ export type StepTiming = Schemas['StepTiming'];
 export type GuardrailResult = Schemas['GuardrailResult'];
 export type LocalCurrencySaving = Schemas['LocalCurrencySaving'];
 export type DepositBasis = Schemas['DepositBasis'];
+export type PolicySavingsOption = Schemas['PolicySavingsOption'];
 export type QuickPlan = Schemas['QuickPlan'];
 export type QuickPlanRequest = Schemas['QuickPlanRequest'];
 export type Agent = StepTiming['agent'];

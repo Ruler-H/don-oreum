@@ -13,9 +13,11 @@
 import json
 import logging
 import re
+from datetime import date
 
 from pydantic import Field, HttpUrl, TypeAdapter, ValidationError
 
+from agents import policy_savings
 from agents.llm import LLMError, generate_json
 from agents.narration import won
 from agents.schemas import (
@@ -164,7 +166,9 @@ CLOSED_TO_NEW = {
 }
 
 
-def judge(inp: BenefitInput, docs: list[PolicyDoc], query: str = "") -> BenefitSearchResult:
+def judge(
+    inp: BenefitInput, docs: list[PolicyDoc], query: str = "", today: date | None = None
+) -> BenefitSearchResult:
     """찾은 정책의 자격을 판정한다. 나이는 코드, 나머지는 Gemini (실패하면 모두 '확인 필요')."""
     docs = docs[:MAX_JUDGED]
     age_failed = {d.policy_id for d in docs if not _age_ok(d, inp.profile.age)}
@@ -184,6 +188,7 @@ def judge(inp: BenefitInput, docs: list[PolicyDoc], query: str = "") -> BenefitS
             benefits.append(_from_judgement(doc, _income_rule(judgements[doc.policy_id], ratio)))
         else:
             benefits.append(_needs_check(doc))
+    benefits = [_with_application_note(b, today) for b in benefits]
     benefits.sort(key=lambda b: (ORDER[b.eligibility], -b.estimated_monthly_value))
     return BenefitSearchResult(
         user_id=inp.profile.user_id,
@@ -191,6 +196,14 @@ def judge(inp: BenefitInput, docs: list[PolicyDoc], query: str = "") -> BenefitS
         query=query,
         ai_explained=bool(judgements) or not to_judge,
     )
+
+
+def _with_application_note(benefit: Benefit, today: date | None) -> Benefit:
+    """자격과 별개로 지금 신청할 수 없는 정책(모집 기간이 지난 청년미래적금 등)에 안내를 붙인다."""
+    if benefit.eligibility == Eligibility.INELIGIBLE:
+        return benefit
+    note = policy_savings.application_note(benefit.benefit_id, today)
+    return benefit.model_copy(update={"application_note": note}) if note else benefit
 
 
 def _age_ok(doc: PolicyDoc, age: int) -> bool:

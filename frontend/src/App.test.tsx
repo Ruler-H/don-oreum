@@ -162,6 +162,73 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('정부 기여금 적금은 같은 조건으로 추천 적금과 비교해 더 받는 금액과 신청 기간 안내를 보여 준다', async () => {
+    const [first] = PLAN.benefits.benefits;
+    const note =
+      '지금은 신청 기간이 아니에요. 2차 모집(2026년 10월 7~16일)이 끝났고, 3차 모집은 2027년 정부 예산이 확정된 뒤 공고될 예정이에요.';
+    vi.spyOn(planApi, 'streamPlan').mockResolvedValue({
+      ...PLAN,
+      benefits: {
+        ...PLAN.benefits,
+        benefits: [
+          {
+            ...first,
+            benefit_id: 'future',
+            name: '청년미래적금',
+            eligibility: 'eligible',
+            benefit_type: 'asset_matching',
+            application_note: note,
+          },
+        ],
+      },
+      products: {
+        ...PLAN.products,
+        policy_option: {
+          benefit_id: 'future',
+          name: '청년미래적금',
+          monthly_deposit: 300_000,
+          monthly_limit: 500_000,
+          term_months: 36,
+          base_rate: 5,
+          contribution_rate: 6,
+          preferred_contribution_rate: 12,
+          interest: 832_500,
+          government_contribution: 648_000,
+          maturity_amount: 12_280_500,
+          compare_product_code: 'KAKAO',
+          compare_bank_name: '카카오뱅크',
+          compare_product_name: '카카오뱅크 AI 목표적금',
+          compare_rate: 5,
+          compare_after_tax_interest: 704_300,
+          compare_maturity_amount: 11_504_300,
+          extra_amount: 776_200,
+          open_now: false,
+          application_note: note,
+          notes: ['36개월을 채워야 기여금과 비과세를 받아요. 일반 중도해지하면 둘 다 받지 못해요.'],
+          source_url: 'https://www.korea.kr/news/policyNewsView.do?newsId=148972819',
+        },
+      },
+    });
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /은별/ }));
+
+    const savings = await screen.findByRole('region', { name: '3. 적금 시작' });
+    expect(
+      within(savings).getByText((_, el) => el?.className === 'policy__extra'),
+    ).toHaveTextContent('정부가 보태 주니 청년미래적금이 77만 6,200원 더 많아요');
+    const row = within(savings).getByRole('row', { name: /36개월 뒤 받는 돈/ });
+    expect(row).toHaveTextContent('1,228만 500원');
+    expect(row).toHaveTextContent('1,150만 4,300원');
+    expect(within(savings).getByRole('row', { name: /정부 기여금/ })).toHaveTextContent(
+      '64만 8,000원',
+    );
+    expect(within(savings).getByText(note)).toBeInTheDocument();
+    expect(within(savings).getByText(/일반 중도해지하면/)).toBeInTheDocument();
+
+    const benefits = screen.getByRole('region', { name: '2. 혜택 찾기' });
+    expect(within(benefits).getByText(note)).toBeInTheDocument();
+  });
+
   it('대출·보증은 받을 수 있어요와 나눠 심사가 있다고 알린다', async () => {
     const [first] = PLAN.benefits.benefits;
     const item = (

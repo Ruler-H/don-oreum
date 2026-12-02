@@ -57,6 +57,7 @@ export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props)
                     )}
                   </p>
                   <p className="muted">{b.provider}</p>
+                  {b.application_note && <p className="benefits__closed">{b.application_note}</p>}
                   {(b.unmet_conditions ?? []).length > 0 && (
                     <ul className="benefits__unmet">
                       {(b.unmet_conditions ?? []).map((c) => (

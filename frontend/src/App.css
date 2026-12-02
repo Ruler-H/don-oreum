@@ -729,3 +729,65 @@
   margin-top: var(--space-1);
   font-size: var(--text-xs);
 }
+
+/* 정부 기여금 적금(청년미래적금)과 추천 적금 비교 */
+.policy {
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-strong) solid var(--color-oreum-500);
+  background: var(--color-surface);
+}
+
+.policy .subsection-title {
+  margin-top: 0;
+}
+
+.policy__extra {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.policy__extra .num {
+  color: var(--color-oreum-700);
+}
+
+.policy__basis {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.policy__table {
+  margin-top: var(--space-3);
+}
+
+.policy__table thead th.policy__col {
+  text-align: right;
+}
+
+.policy__table tr[aria-current='true'] th,
+.policy__total {
+  font-weight: var(--weight-semibold);
+  color: var(--color-oreum-700);
+}
+
+.policy__notes {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-left: var(--space-4);
+  list-style: disc;
+  font-size: var(--text-xs);
+}
+
+.policy__source {
+  display: inline-block;
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.benefits__closed {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-basalt-700);
+}
