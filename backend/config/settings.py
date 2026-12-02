@@ -198,6 +198,8 @@ EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
 
 # 온통청년 청년정책 Open API 인증키 (혜택 탐색용 정책 수집)
 YOUTH_API_KEY = os.environ.get("YOUTH_API_KEY", "")
+# 계획·분석 결과 캐시 시간(초). 시연 날에는 infra/demo-day.sh 가 12시간으로 늘린다
+PLAN_CACHE_SECONDS = int(os.environ.get("PLAN_CACHE_SECONDS", "600"))
 # 금융감독원 금융상품한눈에 Open API 인증키 (적금 상품 수집)
 FSS_API_KEY = os.environ.get("FSS_API_KEY", "")
 # 쿼리 1건이 스캔할 수 있는 최대 바이트 (초과 시 실행 전에 실패, 비용 보호). 기본 1GB

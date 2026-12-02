@@ -5,12 +5,15 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
+from django.conf import settings
 from django.core.cache import cache
 
 from agents import products, spending, tools
 from agents.schemas import Contract, ProductComparison, SavingsGoal, SpendingAnalysis, UserProfile
 
-CACHE_SECONDS = 600  # 같은 요청은 10분 동안 재사용 (Gemini 지연·쿼터 대응)
+# 같은 요청은 이 시간 동안 재사용 (Gemini 지연·쿼터 대응). 기본 10분, 시연 날에는
+# infra/demo-day.sh up 이 PLAN_CACHE_SECONDS 를 12시간으로 늘려 세 사람 결과가 바로 나오게 한다
+CACHE_SECONDS = settings.PLAN_CACHE_SECONDS
 
 
 class UserAnalysis(Contract):
