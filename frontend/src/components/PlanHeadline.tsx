@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import type { HousingLoanOption, PolicySavingsOption, SavingsPlan } from '../api/types';
 import { formatWon, productLabel } from '../lib/format';
+import { emphasizeNumbers } from '../lib/emphasize';
 import { CountUpWon } from './CountUp';
 import { MaturityBars } from './PolicySavingsCompare';
 
@@ -61,7 +62,7 @@ export function PlanHeadline({ name, plan, policy }: Props) {
 }
 
 /** 요약 카드 속 '정부가 보태 주니 O원 더': 적금 구획의 비교를 한눈에 (숫자는 백엔드 값) */
-function PolicyHighlight({ policy }: { policy: PolicySavingsOption }) {
+export function PolicyHighlight({ policy }: { policy: PolicySavingsOption }) {
   return (
     <div className="headline__policy">
       <p className="headline__policy-lead">
@@ -121,22 +122,6 @@ function headlineText(
   }
   const before = compare === null ? OVER_TEN_YEARS : `${compare}개월`;
   return `${name}님, 지금 속도면 ${before} → 새는 돈 줄이고 적금 들면 ${after}`;
-}
-
-// 결론 문장의 핵심 숫자 (금액·개월·10년 넘게)
-const KEY_NUMBER = /(\d[\d,]*(?:만(?: \d[\d,]*)?)? ?(?:원|개월)|10년 넘게)/;
-
-/** 한 줄 결론에서 핵심 숫자만 귤색으로 (글자는 그대로, 색만 바꾼다) */
-function emphasizeNumbers(text: string): ReactNode[] {
-  return text.split(KEY_NUMBER).map((part, i) =>
-    i % 2 === 1 ? (
-      <em key={i} className="headline__num num">
-        {part}
-      </em>
-    ) : (
-      part
-    ),
-  );
 }
 
 type HillRow = { label: string; sub: string; months: number | null };

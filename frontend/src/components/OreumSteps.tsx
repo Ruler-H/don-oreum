@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 import type { Agent, ProgressEvent, UserPlan } from '../api/types';
-import { agentProgress, type AgentStatus } from '../lib/agents';
+import { agentProgress } from '../lib/agents';
 import { formatRate } from '../lib/format';
-import { STEP_AGENTS, STEP_LABELS, stepStatuses } from '../lib/steps';
+import { ICONS, LOADING_TEXT, STEP_AGENTS, STEP_LABELS, stepStatuses } from '../lib/steps';
 
 type Step = {
   id: string;
@@ -48,22 +48,6 @@ const STEPS: Step[] = [
     detail: (plan) => `할 일 ${plan.plan.actions.length}개`,
   },
 ];
-
-// 단계 아이콘 (24×24 선): 지출 점검 돋보기 / 혜택 선물 / 적금 동전 / 계획 체크 목록
-const ICONS = [
-  'M10.5 4a6.5 6.5 0 1 0 0.01 0 M15.5 15.5 20 20',
-  'M4 11h16v9H4z M3 7h18v4H3z M12 7v13 M12 7c-2-3-6-3-5 0 M12 7c2-3 6-3 5 0',
-  'M4 17c0 1.7 3.6 3 8 3s8-1.3 8-3 M4 13c0 1.7 3.6 3 8 3s8-1.3 8-3 M4 9c0 1.7 3.6 3 8 3s8-1.3 8-3-3.6-3-8-3-8 1.3-8 3Z M4 9v8 M20 9v8',
-  'M9 6h11 M9 12h11 M9 18h11 M4 6l1 1 2-2 M4 12l1 1 2-2 M4 18l1 1 2-2',
-];
-
-const LOADING_TEXT: Record<AgentStatus, string> = {
-  waiting: '',
-  running: '살펴보는 중',
-  done: '다 봤어요',
-  fallback: '다 봤어요',
-  error: '문제가 생겼어요',
-};
 
 type Props = { plan: UserPlan | null; events: ProgressEvent[] | null };
 

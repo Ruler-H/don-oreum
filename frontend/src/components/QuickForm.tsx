@@ -20,11 +20,29 @@ const DEFAULTS = {
   household: 1,
 };
 
-type Props = { onSubmit: (request: QuickPlanRequest) => void; busy: boolean };
+type Props = {
+  onSubmit: (request: QuickPlanRequest) => void;
+  busy: boolean;
+  /** '조건 바꾸기'로 돌아왔을 때 직전에 넣은 값 */
+  initial?: QuickPlanRequest | null;
+};
+
+function fromRequest(r: QuickPlanRequest): typeof DEFAULTS {
+  return {
+    age: r.age,
+    region: r.region,
+    incomeMan: Math.round(r.monthly_income / MAN),
+    goalMan: Math.round(r.goal_amount / MAN),
+    months: r.goal_months,
+    housing: r.housing,
+    marital: r.marital_status,
+    household: r.household_size,
+  };
+}
 
 /** 거래 내역 없이 나이·지역·월 소득·저축 목표만 받는다. 금액은 만 원 단위로 입력 */
-export function QuickForm({ onSubmit, busy }: Props) {
-  const [form, setForm] = useState(DEFAULTS);
+export function QuickForm({ onSubmit, busy, initial }: Props) {
+  const [form, setForm] = useState(() => (initial ? fromRequest(initial) : DEFAULTS));
   const set = <K extends keyof typeof DEFAULTS>(key: K, value: (typeof DEFAULTS)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 

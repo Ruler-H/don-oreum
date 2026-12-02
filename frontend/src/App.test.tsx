@@ -695,6 +695,29 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: '맞는 적금' })).toBeInTheDocument();
     expect(screen.getByText(QUICK.assumptions[0])).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '4. 이번 달 계획' })).not.toBeInTheDocument();
+
+    // 사람 결과와 같은 화면: 입력 폼 대신 입력한 조건 · 한 줄 요약 · 단계(두 칸)
+    expect(screen.queryByRole('button', { name: '혜택과 적금 찾기' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/27세 · 서귀포시 · 월 소득 240만 원 · 전세 · 미혼 · 2인 가구/),
+    ).toBeInTheDocument();
+    const pick = QUICK.products.candidates.find(
+      (c) => c.product_code === QUICK.products.recommended_product_code,
+    )!;
+    expect(
+      screen.getByRole('heading', { name: /개월 뒤 .*받을 것으로 예상돼요/ }),
+    ).toHaveTextContent(formatWon(pick.expected_maturity_amount));
+    const steps = screen.getByRole('navigation', { name: '오름 단계' });
+    expect(
+      within(steps)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['혜택 찾기', '적금 시작']);
+
+    // 조건 바꾸기: 직전에 넣은 값이 그대로 남은 폼으로 돌아간다
+    await userEvent.click(screen.getByRole('button', { name: '조건 바꾸기' }));
+    expect(screen.getByLabelText('월 소득 (세후, 만 원)')).toHaveValue(240);
+    expect(screen.getByLabelText('주거 형태')).toHaveValue('전세');
   });
 
   it('탐나는전으로 결제하면 돌려받는 금액을 지출 점검에 보여 준다', async () => {

@@ -9,8 +9,7 @@ import { PlanNotice } from './components/PlanNotice';
 import { OreumHero } from './components/OreumHero';
 import { PersonaPicker } from './components/PersonaPicker';
 import { PlanSection } from './components/PlanSection';
-import { QuickForm } from './components/QuickForm';
-import { QuickResult } from './components/QuickResult';
+import { QuickView } from './components/QuickView';
 import { SavingsSection } from './components/SavingsSection';
 import { SpendingSection } from './components/SpendingSection';
 import { usePlan } from './hooks/usePlan';
@@ -56,6 +55,7 @@ export function App() {
   const [attempt, setAttempt] = useState(0);
   const [quickRequest, setQuickRequest] = useState<QuickPlanRequest | null>(null);
   const [quickAttempt, setQuickAttempt] = useState(0);
+  const [quickEditing, setQuickEditing] = useState(true);
   const state = usePlan(quickMode ? null : userId, attempt, demo);
   const quickState = useQuickPlan(quickMode ? quickRequest : null, quickAttempt);
   const persona = findPersona(userId);
@@ -95,6 +95,7 @@ export function App() {
 
   function openQuick() {
     setQuickMode(true);
+    setQuickEditing(true);
     setUserId(null);
     replaceQuery({ user: null, mode: 'quick' });
   }
@@ -118,15 +119,17 @@ export function App() {
         />
 
         {quickMode && (
-          // 사람 결과와 같은 2단: 큰 화면에서는 왼쪽 입력, 오른쪽 결과 (모바일은 입력 → 결과 한 줄)
-          <div className="result result--quick">
-            <div className="result__aside">
-              <QuickForm onSubmit={setQuickRequest} busy={quickState.status === 'loading'} />
-            </div>
-            <div className="result__main">
-              <QuickResult state={quickState} onRetry={() => setQuickAttempt((n) => n + 1)} />
-            </div>
-          </div>
+          <QuickView
+            request={quickRequest}
+            editing={quickEditing}
+            state={quickState}
+            onSubmit={(request) => {
+              setQuickRequest(request);
+              setQuickEditing(false);
+            }}
+            onEdit={() => setQuickEditing(true)}
+            onRetry={() => setQuickAttempt((n) => n + 1)}
+          />
         )}
 
         {persona && (

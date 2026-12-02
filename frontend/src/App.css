@@ -923,8 +923,7 @@
 }
 
 /* 결과로 스크롤할 때 위에 조금 여유 */
-.result,
-.quick-result {
+.result {
   scroll-margin-top: var(--space-4);
 }
 
@@ -948,8 +947,7 @@
     margin-top: var(--space-4);
   }
 
-  .result--quick .quick,
-  .quick-result > :first-child {
+  .result--quick .quick {
     margin-top: 0;
   }
 }
@@ -1858,4 +1856,36 @@
 /* 큰 화면 오른쪽 맨 위의 안내·처리 시간은 지출 점검과 붙어 보이지 않게 */
 .result__main > .notice:first-child {
   margin-top: 0;
+}
+
+/* 직접 입력 결과: 입력한 조건 한 줄 + 조건 바꾸기 */
+.quick-cond {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.quick-cond__label {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
+.quick-cond__edit {
+  padding: 0;
+  font: inherit;
+  color: var(--color-info);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* 직접 입력은 두 단계(혜택 찾기·적금 시작)만 */
+.steps__list[data-count='2'] {
+  grid-template-columns: repeat(2, 1fr);
 }
