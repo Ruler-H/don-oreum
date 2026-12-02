@@ -29,6 +29,15 @@ function groupOf(b: Benefit): Group {
   return b.eligibility;
 }
 
+// 묶음 제목 앞 상태 표시 (색은 App.css 의 상태 색)
+const MARK: Record<Group, string> = {
+  eligible: '✓',
+  waiting: '…',
+  loan: '₩',
+  needs_check: '?',
+  ineligible: '×',
+};
+
 type Props = { benefits: BenefitSearchResult; title?: string };
 
 export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props) {
@@ -38,54 +47,78 @@ export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props)
         {title}
       </h2>
       {benefits.benefits.length === 0 && <p className="muted">찾은 청년 정책이 없어요.</p>}
-      {benefits.income_basis && <p className="muted benefits__basis">{benefits.income_basis}</p>}
+      {benefits.income_basis && <p className="info-box">{benefits.income_basis}</p>}
       {GROUPS.map(({ group, title, note }) => {
         const items = benefits.benefits.filter((b) => groupOf(b) === group);
         if (items.length === 0) return null;
+        const heading = (
+          <h3 className="subsection-title benefits__title">
+            <span className="benefits__mark" aria-hidden="true">
+              {MARK[group]}
+            </span>
+            {title} <span className="muted num">{items.length}</span>
+          </h3>
+        );
+        const list = (
+          <ul className="benefits__list">
+            {items.map((b) => (
+              <BenefitItem key={b.benefit_id} benefit={b} group={group} />
+            ))}
+          </ul>
+        );
+        // 해당하지 않는 혜택은 기본으로 접고 개수만 (화면이 짧아진다)
+        if (group === 'ineligible') {
+          return (
+            <details key={group} className="benefits__group" data-eligibility={group}>
+              <summary>{heading}</summary>
+              {list}
+            </details>
+          );
+        }
         return (
           <div key={group} className="benefits__group" data-eligibility={group}>
-            <h3 className="subsection-title">
-              {title} <span className="muted num">{items.length}</span>
-            </h3>
+            {heading}
             {note && <p className="muted benefits__note">{note}</p>}
-            <ul className="benefits__list">
-              {items.map((b) => (
-                <li key={b.benefit_id} className="benefits__item">
-                  <p className="benefits__head">
-                    <span>
-                      {b.name}
-                      {b.benefit_type === 'loan' && group !== 'loan' && (
-                        <span className="badge">대출·보증</span>
-                      )}
-                    </span>
-                    {/* 해당 없음은 받을 수 없으니 금액을 보이지 않는다 */}
-                    {b.estimated_monthly_value > 0 && b.eligibility !== 'ineligible' && (
-                      <span className="num">
-                        {b.eligibility === 'eligible' ? '' : '자격 충족 시 '}월{' '}
-                        {formatWon(b.estimated_monthly_value)}
-                      </span>
-                    )}
-                  </p>
-                  <p className="muted">{b.provider}</p>
-                  {b.application_note && <p className="benefits__closed">{b.application_note}</p>}
-                  {(b.unmet_conditions ?? []).length > 0 && (
-                    <ul className="benefits__unmet">
-                      {(b.unmet_conditions ?? []).map((c) => (
-                        <li key={c}>{c}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {b.apply_url && (
-                    <a href={b.apply_url} target="_blank" rel="noreferrer">
-                      신청 안내 보기
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
+            {list}
           </div>
         );
       })}
     </section>
+  );
+}
+
+function BenefitItem({ benefit: b, group }: { benefit: Benefit; group: Group }) {
+  return (
+    <li className="benefits__item">
+      <p className="benefits__head">
+        <span>
+          {b.name}
+          {b.benefit_type === 'loan' && group !== 'loan' && (
+            <span className="badge">대출·보증</span>
+          )}
+        </span>
+        {/* 해당 없음은 받을 수 없으니 금액을 보이지 않는다. 금액은 오른쪽 위에 크게 */}
+        {b.estimated_monthly_value > 0 && b.eligibility !== 'ineligible' && (
+          <span className="benefits__amount num">
+            {b.eligibility === 'eligible' ? '' : <small>자격 충족 시 </small>}월{' '}
+            {formatWon(b.estimated_monthly_value)}
+          </span>
+        )}
+      </p>
+      <p className="muted">{b.provider}</p>
+      {b.application_note && <p className="benefits__closed">{b.application_note}</p>}
+      {(b.unmet_conditions ?? []).length > 0 && (
+        <ul className="benefits__unmet">
+          {(b.unmet_conditions ?? []).map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+      )}
+      {b.apply_url && (
+        <a href={b.apply_url} target="_blank" rel="noreferrer">
+          신청 안내 보기
+        </a>
+      )}
+    </li>
   );
 }

@@ -1041,12 +1041,6 @@
   font-size: var(--font-size-caption);
 }
 
-/* 가구 소득 비율(중위소득 약 N%)의 근거와 가정 */
-.benefits__basis {
-  margin-bottom: var(--space-3);
-  font-size: var(--font-size-caption);
-}
-
 /* 목표 기간과의 차이 */
 .headline__gap {
   margin-top: var(--space-3);
@@ -1274,4 +1268,85 @@
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-strong);
   color: var(--color-money);
+}
+
+/* 정보 상자 (바다 파랑): 판정 기준처럼 결과를 읽는 데 필요한 전제 */
+.info-box {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+  background: var(--color-info-soft);
+  border-radius: var(--radius-md);
+}
+
+/* 혜택 묶음 제목: 상태 아이콘 + 이름 + 개수 */
+.benefits__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.benefits__mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  color: var(--color-on-primary);
+  background: var(--status-met);
+}
+
+.benefits__group[data-eligibility='waiting'] .benefits__mark {
+  background: var(--status-wait);
+}
+
+.benefits__group[data-eligibility='needs_check'] .benefits__mark {
+  background: var(--status-check);
+}
+
+.benefits__group[data-eligibility='ineligible'] .benefits__mark {
+  background: var(--status-unmet);
+}
+
+/* 해당하지 않아요: 접힌 채 개수만 */
+.benefits__group > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.benefits__group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.benefits__group > summary .benefits__title::after {
+  content: '펼치기';
+  margin-left: auto;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-info);
+}
+
+.benefits__group[open] > summary .benefits__title::after {
+  content: '접기';
+}
+
+/* 금액이 있는 혜택: 카드 오른쪽 위에 크게 */
+.benefits__amount {
+  flex: none;
+  text-align: right;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-money);
+}
+
+.benefits__amount small {
+  display: block;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
 }

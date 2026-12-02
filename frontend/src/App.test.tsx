@@ -91,7 +91,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
     const benefits = await screen.findByRole('region', { name: '2. 혜택 찾기' });
-    expect(within(benefits).getByText(basis)).toBeInTheDocument();
+    expect(within(benefits).getByText(basis)).toHaveClass('info-box');
   });
 
   it('새는 돈은 화면용 이름으로, 구독·항공권은 TOP 3 밖이어도 따로 보여 준다', async () => {
@@ -373,7 +373,19 @@ describe('App', () => {
     const benefits = await screen.findByRole('region', { name: '2. 혜택 찾기' });
     const row = (name: string) => within(benefits).getByText(name).closest('li')!;
     expect(row('확인 사업')).toHaveTextContent('자격 충족 시 월 20만 원');
+    expect(row('확인 사업').querySelector('.benefits__amount')).toHaveTextContent('20만 원');
     expect(row('없음 사업')).not.toHaveTextContent('20만 원');
+    // 해당하지 않아요는 접힌 채 개수만, 펼치면 목록
+    const closed = within(benefits)
+      .getByRole('heading', { name: /해당하지 않아요/ })
+      .closest('details')!;
+    expect(closed).not.toHaveAttribute('open');
+    expect(closed.querySelector('summary')).toHaveTextContent('해당하지 않아요 1');
+    // 상태마다 다른 표시
+    const mark = (title: RegExp) =>
+      within(benefits).getByRole('heading', { name: title }).querySelector('.benefits__mark');
+    expect(mark(/확인이 필요해요/)).toHaveTextContent('?');
+    expect(mark(/해당하지 않아요/)).toHaveTextContent('×');
   });
 
   it('오류가 나면 메시지와 다시 시도 버튼을 보여 준다', async () => {
