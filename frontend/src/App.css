@@ -2387,3 +2387,69 @@
   font-weight: var(--font-weight-strong);
   color: var(--color-text-secondary);
 }
+
+/* 가입 중 적금: 납입액·가입한 달·목표에 포함 */
+.enrolled__fields {
+  flex-basis: 100%;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+}
+
+.enrolled__include {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+  cursor: pointer;
+}
+
+.enrolled__include input {
+  accent-color: var(--color-primary-strong);
+}
+
+.enrolled__amount input[type='month'] {
+  width: auto;
+}
+
+.enrolled__fields .spend__missing {
+  flex-basis: 100%;
+}
+
+/* 목표에 넣은 가입 중 적금 (직접 입력 결과) */
+.in-goal {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.in-goal .subsection-title {
+  margin-top: 0;
+}
+
+.in-goal__list {
+  margin-top: var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.in-goal__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-strong);
+}
+
+.in-goal__amount {
+  color: var(--color-money);
+}
+
+.in-goal__note {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}

@@ -65,16 +65,60 @@ class UserProfile(Contract):
     )
 
 
-# 직접 입력 모드에서 '이미 가입 중'으로 고를 수 있는 정책 적금 (온통청년 정책 이름에 들어 있는 말)
-EnrollableSaving = Literal["청년미래적금", "청년도약계좌", "청년내일저축계좌"]
-ENROLLABLE_SAVINGS: tuple[str, ...] = ("청년미래적금", "청년도약계좌", "청년내일저축계좌")
+# 직접 입력 모드에서 '이미 가입 중'으로 고를 수 있는 정책 적금·청약
+# (온통청년 정책 이름에 들어 있는 말)
+EnrollableSaving = Literal[
+    "청년미래적금", "청년도약계좌", "청년내일저축계좌", "청년주택드림청약통장"
+]
+ENROLLABLE_SAVINGS: tuple[str, ...] = (
+    "청년미래적금",
+    "청년도약계좌",
+    "청년내일저축계좌",
+    "청년주택드림청약통장",
+)
 
 
 class EnrolledSaving(Contract):
-    """이미 가입해 매달 넣고 있는 정책 적금."""
+    """이미 가입해 매달 넣고 있는 정책 적금·청약."""
 
     name: EnrollableSaving
     monthly_amount: int = Field(ge=0, le=5_000_000, description="월 납입액(원). 모르면 0")
+    start_month: date | None = Field(
+        None, description="가입(첫 납입) 월의 1일. 목표에 포함할 때 쌓인 돈을 계산하는 데 쓴다"
+    )
+    include_in_goal: bool = Field(
+        False, description="목표 금액에 포함 (목표 시점에 쌓여 있을 돈을 목표에서 뺀다)"
+    )
+
+    @model_validator(mode="after")
+    def _start(self) -> Self:
+        if self.include_in_goal and self.start_month is None:
+            raise ValueError("목표에 포함하려면 가입 월(start_month)이 필요합니다")
+        if self.start_month is not None and self.start_month > date.today():
+            raise ValueError("가입 월은 이번 달까지만 넣을 수 있습니다")
+        return self
+
+
+class EnrolledInGoal(Contract):
+    """목표에 포함한 가입 중 적금이 목표 시점에 얼마나 쌓여 있는지 (agents.enrolled 계산)."""
+
+    name: str
+    monthly_amount: NonNegWon
+    start_month: date
+    paid_months: int = Field(ge=0, description="목표 시점까지 낸 개월 수 (만기면 만기 개월)")
+    matures_on: date | None = Field(description="만기 월 (청약통장처럼 만기가 없으면 None)")
+    matured: bool = Field(description="목표 시점 전에 만기가 되는지")
+    principal: NonNegWon
+    interest: NonNegWon = Field(description="만기 이자 (만기 전이면 0)")
+    contribution: NonNegWon = Field(description="정부 기여금 (만기 전이면 0)")
+    amount: NonNegWon = Field(description="목표에 넣은 금액 = 원금 + 이자 + 기여금")
+    note: str = Field(description="어떻게 계산했는지·주의할 점 (화면에 그대로)")
+
+    @model_validator(mode="after")
+    def _amount(self) -> Self:
+        if self.amount != self.principal + self.interest + self.contribution:
+            raise ValueError("amount 는 원금 + 이자 + 기여금이어야 합니다")
+        return self
 
 
 class SavingsGoal(Contract):

@@ -6,7 +6,13 @@ import {
   NO_SPENDING,
   type SpendingValue,
 } from '../lib/spending';
-import { fromEnrolled, toEnrolled, type EnrolledValue } from '../lib/enrolled';
+import {
+  enrolledMan,
+  fromEnrolled,
+  missingStart,
+  toEnrolled,
+  type EnrolledValue,
+} from '../lib/enrolled';
 import { EnrolledSavingsInput } from './EnrolledSavingsInput';
 import { SpendingInput } from './SpendingInput';
 
@@ -96,8 +102,9 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
       Boolean(initial?.enrolled_savings?.length || initial?.other_savings_monthly),
   );
   // 넣고 있는 적금 월 합계 (만 원, 항목별 입력의 남는 돈 미리 보기용)
-  const committedMan =
-    Object.values(enrolled).reduce<number>((sum, man) => sum + (man ?? 0), 0) + (otherMan ?? 0);
+  const committedMan = enrolledMan(enrolled) + (otherMan ?? 0);
+  // 목표에 포함한다고 했으면 가입한 달이 있어야 쌓인 돈을 계산할 수 있다
+  const noStart = missingStart(enrolled);
 
   // 새 거래 내역을 읽으면 적금·저축 이체 월평균(백엔드 값)으로 '그 밖의 적금'을 미리 채운다
   function changeSpending(next: SpendingValue) {
@@ -344,7 +351,16 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
             : '한 항목 이상 지출을 넣어 주세요.'}
         </p>
       )}
-      <button type="submit" className="button" disabled={busy || reading || missing}>
+      {noStart.length > 0 && (
+        <p className="spend__missing">
+          목표 금액에 포함할 {noStart.join('·')}의 가입한 달을 넣어 주세요.
+        </p>
+      )}
+      <button
+        type="submit"
+        className="button"
+        disabled={busy || reading || missing || noStart.length > 0}
+      >
         {busy
           ? '찾는 중'
           : spending.mode === 'none'

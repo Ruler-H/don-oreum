@@ -16,6 +16,8 @@ const PLAN_NO_LOAN = { ...PLAN.plan, goal: PLAN.goal, loan_option: null };
 const QUICK: QuickPlan = {
   profile: PLAN.profile,
   goal: PLAN.goal,
+  goal_amount: PLAN.goal.target_amount,
+  enrolled_in_goal: [],
   monthly_deposit: 500_000,
   assumptions: [
     '월 납입액은 목표 금액을 기간으로 나눈 50만 원으로 계산했어요 (월 소득의 절반까지만).',

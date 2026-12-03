@@ -1449,7 +1449,9 @@ export interface components {
        * Detected Savings
        * @description 내역에 이름이 보인 정책 적금 (이미 가입 중일 수 있음)
        */
-      detected_savings?: ('청년미래적금' | '청년도약계좌' | '청년내일저축계좌')[];
+      detected_savings?: (
+        '청년미래적금' | '청년도약계좌' | '청년내일저축계좌' | '청년주택드림청약통장'
+      )[];
       /**
        * Set Aside
        * @description 대출 상환·보증금·큰 일회성 출금 (지출에서 뺌. 넣으려면 transactions 에)
@@ -1541,6 +1543,64 @@ export interface components {
       period_end?: string | null;
     };
     /**
+     * EnrolledInGoal
+     * @description 목표에 포함한 가입 중 적금이 목표 시점에 얼마나 쌓여 있는지 (agents.enrolled 계산).
+     */
+    EnrolledInGoal: {
+      /** Name */
+      name: string;
+      /**
+       * Monthly Amount
+       * @description 원 단위 금액 (0 이상)
+       */
+      monthly_amount: number;
+      /**
+       * Start Month
+       * Format: date
+       */
+      start_month: string;
+      /**
+       * Paid Months
+       * @description 목표 시점까지 낸 개월 수 (만기면 만기 개월)
+       */
+      paid_months: number;
+      /**
+       * Matures On
+       * @description 만기 월 (청약통장처럼 만기가 없으면 None)
+       */
+      matures_on: string | null;
+      /**
+       * Matured
+       * @description 목표 시점 전에 만기가 되는지
+       */
+      matured: boolean;
+      /**
+       * Principal
+       * @description 원 단위 금액 (0 이상)
+       */
+      principal: number;
+      /**
+       * Interest
+       * @description 만기 이자 (만기 전이면 0)
+       */
+      interest: number;
+      /**
+       * Contribution
+       * @description 정부 기여금 (만기 전이면 0)
+       */
+      contribution: number;
+      /**
+       * Amount
+       * @description 목표에 넣은 금액 = 원금 + 이자 + 기여금
+       */
+      amount: number;
+      /**
+       * Note
+       * @description 어떻게 계산했는지·주의할 점 (화면에 그대로)
+       */
+      note: string;
+    };
+    /**
      * QuickPlan
      * @description POST /api/quick-plan 응답.
      *
@@ -1594,6 +1654,16 @@ export interface components {
        * @default 0
        */
       revisions: number;
+      /**
+       * Enrolled In Goal
+       * @description 목표에 포함한 가입 중 적금 (goal 은 이 금액을 뺀 '새로 모을 돈')
+       */
+      enrolled_in_goal?: components['schemas']['EnrolledInGoal'][];
+      /**
+       * Goal Amount
+       * @description 사용자가 넣은 원래 목표 금액 (goal 은 포함한 적금을 뺀 값)
+       */
+      goal_amount: number;
     };
     /**
      * CategoryInput
@@ -1624,19 +1694,30 @@ export interface components {
     };
     /**
      * EnrolledSaving
-     * @description 이미 가입해 매달 넣고 있는 정책 적금.
+     * @description 이미 가입해 매달 넣고 있는 정책 적금·청약.
      */
     EnrolledSaving: {
       /**
        * Name
        * @enum {string}
        */
-      name: '청년미래적금' | '청년도약계좌' | '청년내일저축계좌';
+      name: '청년미래적금' | '청년도약계좌' | '청년내일저축계좌' | '청년주택드림청약통장';
       /**
        * Monthly Amount
        * @description 월 납입액(원). 모르면 0
        */
       monthly_amount: number;
+      /**
+       * Start Month
+       * @description 가입(첫 납입) 월의 1일. 목표에 포함할 때 쌓인 돈을 계산하는 데 쓴다
+       */
+      start_month?: string | null;
+      /**
+       * Include In Goal
+       * @description 목표 금액에 포함 (목표 시점에 쌓여 있을 돈을 목표에서 뺀다)
+       * @default false
+       */
+      include_in_goal: boolean;
     };
     /** QuickPlanRequest */
     QuickPlanRequest: {
@@ -1718,7 +1799,7 @@ export interface components {
       period_end?: string | null;
       /**
        * Enrolled Savings
-       * @description 이미 가입한 정책 적금 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다)
+       * @description 이미 가입한 정책 적금·청약 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다. include_in_goal 이면 목표 시점에 쌓여 있을 돈을 목표에서 뺀다)
        */
       enrolled_savings?: components['schemas']['EnrolledSaving'][];
       /**

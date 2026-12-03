@@ -1,5 +1,5 @@
 import type { EnrolledSaving } from '../api/types';
-import { ENROLLABLE, type EnrolledValue } from '../lib/enrolled';
+import { ENROLLABLE, thisMonth, type EnrolledEntry, type EnrolledValue } from '../lib/enrolled';
 
 type Props = {
   value: EnrolledValue;
@@ -13,7 +13,10 @@ type Props = {
   detected?: EnrolledSaving['name'][];
 };
 
-/** 이미 가입한 정책 적금: 다시 추천하지 않고, 매달 넣는 돈은 저축 여력에서 뺀다 */
+/**
+ * 이미 가입한 정책 적금·청약: 다시 추천하지 않고, 매달 넣는 돈은 저축 여력에서 뺀다.
+ * '목표 금액에 포함'을 고르면 목표 시점에 쌓여 있을 돈(백엔드 계산)을 목표에서 뺀다.
+ */
 export function EnrolledSavingsInput({
   value,
   onChange,
@@ -23,11 +26,14 @@ export function EnrolledSavingsInput({
   detected = [],
 }: Props) {
   const hinted = detected.filter((name) => !(name in value));
+  const update = (name: EnrolledSaving['name'], patch: Partial<EnrolledEntry>) =>
+    onChange({ ...value, [name]: { ...value[name], ...patch } });
   return (
     <fieldset className="enrolled">
       <legend className="spend__legend">이미 넣고 있는 적금 (선택)</legend>
       <p className="spend__hint">
-        가입한 정책 적금은 다시 추천하지 않아요. 매달 넣는 돈은 저축 여력에서 빼고 계산해요.
+        가입한 정책 적금은 다시 추천하지 않아요. 매달 넣는 돈은 저축 여력에서 빼고 계산해요. 목표
+        금액에 포함하면 목표 시점에 쌓여 있을 돈만큼 새로 모을 돈이 줄어요.
       </p>
       {hinted.length > 0 && (
         <p className="spend__missing" role="status">
@@ -36,6 +42,7 @@ export function EnrolledSavingsInput({
       )}
       {ENROLLABLE.map((name) => {
         const checked = name in value;
+        const entry = value[name] ?? {};
         return (
           <div key={name} className="enrolled__row">
             <label className="enrolled__check">
@@ -44,7 +51,7 @@ export function EnrolledSavingsInput({
                 checked={checked}
                 onChange={(e) => {
                   const next = { ...value };
-                  if (e.target.checked) next[name] = undefined;
+                  if (e.target.checked) next[name] = {};
                   else delete next[name];
                   onChange(next);
                 }}
@@ -52,23 +59,46 @@ export function EnrolledSavingsInput({
               {name}
             </label>
             {checked && (
-              <label className="enrolled__amount">
-                <span>월 납입액 (만 원)</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={500}
-                  placeholder="0"
-                  value={value[name] ?? ''}
-                  onChange={(e) =>
-                    onChange({
-                      ...value,
-                      [name]: e.target.value === '' ? undefined : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
+              <div className="enrolled__fields">
+                <label className="enrolled__amount">
+                  <span>월 납입액 (만 원)</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={500}
+                    placeholder="0"
+                    value={entry.amount ?? ''}
+                    onChange={(e) =>
+                      update(name, {
+                        amount: e.target.value === '' ? undefined : Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <label className="enrolled__amount">
+                  <span>가입한 달</span>
+                  <input
+                    type="month"
+                    max={thisMonth()}
+                    value={entry.start ?? ''}
+                    onChange={(e) => update(name, { start: e.target.value || undefined })}
+                  />
+                </label>
+                <label className="enrolled__include">
+                  <input
+                    type="checkbox"
+                    checked={entry.include ?? false}
+                    onChange={(e) => update(name, { include: e.target.checked })}
+                  />
+                  목표 금액에 포함
+                </label>
+                {entry.include && !entry.start && (
+                  <p className="spend__missing">
+                    목표 시점에 쌓인 돈을 계산하려면 가입한 달이 필요해요.
+                  </p>
+                )}
+              </div>
             )}
           </div>
         );

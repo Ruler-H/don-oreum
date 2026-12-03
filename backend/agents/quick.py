@@ -23,7 +23,7 @@ from typing import Literal, Self
 from django.core.cache import cache
 from pydantic import Field, model_validator
 
-from agents import guardrail, policy_savings, products, statement
+from agents import enrolled, guardrail, policy_savings, products, statement
 from agents.mcp_client import DonOreumTools
 from agents.narration import won
 from agents.orchestrator import (
@@ -45,6 +45,7 @@ from agents.schemas import (
     BenefitSearchResult,
     CategoryInput,
     Contract,
+    EnrolledInGoal,
     EnrolledSaving,
     GuardrailResult,
     Leak,
@@ -98,8 +99,9 @@ class QuickPlanRequest(Contract):
     period_end: date | None = Field(None, description="Statement.period_end")
     enrolled_savings: list[EnrolledSaving] = Field(
         default_factory=list,
-        max_length=3,
-        description="이미 가입한 정책 적금 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다)",
+        max_length=4,
+        description="이미 가입한 정책 적금·청약 (다시 추천하지 않고, 납입액은 저축 여력에서 뺀다. "
+        "include_in_goal 이면 목표 시점에 쌓여 있을 돈을 목표에서 뺀다)",
     )
     other_savings_monthly: int = Field(
         0,
@@ -162,6 +164,13 @@ class QuickPlan(Contract):
     plan: SavingsPlan | None = Field(None, description="지출 정보를 줬을 때만")
     guardrail: GuardrailResult | None = Field(None, description="지출 정보를 줬을 때만")
     revisions: int = Field(0, ge=0, le=1)
+    enrolled_in_goal: list[EnrolledInGoal] = Field(
+        default_factory=list,
+        description="목표에 포함한 가입 중 적금 (goal 은 이 금액을 뺀 '새로 모을 돈')",
+    )
+    goal_amount: int = Field(
+        description="사용자가 넣은 원래 목표 금액 (goal 은 포함한 적금을 뺀 값)"
+    )
 
 
 def profile_of(req: QuickPlanRequest) -> UserProfile:
@@ -204,12 +213,42 @@ def check_spending(req: QuickPlanRequest) -> None:
         statement.period(req.transactions, req.bounds)
 
 
+def enrolled_in_goal(req: QuickPlanRequest) -> list[EnrolledInGoal]:
+    """목표에 포함하기로 한 가입 중 적금이 목표 시점에 쌓여 있을 돈 (agents.enrolled)."""
+    included = [e for e in req.enrolled_savings if e.include_in_goal]
+    if not included:
+        return []
+    profile = profile_of(req)
+    return [enrolled.in_goal(e, req.goal_months, profile) for e in included]
+
+
 def goal_of(req: QuickPlanRequest) -> SavingsGoal:
+    """목표. 가입 중인 적금을 포함하면 그 금액을 뺀 '새로 모을 돈'이 목표가 된다
+    (계획·적금 비교·요약이 모두 이 금액으로 계산한다. 다 채우면 최소 단위만 남긴다)."""
+    base = f"{req.goal_months}개월 안에 {won(req.goal_amount)} 모으기"
+    included = sum(i.amount for i in enrolled_in_goal(req))
+    if included == 0:
+        return SavingsGoal(description=base, target_amount=req.goal_amount, months=req.goal_months)
     return SavingsGoal(
-        description=f"{req.goal_months}개월 안에 {won(req.goal_amount)} 모으기",
-        target_amount=req.goal_amount,
+        description=f"{base} 중 새로 모을 돈 (가입 중인 적금 {won(included)} 포함)",
+        target_amount=max(req.goal_amount - included, DEPOSIT_UNIT),
         months=req.goal_months,
     )
+
+
+def goal_notes(req: QuickPlanRequest, items: list[EnrolledInGoal]) -> list[str]:
+    if not items:
+        return []
+    included = sum(i.amount for i in items)
+    if included >= req.goal_amount:
+        return [
+            f"가입 중인 적금이 목표 시점에 {won(included)} 쌓여 목표 {won(req.goal_amount)}에 "
+            "닿아요. 새로 모을 돈은 최소 단위로 계산했어요."
+        ]
+    return [
+        f"목표 {won(req.goal_amount)} 중 가입 중인 적금이 목표 시점에 {won(included)} 쌓여 있다고 "
+        f"보고, 나머지 {won(req.goal_amount - included)}을 새로 모을 돈으로 계산했어요."
+    ]
 
 
 def numbers_of(req: QuickPlanRequest) -> SpendingAnalysis:
@@ -307,7 +346,10 @@ async def run_quick(
                 else "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
             ),
             *enrolled_notes(req),
+            *goal_notes(req, in_goal := enrolled_in_goal(req)),
         ],
+        enrolled_in_goal=in_goal,
+        goal_amount=req.goal_amount,
         benefits=benefits,
         products=comparison,
         steps=sorted(timer.steps, key=lambda s: s.started_at),
@@ -420,7 +462,11 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
         else "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
     )
     basis += enrolled_notes(req)
+    in_goal = enrolled_in_goal(req)
+    basis += goal_notes(req, in_goal)
     return QuickPlan(
+        enrolled_in_goal=in_goal,
+        goal_amount=req.goal_amount,
         profile=plan.profile,
         goal=plan.goal,
         monthly_deposit=plan.products.monthly_deposit,

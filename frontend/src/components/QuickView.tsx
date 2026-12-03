@@ -13,6 +13,7 @@ import { BenefitsSection } from './BenefitsSection';
 import { OreumHero } from './OreumHero';
 import { OreumSteps } from './OreumSteps';
 import { PlanHeadline, PolicyHighlight } from './PlanHeadline';
+import { EnrolledInGoalList } from './EnrolledInGoalList';
 import { GuardrailReport } from './GuardrailReport';
 import { PlanNotice } from './PlanNotice';
 import { PlanSection } from './PlanSection';
@@ -159,6 +160,7 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
               toolCount={plan.tool_calls.length}
             />
             <Assumptions items={plan.assumptions} />
+            <EnrolledInGoalList quick={plan} />
             <BenefitsSection benefits={plan.benefits} title="받을 수 있는 혜택" />
             <SavingsSection products={plan.products} title="맞는 적금" />
           </>
@@ -182,6 +184,7 @@ function FullResult({ quick, user, cut }: { quick: QuickPlan; user: UserPlan; cu
         toolCount={user.tool_calls.length}
       />
       <Assumptions items={quick.assumptions} />
+      <EnrolledInGoalList quick={quick} />
       <SpendingSection spending={user.spending} />
       <BenefitsSection benefits={user.benefits} />
       <SavingsSection products={user.products} cut={cut} />
