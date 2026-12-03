@@ -34,7 +34,8 @@ export function ActionItem({ action: a }: { action: PlanAction }) {
     <li className="actions__item" data-type={a.action_type} data-done={done}>
       <label className="actions__check">
         <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
-        <span className="visually-hidden">{a.title} 했어요</span>
+        {/* 화면 읽기 프로그램: '완료 표시, 카카오뱅크 AI 목표적금 가입하기, 체크박스' */}
+        <span className="visually-hidden">완료 표시, {a.title}</span>
       </label>
       <svg
         className="actions__icon"
