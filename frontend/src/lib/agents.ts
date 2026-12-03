@@ -77,3 +77,21 @@ export function parallelGain(steps: StepTiming[], totalSeconds: number) {
   const sequential = steps.reduce((sum, s) => sum + s.seconds, 0);
   return { total: totalSeconds, sequential, agents: new Set(steps.map((s) => s.agent)).size };
 }
+
+// 동시에 도는 분석 단계와 화면 이름 (실제로 실행된 것만 문장에 쓴다)
+const PARALLEL_LABELS: [Agent, string][] = [
+  ['spending', '지출'],
+  ['benefits', '혜택'],
+  ['products', '적금'],
+];
+
+/** 실행된 분석 단계 이름 (예: 직접 입력에서 지출 정보가 없으면 ['혜택', '적금']) */
+export function parallelParts(steps: StepTiming[]): string[] {
+  const ran = new Set(steps.map((s) => s.agent));
+  return PARALLEL_LABELS.filter(([agent]) => ran.has(agent)).map(([, label]) => label);
+}
+
+/** 무엇을 만들었는지: 플래너가 돌았으면 계획, 아니면 혜택·적금 추천 */
+export function madeWhat(steps: StepTiming[]): string {
+  return steps.some((s) => s.agent === 'planner') ? '계획' : '혜택·적금 추천';
+}

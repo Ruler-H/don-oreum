@@ -3,7 +3,9 @@ import type { Agent, ProgressEvent, StepTiming, ToolEvent } from '../api/types';
 import {
   AGENTS,
   agentProgress,
+  madeWhat,
   parallelGain,
+  parallelParts,
   toolCalls,
   toolLabel,
   type AgentStatus,
@@ -117,6 +119,7 @@ export function AgentSummary({
   if (steps.length === 0) return null;
   const saved = sequential - total;
   const showGain = saved >= MIN_SAVED_SECONDS && saved / sequential >= MIN_SAVED_RATIO;
+  const parts = parallelParts(steps);
   return (
     <p className="agents-summary">
       에이전트 <strong className="num">{agents}개</strong>
@@ -126,12 +129,14 @@ export function AgentSummary({
         </>
       )}
       {toolCount > 0 ? ' ' : '가 '}
-      <strong className="num">{total.toFixed(1)}초</strong> 만에 계획을 만들었어요.
+      <strong className="num">{total.toFixed(1)}초</strong> 만에 {madeWhat(steps)}을 만들었어요.
       {showGain && (
         <>
           {' '}
-          지출·혜택·적금을 동시에 분석해, 하나씩 차례로 했다면 걸렸을 약{' '}
-          <span className="num">{sequential.toFixed(1)}초</span>보다 빨랐어요.
+          {/* 실제로 함께 돈 분석 단계만 쓴다 (지출 정보가 없는 직접 입력은 혜택·적금 둘) */}
+          {parts.length >= 2 ? `${parts.join('·')}을 동시에 분석해` : '에이전트가 동시에 일해'},
+          하나씩 차례로 했다면 걸렸을 약 <span className="num">{sequential.toFixed(1)}초</span>보다
+          빨랐어요.
         </>
       )}
     </p>
