@@ -15,7 +15,8 @@
     "household_size": 1,
     "household_income": null,
     "company_size": "중소기업",
-    "workplace_region": "서귀포시"
+    "workplace_region": "서귀포시",
+    "enrolled_savings": []
   },
   "goal": {
     "description": "2년 뒤 전세 보증금 마련",
@@ -87,8 +88,8 @@
         "monthly_amount": 115333,
         "monthly_count": 21.0,
         "reducible_amount": 34000,
-        "reason": "교대 근무 중 카페에서 커피를 마시며 21회 동안 11만 5,333원을 지출했습니다.",
-        "tip": "텀블러를 사용해 커피 횟수를 줄이면 매달 3만 4,000원을 아낄 수 있습니다.",
+        "reason": "카페에서 커피를 자주 마시면서 11만 5,333원이 나갔어요.",
+        "tip": "텀블러를 사용하고 방문 횟수를 줄이면 매달 3만 4,000원을 아껴서 40만 8,000원을 모을 수 있어요.",
         "evidence_tx_ids": [
           "u002-0193",
           "u002-0189",
@@ -120,8 +121,8 @@
         "monthly_amount": 60967,
         "monthly_count": 2.7,
         "reducible_amount": 30000,
-        "reason": "밤늦게 퇴근한 뒤 배달 음식을 찾으며 3회 동안 6만 967원을 썼습니다.",
-        "tip": "야간 근무 전 간단히 장을 봐두면 배달비를 아껴 매달 3만 원을 절약할 수 있습니다.",
+        "reason": "밤늦게 배달 음식을 시키며 6만 967원을 쓰셨어요.",
+        "tip": "야식 주문을 줄이고 장보기 위주로 식비를 관리하면 매달 3만 원을 아껴서 36만 원을 모을 수 있어요.",
         "evidence_tx_ids": [
           "u002-0192",
           "u002-0183",
@@ -141,8 +142,8 @@
         "monthly_amount": 79500,
         "monthly_count": 12.7,
         "reducible_amount": 23000,
-        "reason": "가까운 편의점에서 소액으로 자주 결제하며 13회 동안 7만 9,500원을 사용했습니다.",
-        "tip": "방문 횟수를 제한하고 필요한 물품은 미리 구매해 매달 2만 3,000원을 모아보세요.",
+        "reason": "편의점에서 소액 결제가 반복되면서 7만 9,500원이 지출되었어요.",
+        "tip": "필요한 물품은 미리 대형마트에서 구매하면 매달 2만 3,000원을 아껴서 27만 6,000원을 모을 수 있어요.",
         "evidence_tx_ids": [
           "u002-0180",
           "u002-0177",
@@ -214,7 +215,8 @@
       ]
     },
     "transactions_known": true,
-    "summary": "최근 3개월 동안 수입 215만 원 중에서 161만 7,200원을 쓰고 53만 2,800원의 저축 여력이 있습니다. 새는 돈 세 가지를 줄이면 매달 8만 7,000원을 더 아낄 수 있으니 차근차근 실천해 보세요.",
+    "capacity_assumption": null,
+    "summary": "최근 3개월 동안 수입 215만 원 중에서 161만 7,200원을 쓰고 53만 2,800원을 저축할 여력이 있으시네요. 새는 돈 세 가지를 줄이면 매달 8만 7,000원을 더 모을 수 있어요. 은별님의 알뜰한 저축 생활을 응원합니다.",
     "ai_explained": true
   },
   "benefits": {
@@ -629,7 +631,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "교대 근무로 바쁜 일상 속에서도 매달 계획대로 꾸준히 납입하기만 하면 연 5%의 금리를 챙길 수 있는 카카오뱅크 AI 목표적금을 추천해 드려요. 12개월 동안 매월 50만 원씩 차곡차곡 모으면 만기 시점에 613만 7,480원을 손에 쥐는 기쁨을 누릴 수 있습니다.",
+    "recommendation_reason": "교대 근무로 바쁜 일상 속에서도 매달 계획대로 저축하기만 하면 우대금리를 차곡차곡 쌓을 수 있는 상품입니다. 12개월 동안 50만 원씩 꾸준히 모아 목표를 달성하면 연 5%의 금리와 함께 든든한 613만 7,480원을 품에 안으실 수 있어 추천해 드립니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 532800,
@@ -646,18 +648,19 @@
       "monthly_limit": 500000,
       "term_months": 36,
       "base_rate": 5.0,
-      "contribution_rate": 6.0,
+      "contribution_rate": 12.0,
+      "preferred_applied": true,
       "preferred_contribution_rate": 12.0,
       "interest": 1387500,
-      "government_contribution": 1080000,
-      "maturity_amount": 20467500,
+      "government_contribution": 2160000,
+      "maturity_amount": 21547500,
       "compare_product_code": "10-01-30-355-0009",
       "compare_bank_name": "카카오뱅크",
       "compare_product_name": "카카오뱅크 AI 목표적금",
       "compare_rate": 5.0,
       "compare_after_tax_interest": 1173830,
       "compare_maturity_amount": 19173830,
-      "extra_amount": 1293670,
+      "extra_amount": 2373670,
       "open_now": false,
       "application_note": "지금은 신청 기간이 아니에요. 2차 모집(2026년 10월 7~16일)이 끝났고, 3차 모집은 2027년 정부 예산이 확정된 뒤 공고될 예정이에요.",
       "notes": [
@@ -667,8 +670,8 @@
         "목표 기간(12개월)보다 길어요. 목표 시점에 꺼내 쓸 돈이라면 일반 적금이 맞아요."
       ],
       "source_url": "https://www.korea.kr/news/policyNewsView.do?newsId=148972819",
-      "preferred_extra_contribution": 1080000,
-      "preferred_note": "회사가 중소기업이고 개인 소득 3,600만 원·가구 중위소득 150% 이하이면 우대형이에요. 29개월 이상 중소기업에 다녀야 하고, 재직 확인은 가입할 때 해요."
+      "preferred_extra_contribution": null,
+      "preferred_note": "입력한 회사 규모(중소기업)와 소득으로 우대형 기여금을 계산했어요. 중소기업에 29개월 이상 다녀야 하고, 재직 확인은 가입할 때 해요."
     },
     "ai_explained": true
   },
@@ -685,7 +688,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "매달 월급이 들어오는 12월 10일에 맞춰 카카오뱅크 AI 목표적금에 가입하고 매달 50만 원을 꾸준히 저축해 보세요. 만기 전월까지 매월 한 번 이상 납입하고 만기일에 목표 금액 이상을 유지하면 우대금리 혜택을 챙길 수 있습니다.",
+        "detail": "매달 월급이 들어오는 12월 10일에 맞춰 50만 원을 자동으로 저축하도록 설정하세요. 만기 전월까지 매달 빠짐없이 납입하고 만기일에 목표 금액 이상을 유지하면 우대금리를 챙길 수 있습니다.",
         "monthly_impact": 500000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false
@@ -694,7 +697,7 @@
         "order": 2,
         "action_type": "apply_benefit",
         "title": "청년 전월세 대출보증 알아보기",
-        "detail": "보증금 중 600만 원만 직접 모으면 되므로 12개월이면 목표를 이룰 수 있지만, 대출은 이자가 붙고 나중에 갚아야 하는 돈입니다. 한도와 금리는 금융기관의 심사를 거쳐 최종 결정됩니다.",
+        "detail": "보증금 일부를 대출로 마련하면 직접 모을 돈이 600만 원으로 줄어들어 12개월이면 모을 수 있습니다. 다만 대출은 이자가 붙고 나중에 갚아야 하는 돈이므로, 금융기관 심사를 통해 한도와 금리를 꼼꼼히 확인해야 합니다.",
         "monthly_impact": 0,
         "ref_id": "20260923005400113576",
         "conditional": false
@@ -702,8 +705,8 @@
       {
         "order": 3,
         "action_type": "apply_benefit",
-        "title": "청년미래적금 공고 확인하기",
-        "detail": "지금은 신청 기간이 아니므로 이번 달에는 일반 적금으로 저축을 시작하고, 다음 모집 공고가 나오면 신청해 보세요. 만기를 채우면 정부 기여금 덕분에 일반 적금보다 129만 3,670원 더 모을 것으로 예상됩니다.",
+        "title": "청년미래적금 다음 공고 기다리기",
+        "detail": "지금은 신청 기간이 아니므로 이번 달에는 일반 적금으로 저축하고 다음 모집 공고가 나오면 자격을 확인하고 신청하세요. 만기를 채우면 정부 기여금 덕분에 일반 적금보다 237만 3,670원 더 모을 것으로 예상됩니다.",
         "monthly_impact": 0,
         "ref_id": "20260605005400113228",
         "conditional": false
@@ -712,7 +715,7 @@
         "order": 4,
         "action_type": "use_local_currency",
         "title": "지역화폐로 포인트 적립하기",
-        "detail": "연매출 10억 원 이하 가맹점에서 결제하면 결제액의 일부를 포인트로 적립받을 수 있습니다. 이번 달에는 한도가 늘어나 가맹점에서 현금처럼 쓸 수 있는 포인트를 1만 3,256원만큼 적립할 것으로 예상됩니다.",
+        "detail": "연매출 10억 원 이하 가맹점에서 지역화폐로 결제하고 1만 3,256원을 포인트로 적립하세요. 적립된 포인트는 가맹점에서 현금처럼 유용하게 쓸 수 있습니다.",
         "monthly_impact": 13256,
         "ref_id": "tamnajeon",
         "conditional": false
@@ -720,8 +723,8 @@
       {
         "order": 5,
         "action_type": "cut_spending",
-        "title": "카페 소액 결제 줄이기",
-        "detail": "교대 근무 중에 자주 찾던 카페 방문을 줄이고 텀블러를 사용하면 매달 3만 4,000원을 아낄 수 있습니다.",
+        "title": "카페 방문 횟수 줄이기",
+        "detail": "자주 들르는 카페 대신 텀블러를 사용하고 방문 횟수를 줄여서 매달 3만 4,000원을 아껴 보세요.",
         "monthly_impact": 34000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -729,8 +732,8 @@
       {
         "order": 6,
         "action_type": "cut_spending",
-        "title": "심야 배달 음식 줄이기",
-        "detail": "야간 근무를 시작하기 전에 미리 간단하게 장을 봐두면 배달비를 아껴 매달 3만 원을 절약할 수 있습니다.",
+        "title": "야식 배달 주문 줄이기",
+        "detail": "늦은 시간 야식 주문을 줄이고 미리 장을 봐서 식비를 관리하면 매달 3만 원을 저축할 수 있습니다.",
         "monthly_impact": 30000,
         "ref_id": "delivery",
         "conditional": false
@@ -738,8 +741,8 @@
       {
         "order": 7,
         "action_type": "cut_spending",
-        "title": "편의점 방문 횟수 제한하기",
-        "detail": "자주 들르던 편의점 방문 횟수를 정해두고 필요한 물품을 미리 묶음으로 구매하면 매달 2만 3,000원을 더 모을 수 있습니다.",
+        "title": "편의점 소액 결제 줄이기",
+        "detail": "필요한 물건은 대형마트에서 미리 묶음으로 구매하여 편의점 방문을 줄이면 매달 2만 3,000원이 모입니다.",
         "monthly_impact": 23000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -751,7 +754,7 @@
     "current_monthly_saving": 532800,
     "monthly_gain": 100256,
     "current_pace_months": 12,
-    "summary": "보증금 3,000만 원 중 2,400만 원은 청년 전월세 대출보증으로 마련하고, 직접 모을 600만 원은 적금으로 모으는 계획이며, 대출 없이 적금만으로 전체 보증금을 모으려면 총 49개월이 걸립니다. 매달 50만 원씩 저축하면 목표 기간에 613만 7,480원이 모일 것으로 예상되어 목표를 이룰 수 있습니다. 목표 달성까지는 총 12개월이 걸릴 것으로 예상됩니다.",
+    "summary": "보증금 3,000만 원 중 2,400만 원은 청년 전월세 대출보증으로 마련하고, 직접 모을 600만 원은 매달 50만 원씩 저축하여 총 12개월이 걸려요. 대출 없이 적금만으로 보증금 전체를 모으려면 49개월이 걸리지만, 대출을 활용하면 기간을 크게 단축할 수 있습니다. 계획대로 저축하면 만기 시점에 613만 7,480원이 모일 것으로 예상됩니다.",
     "ai_explained": true,
     "loan_option": {
       "benefit_id": "20260923005400113576",
@@ -791,42 +794,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.21,
+      "seconds": 1.66,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.21,
-      "seconds": 1.9,
+      "started_at": 1.67,
+      "seconds": 1.96,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.21,
+      "started_at": 1.67,
       "seconds": 2.87,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.21,
-      "seconds": 6.5,
+      "started_at": 1.67,
+      "seconds": 5.83,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 10.18,
-      "seconds": 3.88,
+      "started_at": 9.37,
+      "seconds": 3.44,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 14.06,
-      "seconds": 1.0,
+      "started_at": 12.81,
+      "seconds": 0.81,
       "fallback": false
     }
   ],
@@ -845,7 +848,7 @@
     "search_savings",
     "get_saving_conditions"
   ],
-  "total_seconds": 15.06,
+  "total_seconds": 13.62,
   "degraded": [],
   "source": "live"
 }
