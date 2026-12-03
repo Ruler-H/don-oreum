@@ -4,6 +4,15 @@ import { isFinished, type AgentProgress, type AgentStatus } from './agents';
 // 오름을 오르는 네 단계 (첫 화면 일러스트·진행 화면·결과의 오름 단계가 같은 이름을 쓴다)
 export const STEP_LABELS = ['지출 점검', '혜택 찾기', '적금 시작', '이번 달 계획'] as const;
 
+// 진행 중 결과 자리 카드에 쓰는 '여기에 무엇이 나오는지'
+export const STEP_DETAILS = [
+  '카테고리별 지출과 저축 여력, 줄일 수 있는 돈이 여기에 나와요.',
+  '받을 수 있는 청년 정책과 자격 판정이 여기에 나와요.',
+  '맞는 적금과 매달 넣을 돈, 만기 금액이 여기에 나와요.',
+  '이번 달 할 일과 자동 점검 결과가 여기에 나와요.',
+] as const;
+export const PLAN_WAITING = '지출 점검·혜택 찾기·적금 시작이 끝나면 계획을 세워요.';
+
 // 단계마다 맡은 에이전트. 맡은 에이전트가 모두 끝나면 그 단계를 오른다
 export const STEP_AGENTS: Agent[][] = [
   ['data', 'spending'],

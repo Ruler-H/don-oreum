@@ -75,8 +75,10 @@ describe('App', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     respond(PLAN);
+    // 진행 중에도 같은 제목의 결과 자리 카드가 있으니, 자리 카드가 모두 결과로 바뀔 때까지 기다린다
+    await waitFor(() => expect(document.querySelector('.pending')).toBeNull());
     for (const name of ['1. 지출 점검', '2. 혜택 찾기', '3. 적금 시작', '4. 이번 달 계획']) {
-      expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
     expect(window.location.search).toBe('?user=u002');
   });
@@ -725,7 +727,8 @@ describe('App', () => {
     expect(window.location.search).toBe('?mode=quick');
 
     respond(QUICK);
-    expect(await screen.findByRole('heading', { name: '받을 수 있는 혜택' })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('.pending')).toBeNull());
+    expect(screen.getByRole('heading', { name: '받을 수 있는 혜택' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '맞는 적금' })).toBeInTheDocument();
     expect(screen.getByText(QUICK.assumptions[0])).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '4. 이번 달 계획' })).not.toBeInTheDocument();
@@ -792,8 +795,10 @@ describe('App', () => {
     expect(screen.getByRole('status')).toHaveTextContent('에이전트 여섯');
 
     respond(QUICK_FULL);
+    // 진행 중에도 같은 제목의 결과 자리 카드가 있으니, 자리 카드가 모두 결과로 바뀔 때까지 기다린다
+    await waitFor(() => expect(document.querySelector('.pending')).toBeNull());
     for (const name of ['1. 지출 점검', '2. 혜택 찾기', '3. 적금 시작', '4. 이번 달 계획']) {
-      expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
     expect(screen.getByText(/항목별 지출만 넣어 새는 돈은 찾지 않았어요/)).toBeInTheDocument();
     expect(
@@ -1266,24 +1271,32 @@ describe('App', () => {
     });
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
-    expect(screen.queryByRole('heading', { name: '2. 혜택 찾기' })).not.toBeInTheDocument();
-    // 오른쪽에 보일 결과가 없는 동안은 진행 화면을 가운데에 둔다 (큰 화면 CSS)
-    const result = document.querySelector('.result')!;
-    expect(result).toHaveAttribute('data-centered', 'true');
+    // 처음부터 네 단계 결과 자리를 둔다 (결과가 오면 그 자리에 바뀌어 들어간다)
+    const pending = () =>
+      [...document.querySelectorAll('.pending')].map((el) => el.querySelector('h2')!.textContent);
+    expect(pending()).toEqual(['1. 지출 점검', '2. 혜택 찾기', '3. 적금 시작', '4. 이번 달 계획']);
+    expect(screen.getAllByText('기다리는 중').length).toBeGreaterThan(0);
 
     act(() => onPartial({ section: 'benefits', data: PLAN.benefits }));
-    expect(result).toHaveAttribute('data-centered', 'false'); // 첫 결과가 나오면 왼쪽으로
+    expect(pending()).toEqual(['1. 지출 점검', '3. 적금 시작', '4. 이번 달 계획']);
     act(() => onPartial({ section: 'products', data: PLAN.products }));
 
     expect(screen.getByRole('heading', { name: '2. 혜택 찾기' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '3. 적금 시작' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '1. 지출 점검' })).not.toBeInTheDocument();
-    expect(screen.getByText(/끝난 단계부터 먼저 보여 드려요/)).toBeInTheDocument();
+    // 아직 안 끝난 지출 점검은 결과 대신 자리 카드
+    expect(
+      screen.getByRole('heading', { name: '1. 지출 점검' }).closest('.pending'),
+    ).not.toBeNull();
+    // 결과 순서는 자리 순서 그대로 (1 → 2 → 3 → 4)
+    const titles = [...document.querySelectorAll('.result__main h2')].map((h) => h.textContent);
+    expect(titles).toEqual(['1. 지출 점검', '2. 혜택 찾기', '3. 적금 시작', '4. 이번 달 계획']);
+    expect(screen.getByText(/끝난 단계부터 이 자리에 먼저 보여 드려요/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toBeInTheDocument(); // 아직 진행 중
 
     respond(PLAN);
-    expect(await screen.findByRole('heading', { name: '4. 이번 달 계획' })).toBeInTheDocument();
-    expect(screen.queryByText(/끝난 단계부터 먼저 보여 드려요/)).not.toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('.pending')).toBeNull());
+    expect(screen.getByRole('heading', { name: '4. 이번 달 계획' })).toBeInTheDocument();
+    expect(screen.queryByText(/끝난 단계부터 이 자리에 먼저 보여 드려요/)).not.toBeInTheDocument();
   });
 
   it('카테고리별 지출은 가로 막대, 계획은 목표 대비 예상 금액 막대로 보여 준다', async () => {

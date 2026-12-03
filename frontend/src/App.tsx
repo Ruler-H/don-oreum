@@ -7,6 +7,7 @@ import { OreumSteps } from './components/OreumSteps';
 import { PlanHeadline } from './components/PlanHeadline';
 import { GuardrailReport } from './components/GuardrailReport';
 import { Logo } from './components/Logo';
+import { PendingSection } from './components/PendingSection';
 import { PlanNotice } from './components/PlanNotice';
 import { OreumHero } from './components/OreumHero';
 import { PersonaPicker } from './components/PersonaPicker';
@@ -17,10 +18,10 @@ import { SpendingSection } from './components/SpendingSection';
 import { usePlan } from './hooks/usePlan';
 import { useStickyTop } from './hooks/useStickyTop';
 import { useQuickPlan } from './hooks/useQuickPlan';
-import { agentProgress } from './lib/agents';
+import { agentProgress, type AgentStatus } from './lib/agents';
 import { NO_SPENDING, type SpendingValue } from './lib/spending';
 import { prefetchSnapshots } from './lib/snapshots';
-import { stepStatuses } from './lib/steps';
+import { PLAN_WAITING, STEP_DETAILS, stepStatuses } from './lib/steps';
 import { findPersona, PERSONAS } from './personas';
 
 const SITE_TITLE = '돈오름';
@@ -144,15 +145,7 @@ export function App() {
         )}
 
         {persona && (
-          <div
-            ref={result}
-            className="result"
-            // 오른쪽에 보일 결과가 아직 없으면 진행 화면을 가운데에 두고, 첫 결과가 나오면 왼쪽으로 민다
-            data-centered={
-              (state.status === 'loading' && !hasPartials(state.partials)) ||
-              state.status === 'error'
-            }
-          >
+          <div ref={result} className="result">
             {/* 큰 화면에서는 왼쪽(요약·단계·진행 상황)과 오른쪽(상세) 2단, 모바일은 한 줄 흐름 */}
             <div
               ref={aside}
@@ -219,7 +212,12 @@ export function App() {
             </div>
 
             <div className="result__main">
-              {state.status === 'loading' && <EarlyResults partials={state.partials} />}
+              {state.status === 'loading' && (
+                <EarlyResults
+                  partials={state.partials}
+                  steps={stepStatuses(agentProgress(state.events))}
+                />
+              )}
               {state.status === 'success' && state.plan.guardrail.verdict !== 'block' && (
                 <>
                   {/* 안내·처리 시간은 오른쪽 맨 위 (왼쪽 요약 칸을 짧게 해 화면에 붙어 따라오게) */}
@@ -258,21 +256,37 @@ export function App() {
   );
 }
 
-/** 먼저 끝난 단계의 카드 (계획·가드레일이 끝나면 최종 결과로 바뀐다) */
-function hasPartials(partials: Partials): boolean {
-  return Boolean(partials.spending || partials.benefits || partials.products);
-}
-
-function EarlyResults({ partials }: { partials: Partials }) {
-  if (!hasPartials(partials)) return null;
+/**
+ * 진행 중 오른쪽: 네 단계 결과 자리를 처음부터 두고, 먼저 끝난 단계는 그 자리에 결과로 바꾼다
+ * (계획·가드레일이 끝나면 최종 결과로 바뀐다). 화면 배치가 바뀌지 않아 결과가 제자리에 채워진다.
+ */
+function EarlyResults({ partials, steps }: { partials: Partials; steps: AgentStatus[] }) {
   return (
     <>
       <p className="early-note">
-        끝난 단계부터 먼저 보여 드려요. 계획과 자동 점검이 끝나면 전체 결과로 바뀌어요.
+        끝난 단계부터 이 자리에 먼저 보여 드려요. 계획과 자동 점검이 끝나면 전체 결과로 바뀌어요.
       </p>
-      {partials.spending && <SpendingSection spending={partials.spending} />}
-      {partials.benefits && <BenefitsSection benefits={partials.benefits} />}
-      {partials.products && <SavingsSection products={partials.products} />}
+      {partials.spending ? (
+        <SpendingSection spending={partials.spending} />
+      ) : (
+        <PendingSection title="1. 지출 점검" detail={STEP_DETAILS[0]} status={steps[0]} />
+      )}
+      {partials.benefits ? (
+        <BenefitsSection benefits={partials.benefits} />
+      ) : (
+        <PendingSection title="2. 혜택 찾기" detail={STEP_DETAILS[1]} status={steps[1]} />
+      )}
+      {partials.products ? (
+        <SavingsSection products={partials.products} />
+      ) : (
+        <PendingSection title="3. 적금 시작" detail={STEP_DETAILS[2]} status={steps[2]} />
+      )}
+      <PendingSection
+        title="4. 이번 달 계획"
+        detail={STEP_DETAILS[3]}
+        status={steps[3]}
+        waitingNote={PLAN_WAITING}
+      />
     </>
   );
 }

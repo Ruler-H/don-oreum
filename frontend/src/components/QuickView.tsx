@@ -7,7 +7,14 @@ import { formatRate, formatWon, productLabel } from '../lib/format';
 import { emphasizeNumbers } from '../lib/emphasize';
 import { asUserPlan, hasSpending } from '../lib/quick';
 import { periodLabel, type SpendingValue } from '../lib/spending';
-import { ICONS, LOADING_TEXT, STEP_LABELS, stepStatuses } from '../lib/steps';
+import {
+  ICONS,
+  LOADING_TEXT,
+  PLAN_WAITING,
+  STEP_DETAILS,
+  STEP_LABELS,
+  stepStatuses,
+} from '../lib/steps';
 import { AgentActivity, AgentSummary } from './AgentActivity';
 import { BenefitsSection } from './BenefitsSection';
 import { OreumHero } from './OreumHero';
@@ -15,6 +22,7 @@ import { OreumSteps } from './OreumSteps';
 import { PlanHeadline, PolicyHighlight } from './PlanHeadline';
 import { EnrolledInGoalList } from './EnrolledInGoalList';
 import { GuardrailReport } from './GuardrailReport';
+import { PendingSection } from './PendingSection';
 import { PlanNotice } from './PlanNotice';
 import { PlanSection } from './PlanSection';
 import { QuickForm } from './QuickForm';
@@ -147,7 +155,12 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
 
       <div className="result__main">
         {state.status === 'loading' && (
-          <EarlyResults partials={state.partials} full={full} cut={cut} />
+          <EarlyResults
+            partials={state.partials}
+            full={full}
+            cut={cut}
+            steps={stepStatuses(agentProgress(state.events))}
+          />
         )}
         {plan && (
           <>
@@ -342,42 +355,59 @@ function QuickSteps({ state }: { state: StreamState<QuickPlan> }) {
 }
 
 /** 먼저 끝난 단계의 결과 (모두 끝나면 최종 결과로 바뀐다) */
+/**
+ * 진행 중 오른쪽: 결과 자리를 처음부터 두고(지출 정보가 있으면 네 단계, 없으면 혜택·적금),
+ * 먼저 끝난 단계는 그 자리에 결과로 바꾼다. 화면 배치가 바뀌지 않아 결과가 제자리에 채워진다.
+ */
 function EarlyResults({
   partials,
   full,
   cut,
+  steps,
 }: {
   partials: Extract<StreamState<QuickPlan>, { status: 'loading' }>['partials'];
   full: boolean;
   cut: string;
+  steps: AgentStatus[];
 }) {
-  if (!partials.spending && !partials.benefits && !partials.products) {
-    return (
-      <p className="early-note">
-        {full
-          ? '지출 점검·혜택 탐색·상품 비교가 끝나면 여기에 결과가 나와요.'
-          : '혜택 탐색과 상품 비교가 끝나면 여기에 결과가 나와요.'}
-      </p>
-    );
-  }
+  const benefitsTitle = full ? '2. 혜택 찾기' : '받을 수 있는 혜택';
+  const savingsTitle = full ? '3. 적금 시작' : '맞는 적금';
   return (
     <>
       <p className="early-note">
-        끝난 단계부터 먼저 보여 드려요.
+        끝난 단계부터 이 자리에 먼저 보여 드려요.
         {full && ' 계획과 자동 점검이 끝나면 전체 결과로 바뀌어요.'}
       </p>
-      {partials.spending && <SpendingSection spending={partials.spending} />}
-      {partials.benefits && (
-        <BenefitsSection
-          benefits={partials.benefits}
-          title={full ? undefined : '받을 수 있는 혜택'}
-        />
+      {full &&
+        (partials.spending ? (
+          <SpendingSection spending={partials.spending} />
+        ) : (
+          <PendingSection
+            title="1. 지출 점검"
+            detail="입력한 지출로 저축 여력과 줄일 수 있는 돈이 여기에 나와요."
+            status={steps[0]}
+          />
+        ))}
+      {partials.benefits ? (
+        <BenefitsSection benefits={partials.benefits} title={full ? undefined : benefitsTitle} />
+      ) : (
+        <PendingSection title={benefitsTitle} detail={STEP_DETAILS[1]} status={steps[1]} />
       )}
-      {partials.products && (
+      {partials.products ? (
         <SavingsSection
           products={partials.products}
-          title={full ? undefined : '맞는 적금'}
+          title={full ? undefined : savingsTitle}
           cut={cut}
+        />
+      ) : (
+        <PendingSection title={savingsTitle} detail={STEP_DETAILS[2]} status={steps[2]} />
+      )}
+      {full && (
+        <PendingSection
+          title="4. 이번 달 계획"
+          detail={STEP_DETAILS[3]}
+          status={steps[3]}
+          waitingNote={PLAN_WAITING}
         />
       )}
     </>
