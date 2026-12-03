@@ -72,6 +72,8 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
   }
 
   const full = hasSpending(request);
+  // 줄이는 대상: 거래 내역은 '새는 돈', 항목별 입력은 거래가 없어 '지출' (앞의 '줄여 볼 지출'과 같게)
+  const cut = request.category_spending?.length ? '지출' : '새는 돈';
   const data = state.status === 'success' ? state.data : null;
   const user = data ? asUserPlan(data) : null;
   const blocked = user?.guardrail.verdict === 'block';
@@ -89,7 +91,9 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
       >
         <QuickConditions request={request} spending={spending} onEdit={onEdit} />
         {plan && <QuickHeadline plan={plan} />}
-        {user && !blocked && <PlanHeadline plan={user.plan} policy={user.products.policy_option} />}
+        {user && !blocked && (
+          <PlanHeadline plan={user.plan} policy={user.products.policy_option} cut={cut} />
+        )}
 
         {full ? (
           state.status === 'loading' ? (
@@ -139,7 +143,9 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
       </div>
 
       <div className="result__main">
-        {state.status === 'loading' && <EarlyResults partials={state.partials} full={full} />}
+        {state.status === 'loading' && (
+          <EarlyResults partials={state.partials} full={full} cut={cut} />
+        )}
         {plan && (
           <>
             <PlanNotice plan={{ source: plan.source, degraded: plan.degraded }} />
@@ -153,14 +159,14 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
             <SavingsSection products={plan.products} title="맞는 적금" />
           </>
         )}
-        {data && user && !blocked && <FullResult quick={data} user={user} />}
+        {data && user && !blocked && <FullResult quick={data} user={user} cut={cut} />}
       </div>
     </div>
   );
 }
 
 /** 지출 정보를 넣은 결과: 사람 결과와 같은 구획 + 직접 입력이라 가정한 것 */
-function FullResult({ quick, user }: { quick: QuickPlan; user: UserPlan }) {
+function FullResult({ quick, user, cut }: { quick: QuickPlan; user: UserPlan; cut: string }) {
   return (
     <>
       <PlanNotice plan={{ source: user.source, degraded: user.degraded }} />
@@ -172,7 +178,7 @@ function FullResult({ quick, user }: { quick: QuickPlan; user: UserPlan }) {
       <Assumptions items={quick.assumptions} />
       <SpendingSection spending={user.spending} />
       <BenefitsSection benefits={user.benefits} />
-      <SavingsSection products={user.products} />
+      <SavingsSection products={user.products} cut={cut} />
       <PlanSection plan={user.plan} />
     </>
   );
@@ -329,9 +335,11 @@ function QuickSteps({ state }: { state: StreamState<QuickPlan> }) {
 function EarlyResults({
   partials,
   full,
+  cut,
 }: {
   partials: Extract<StreamState<QuickPlan>, { status: 'loading' }>['partials'];
   full: boolean;
+  cut: string;
 }) {
   if (!partials.spending && !partials.benefits && !partials.products) {
     return (
@@ -356,7 +364,11 @@ function EarlyResults({
         />
       )}
       {partials.products && (
-        <SavingsSection products={partials.products} title={full ? undefined : '맞는 적금'} />
+        <SavingsSection
+          products={partials.products}
+          title={full ? undefined : '맞는 적금'}
+          cut={cut}
+        />
       )}
     </>
   );

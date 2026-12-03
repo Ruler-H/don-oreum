@@ -6,7 +6,13 @@ import { CountUpWon } from './CountUp';
 import { MaturityBars } from './PolicySavingsCompare';
 
 /** name 이 없으면(직접 입력) 'OO님,' 없이 시작한다 */
-type Props = { name?: string; plan: SavingsPlan; policy?: PolicySavingsOption | null };
+type Props = {
+  name?: string;
+  plan: SavingsPlan;
+  policy?: PolicySavingsOption | null;
+  /** 줄이는 대상: 거래 내역이 있으면 '새는 돈', 항목별 입력이면 '지출' */
+  cut?: string;
+};
 
 const OVER_TEN_YEARS = '10년 넘게';
 // '10년 넘게'(null) 오름의 높이 기준 개월
@@ -16,7 +22,7 @@ const OVER_TEN_YEARS_MONTHS = 120;
  * 결과 맨 위 요약: 한 줄 결론(가장 큰 글씨, 숫자만 귤색) + 시나리오별 오름 높이 비교 + 목표선.
  * 숫자는 모두 백엔드 계산값 (current_pace_months·months_to_goal·loan_option). 높이만 화면에서 비율로 그린다.
  */
-export function PlanHeadline({ name, plan, policy }: Props) {
+export function PlanHeadline({ name, plan, policy, cut = '새는 돈' }: Props) {
   if (plan.loan_option) return <LoanHeadline name={name} plan={plan} loan={plan.loan_option} />;
   const goal = plan.goal;
   const planMonths = plan.achieves_goal ? goal.months : plan.months_to_goal;
@@ -33,7 +39,7 @@ export function PlanHeadline({ name, plan, policy }: Props) {
         {goal.description} · 목표 <span className="num">{formatWon(goal.target_amount)}</span>
       </p>
       <h2 id="headline-title" className="headline__title">
-        {emphasizeNumbers(headlineText(name, plan, planMonths, compare))}
+        {emphasizeNumbers(headlineText(name, plan, planMonths, compare, cut))}
       </h2>
 
       {compare !== undefined && planMonths != null && (
@@ -118,6 +124,7 @@ function headlineText(
   plan: SavingsPlan,
   planMonths: number | null | undefined,
   compare: number | null | undefined,
+  cut: string,
 ): string {
   if (plan.achieves_goal && compare === undefined) {
     return `${greet(name)}계획대로 모으면 ${plan.goal.months}개월 안에 목표에 닿을 것으로 예상돼요`;
@@ -131,7 +138,7 @@ function headlineText(
     return `${greet(name)}계획대로 모으면 목표까지 ${after} 걸릴 것으로 예상돼요`;
   }
   const before = compare === null ? OVER_TEN_YEARS : `${compare}개월`;
-  return `${greet(name)}지금 속도면 ${before} → 새는 돈 줄이고 적금 들면 ${after}`;
+  return `${greet(name)}지금 속도면 ${before} → ${cut} 줄이고 적금 들면 ${after}`;
 }
 
 type HillRow = { label: string; sub: string; months: number | null };

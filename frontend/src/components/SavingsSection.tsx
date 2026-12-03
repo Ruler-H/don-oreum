@@ -3,7 +3,12 @@ import { formatRate, formatWon, productLabel, productOnly } from '../lib/format'
 import { PolicySavingsCompare } from './PolicySavingsCompare';
 import { CountUpWon } from './CountUp';
 
-type Props = { products: ProductComparison; title?: string };
+type Props = {
+  products: ProductComparison;
+  title?: string;
+  /** 줄이는 대상: 거래 내역이 있으면 '새는 돈', 항목별 입력이면 '지출' */
+  cut?: string;
+};
 
 type Condition = NonNullable<ProductCandidate['preferential_conditions']>[number];
 
@@ -17,7 +22,7 @@ function conditionStatus(c: Condition): { mark: string; label: string; state: st
   return { mark: '?', label: '확인 필요', state: 'null' };
 }
 
-export function SavingsSection({ products, title = '3. 적금 시작' }: Props) {
+export function SavingsSection({ products, title = '3. 적금 시작', cut = '새는 돈' }: Props) {
   const recommended = products.candidates.find(
     (c) => c.product_code === products.recommended_product_code,
   );
@@ -37,7 +42,7 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
             매달 {formatWon(products.monthly_deposit)} · {products.term_months}
             개월
           </p>
-          {products.deposit_basis && <DepositBasisNote basis={products.deposit_basis} />}
+          {products.deposit_basis && <DepositBasisNote basis={products.deposit_basis} cut={cut} />}
           <p className="savings__name">
             {productLabel(recommended.bank_name, recommended.product_name)}
           </p>
@@ -128,7 +133,7 @@ export function SavingsSection({ products, title = '3. 적금 시작' }: Props) 
 }
 
 /** 월 납입액을 어떻게 정했는지 (숫자는 백엔드 계산값 그대로) */
-function DepositBasisNote({ basis }: { basis: DepositBasis }) {
+function DepositBasisNote({ basis, cut }: { basis: DepositBasis; cut: string }) {
   if (basis.limited_by === 'goal') {
     return (
       <p className="savings__basis num">
@@ -139,8 +144,13 @@ function DepositBasisNote({ basis }: { basis: DepositBasis }) {
   return (
     <p className="savings__basis num">
       {basis.capacity_label} {formatWon(basis.savings_capacity)}
-      {basis.reducible > 0 && <> + 새는 돈 줄이면 {formatWon(basis.reducible)}</>} ={' '}
-      {formatWon(basis.possible)} → 만 원 단위로 {formatWon(basis.deposit)}
+      {basis.reducible > 0 && (
+        <>
+          {' '}
+          + {cut} 줄이면 {formatWon(basis.reducible)}
+        </>
+      )}{' '}
+      = {formatWon(basis.possible)} → 만 원 단위로 {formatWon(basis.deposit)}
     </p>
   );
 }
