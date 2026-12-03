@@ -263,3 +263,49 @@ def test_가구_소득_비율의_근거와_가정을_한_줄로_남긴다():
     with patch.object(policy_rules, "generate_json", side_effect=LLMError("x")):
         result = benefits.judge(INPUT.model_copy(update={"profile": family}), [doc("p1", "a")])
     assert result.income_basis == benefits.income_basis(family)
+
+
+# ---------------------------------------------------------------------------
+# 나이: 온통청년 나이 칸이 '제한 없음'이어도 원문·알려진 조건으로 거른다
+# ---------------------------------------------------------------------------
+
+
+def _text_doc(pid, name, support):
+    return doc(pid, name).model_copy(update={"support": support})
+
+
+@pytest.mark.parametrize(
+    ("policy", "expected"),
+    [
+        (doc("p1", "희망충전 월세", min_age=19, max_age=39), (19, 39)),  # 나이 칸이 먼저
+        (
+            _text_doc("p2", "청년 전월세 대출보증", "만 19~34세 무주택 청년"),
+            (19, 34),
+        ),
+        # 범위가 여럿이면 가장 넓게 (일반 19~34, 차상위 15~39)
+        (
+            _text_doc("p3", "청년내일저축계좌", "일반 만 19~34세, 차상위 이하 만 15~39세"),
+            (15, 39),
+        ),
+        (_text_doc("p4", "아이돌봄", "자녀 만 0~5세 가구"), None),  # 아이 나이는 쓰지 않는다
+        (doc("20240109005400100005", "청년전용 보증부 월세대출"), (19, 34)),  # 원문에 없음
+        (doc("p5", "제주 청년 월세"), None),
+    ],
+)
+def test_나이_조건을_찾는_순서(policy, expected):
+    assert benefits.age_range(policy) == expected
+
+
+def test_만_35세는_나이_칸이_비어_있는_청년_대출도_해당_없음():
+    docs = [
+        _text_doc("p2", "청년 전월세 대출보증", "연소득 7천만원 이하인 만 19~34세 무주택 청년"),
+        doc("20240109005400100005", "청년전용 보증부 월세대출"),
+    ]
+    profile = EUNBYEOL.model_copy(update={"age": 35})
+
+    result = benefits.judge(INPUT.model_copy(update={"profile": profile}), docs)
+
+    assert [(b.eligibility, b.unmet_conditions) for b in result.benefits] == [
+        (Eligibility.INELIGIBLE, ["나이 조건(만 19~34세) 밖"]),
+        (Eligibility.INELIGIBLE, ["나이 조건(만 19~34세) 밖"]),
+    ]

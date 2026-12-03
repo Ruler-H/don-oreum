@@ -192,10 +192,41 @@ def _with_application_note(benefit: Benefit, today: date | None) -> Benefit:
     return benefit.model_copy(update={"application_note": note}) if note else benefit
 
 
+# 온통청년에 '지원 나이: 제한 없음'으로 등록됐지만 원문에도 나이가 없는 정책의 나이 조건.
+# 청년전용 보증부 월세대출: 주택도시기금 상품 안내 기준 만 19~34세 무주택 단독세대주
+KNOWN_AGES: dict[str, tuple[int, int]] = {"20240109005400100005": (19, 34)}
+# 원문의 '만 19~34세' 같은 범위. 아이 나이(만 0~5세 등)는 빼려고 14~45세 범위만 쓴다
+_AGE_RANGE = re.compile(r"만\s*(\d{1,2})\s*세?\s*(?:이상)?\s*[~∼\-]\s*(?:만\s*)?(\d{1,2})\s*세")
+_ADULT_AGES = range(14, 46)
+
+
+def age_range(doc: PolicyDoc) -> tuple[int, int] | None:
+    """정책의 나이 조건 (이상, 이하). 없으면 None.
+
+    1. 온통청년의 나이 칸
+    2. 나이 칸이 '제한 없음'이면 KNOWN_AGES, 그다음 원문의 '만 N~M세' (청년 전월세 대출보증 등).
+       범위가 여럿이면(일반·차상위 등) 가장 넓게 잡는다 (잘못 빼지 않게)
+    """
+    if doc.min_age is not None or doc.max_age is not None:
+        return (doc.min_age or 0, doc.max_age or 200)
+    if doc.policy_id in KNOWN_AGES:
+        return KNOWN_AGES[doc.policy_id]
+    text = " ".join(
+        t or "" for t in (doc.name, doc.description, doc.support, doc.extra_qualification)
+    )
+    found = [
+        (int(a), int(b))
+        for a, b in _AGE_RANGE.findall(text)
+        if int(a) in _ADULT_AGES and int(b) in _ADULT_AGES and int(a) < int(b)
+    ]
+    if not found:
+        return None
+    return min(a for a, _ in found), max(b for _, b in found)
+
+
 def _age_ok(doc: PolicyDoc, age: int) -> bool:
-    low = doc.min_age if doc.min_age is not None else 0
-    high = doc.max_age if doc.max_age is not None else 200
-    return low <= age <= high
+    ages = age_range(doc)
+    return ages is None or ages[0] <= age <= ages[1]
 
 
 # 2026년 기준 중위소득 (원/월, 보건복지부 고시 2025-07-31, 정책브리핑
@@ -259,7 +290,8 @@ def income_basis(profile: UserProfile) -> str | None:
 
 
 def _age_ineligible(doc: PolicyDoc) -> Benefit:
-    age = f"만 {doc.min_age or 0}~{doc.max_age or '제한 없음'}세"
+    low, high = age_range(doc) or (0, 200)
+    age = f"만 {low}~{high if high < 200 else '제한 없음'}세"
     return _benefit(
         doc,
         eligibility=Eligibility.INELIGIBLE,
