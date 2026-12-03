@@ -10,6 +10,16 @@ export const AGENTS: { id: Agent; label: string; detail: string }[] = [
   { id: 'guardrail', label: '가드레일', detail: '표현·숫자 점검' },
 ];
 
+/**
+ * 직접 입력 모드의 에이전트 설명. 사람(합성 데이터)처럼 프로필·거래 내역을 조회하지 않는다.
+ * 항목별 지출은 거래가 없어 새는 돈이 아니라 목표를 위해 줄여 볼 지출을 찾는다.
+ */
+export function quickAgentDetails(hasTransactions: boolean): Partial<Record<Agent, string>> {
+  return hasTransactions
+    ? { data: '입력한 조건·거래 내역 정리', spending: '새는 돈 찾기' }
+    : { data: '입력한 조건·지출 정리', spending: '줄일 지출 찾기' };
+}
+
 export type AgentStatus = 'waiting' | 'running' | 'done' | 'fallback' | 'error';
 export type AgentProgress = Record<Agent, { status: AgentStatus; seconds: number | null }>;
 

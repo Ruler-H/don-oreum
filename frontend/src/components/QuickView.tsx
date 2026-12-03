@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import type { QuickPlan, QuickPlanRequest, UserPlan } from '../api/types';
 import type { StreamState } from '../hooks/useStreamed';
 import { useStickyTop } from '../hooks/useStickyTop';
-import { agentProgress, type AgentStatus } from '../lib/agents';
+import { agentProgress, quickAgentDetails, type AgentStatus } from '../lib/agents';
 import { formatRate, formatWon, productLabel } from '../lib/format';
 import { emphasizeNumbers } from '../lib/emphasize';
 import { asUserPlan, hasSpending } from '../lib/quick';
@@ -116,6 +116,7 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
               events={state.events}
               tools={state.tools}
               only={full ? undefined : ['benefits', 'products']}
+              details={quickAgentDetails(!request.category_spending?.length)}
             />
           </>
         )}

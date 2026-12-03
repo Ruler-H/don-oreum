@@ -37,13 +37,19 @@ const STAGES: Agent[][] = [
   ['guardrail'],
 ];
 
-type Props = { events: ProgressEvent[]; tools?: ToolEvent[]; only?: Agent[] };
+type Props = {
+  events: ProgressEvent[];
+  tools?: ToolEvent[];
+  only?: Agent[];
+  /** 에이전트 설명 바꾸기 (직접 입력 모드: quickAgentDetails) */
+  details?: Partial<Record<Agent, string>>;
+};
 
 /**
  * 로딩 중: 에이전트마다 지금 무엇을 하는지. 동시에 도는 에이전트는 한 줄에 나란히 놓는다.
  * 에이전트가 MCP 클라이언트로 부르는 도구는 기본으로 접어 두고, 펼치면 코드 배지로 보여 준다.
  */
-export function AgentActivity({ events, tools = [], only }: Props) {
+export function AgentActivity({ events, tools = [], only, details = {} }: Props) {
   const progress = agentProgress(events);
   const calls = toolCalls(tools);
   const label = (id: Agent) => AGENTS.find((a) => a.id === id)!;
@@ -77,7 +83,7 @@ export function AgentActivity({ events, tools = [], only }: Props) {
                       ? `${seconds.toFixed(1)}초`
                       : STATUS_TEXT[status]}
                   </span>
-                  <span className="agents__detail">{agent.detail}</span>
+                  <span className="agents__detail">{details[id] ?? agent.detail}</span>
                   {agentCalls && (
                     <details className="agents__more">
                       <summary>
