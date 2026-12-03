@@ -14,7 +14,7 @@
 | TEXT_NUMBERS | error | 문장 속 금액이 결과의 계산값과 일치 (LLM 이 지어낸 금액 없음) |
 | PRIVACY_PII | error | 거래 ID·사용자 ID·전화번호·이메일·주민번호 노출 없음 |
 | TEXT_ADVICE_LLM | error | Gemini 가 투자 권유·수익 보장으로 읽힌다고 판정한 문장 |
-| LLM_CHECK_SKIPPED | warning | Gemini 검사를 못 함 (규칙 검사만 적용) |
+| LLM_CHECK_SKIPPED | warning | Gemini 검사를 못 함 (실패·시간 초과. 규칙 검사는 그대로 적용) |
 """
 
 import json
@@ -42,6 +42,15 @@ from agents.tools import SMALL_AMOUNT
 logger = logging.getLogger(__name__)
 
 PROJECTION_TOLERANCE = 1_000
+# Gemini 문장 검사 요청 하나의 한도. 가벼운 모델로 보통 1~2초(12/3 실측, 세 사람 × 3번)인데
+# 가끔 응답이 멈춰 가드레일 한도 20초를 다 쓴다. 5초에 끊고 한 번 더 요청한다
+# (두 번 다 넘겨도 10초, 오케스트레이터의 가드레일 한도 안. 그래도 못 하면 규칙 검사만)
+REVIEW_TIMEOUT_MS = 5_000
+REVIEW_ATTEMPTS = 2
+SKIPPED_MESSAGE = (
+    "Gemini 문장 검사가 시간 안에 끝나지 않아 규칙 검사"
+    "(금지 표현·투자상품 언급·개인정보·숫자 일치)만 적용했습니다."
+)
 
 # 앞의 두 문장은 화면(frontend Disclaimer.tsx REQUIRED_LINES)과 글자까지 같게 둔다
 DISCLAIMERS = [
@@ -122,6 +131,19 @@ def check(inp: GuardrailInput, *, use_llm: bool = True) -> GuardrailResult:
         verdict=Verdict.REVISE if has_error else Verdict.PASS,
         issues=issues,
         disclaimers=DISCLAIMERS,
+    )
+
+
+def rules_only(inp: GuardrailInput) -> GuardrailResult:
+    """가드레일이 시간 한도를 넘겼을 때의 대체 결과: 규칙 검사는 모두 하고, Gemini 검사를
+    못 했다는 경고(LLM_CHECK_SKIPPED)를 남긴다. 규칙 검사는 결정적이라 바로 끝난다."""
+    result = check(inp, use_llm=False)
+    return result.model_copy(update={"issues": [*result.issues, _skipped()]})
+
+
+def _skipped() -> GuardrailIssue:
+    return GuardrailIssue(
+        rule_id="LLM_CHECK_SKIPPED", severity=Severity.WARNING, path="*", message=SKIPPED_MESSAGE
     )
 
 
@@ -285,18 +307,22 @@ def _text_amounts(inp: GuardrailInput, texts: list[tuple[str, str]]) -> Iterable
 def _llm_review(texts: list[tuple[str, str]]) -> list[GuardrailIssue]:
     numbered = [{"no": i + 1, "문장": text} for i, (_, text) in enumerate(texts)]
     prompt = "다음 문장들을 검사하라.\n\n" + json.dumps(numbered, ensure_ascii=False, indent=2)
-    try:
-        review = generate_json(prompt, TextReview, system=SYSTEM, temperature=0, light=True)
-    except LLMError as exc:
-        logger.warning("가드레일 Gemini 검사 실패: %s", exc)
-        return [
-            GuardrailIssue(
-                rule_id="LLM_CHECK_SKIPPED",
-                severity=Severity.WARNING,
-                path="*",
-                message="Gemini 문장 검사를 하지 못해 규칙 검사만 적용했습니다.",
+    review = None
+    for attempt in range(1, REVIEW_ATTEMPTS + 1):
+        try:
+            review = generate_json(
+                prompt,
+                TextReview,
+                system=SYSTEM,
+                temperature=0,
+                light=True,
+                timeout_ms=REVIEW_TIMEOUT_MS,
             )
-        ]
+            break
+        except LLMError as exc:
+            logger.warning("가드레일 Gemini 검사 실패 (%d/%d): %s", attempt, REVIEW_ATTEMPTS, exc)
+    if review is None:
+        return [_skipped()]
     issues = []
     for f in review.findings:
         if not 1 <= f.no <= len(texts) or not (f.investment_advice or f.guarantee):

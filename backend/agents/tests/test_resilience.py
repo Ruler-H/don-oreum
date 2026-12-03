@@ -93,7 +93,8 @@ def test_플래너와_가드레일이_느리면_템플릿_계획과_규칙_검�
     assert result.plan.ai_explained is False
     assert result.plan.actions  # 템플릿 행동
     assert result.guardrail.verdict == "pass"
-    assert "LLM_CHECK_SKIPPED" not in {i.rule_id for i in result.guardrail.issues}
+    # 규칙 검사는 그대로 했고, Gemini 검사를 못 했다는 사실은 남긴다
+    assert {i.rule_id for i in result.guardrail.issues} == {"LLM_CHECK_SKIPPED"}
 
 
 def test_대체_결과가_섞이면_캐시하지_않는다(mocked):  # noqa: F811

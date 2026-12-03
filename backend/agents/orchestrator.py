@@ -83,6 +83,7 @@ AGENT_TIMEOUTS: dict[str, float] = {
     "benefits": 30,  # Gemini 자격 판정이 가끔 20초 가까이 걸린다 (12/2 실측)
     "products": 20,
     "planner": 25,
+    # Gemini 문장 검사는 요청마다 5초 한도로 두 번까지 (guardrail.REVIEW_*). 넘기면 규칙 검사만
     "guardrail": 20,
 }
 
@@ -406,7 +407,7 @@ async def build_plan(
     checked = await timer(
         "가드레일",
         asyncio.to_thread(_guard, planner_input, plan),
-        fallback=lambda: _guard(planner_input, plan, use_llm=False),
+        fallback=lambda: _rules_only(planner_input, plan),
     )
     planner_input, plan, guard, revisions = await _revise_if_needed(
         timer, summary, leaks, planner_input, plan, checked
@@ -537,11 +538,14 @@ async def _pitched(profile: UserProfile, comparison: ProductComparison) -> Produ
         return comparison
 
 
-def _guard(
-    planner_input: PlannerInput, plan: SavingsPlan, *, use_llm: bool = True
-) -> GuardrailResult:
-    """use_llm=False 는 규칙 검사만 (Gemini 검사가 시간 한도를 넘겼을 때)."""
-    return guardrail.check(GuardrailInput(planner_input=planner_input, plan=plan), use_llm=use_llm)
+def _guard(planner_input: PlannerInput, plan: SavingsPlan) -> GuardrailResult:
+    return guardrail.check(GuardrailInput(planner_input=planner_input, plan=plan))
+
+
+def _rules_only(planner_input: PlannerInput, plan: SavingsPlan) -> GuardrailResult:
+    """가드레일이 시간 한도를 넘겼을 때: 규칙 검사(금지 표현·숫자 일치 등)는 반드시 하고
+    Gemini 검사를 못 했다고 남긴다. 규칙 검사에서 error 가 나오면 평소처럼 고치거나 막는다."""
+    return guardrail.rules_only(GuardrailInput(planner_input=planner_input, plan=plan))
 
 
 def _no_products(numbers: SpendingAnalysis, goal: SavingsGoal) -> ProductComparison:
@@ -602,7 +606,7 @@ async def _revise_if_needed(
     rechecked = await timer(
         "가드레일 재검사",
         asyncio.to_thread(_guard, final_input, final_plan),
-        fallback=lambda: _guard(final_input, final_plan, use_llm=False),
+        fallback=lambda: _rules_only(final_input, final_plan),
     )
     if rechecked.verdict != Verdict.PASS:
         rechecked = rechecked.model_copy(update={"verdict": Verdict.BLOCK})

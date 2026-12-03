@@ -132,6 +132,50 @@ def test_Gemini_검사를_못_하면_경고만_남기고_통과():
     assert rule_ids(result) == {"LLM_CHECK_SKIPPED"}
 
 
+def test_Gemini_검사는_짧은_한도로_끊고_한_번_더_요청한다():
+    inp, plan = plan_and_input()
+    with patch.object(
+        guardrail, "generate_json", side_effect=[LLMError("timeout"), NO_FINDINGS]
+    ) as llm:
+        result = guardrail.check(GuardrailInput(planner_input=inp, plan=plan))
+
+    assert llm.call_count == 2
+    assert llm.call_args.kwargs["timeout_ms"] == guardrail.REVIEW_TIMEOUT_MS
+    assert llm.call_args.kwargs["light"] is True
+    assert result.verdict == Verdict.PASS
+    assert result.issues == []
+
+
+@pytest.mark.parametrize(
+    ("text", "rule"),
+    [
+        ("무조건 모을 수 있어요", "TEXT_FORBIDDEN"),
+        ("남는 돈으로 비트코인을 사 보세요", "TEXT_SECURITIES"),
+        ("매달 37만 원을 아껴요", "TEXT_NUMBERS"),
+    ],
+)
+def test_시간_초과_대체에서도_규칙_검사는_한다(text, rule):
+    inp, plan = plan_and_input()
+    plan = plan.model_copy(update={"summary": text})
+    with patch.object(guardrail, "generate_json") as llm:
+        result = guardrail.rules_only(GuardrailInput(planner_input=inp, plan=plan))
+
+    llm.assert_not_called()
+    assert {rule, "LLM_CHECK_SKIPPED"} <= rule_ids(result)
+    assert result.verdict == Verdict.REVISE  # 오케스트레이터가 고쳐 다시 검사하거나 막는다
+    assert result.disclaimers == guardrail.DISCLAIMERS
+
+
+def test_시간_초과_대체는_문제가_없으면_경고와_함께_통과():
+    inp, plan = plan_and_input()
+
+    result = guardrail.rules_only(GuardrailInput(planner_input=inp, plan=plan))
+
+    assert result.verdict == Verdict.PASS
+    assert rule_ids(result) == {"LLM_CHECK_SKIPPED"}
+    assert "규칙 검사" in result.issues[0].message
+
+
 def test_숫자_규칙_목표_가능액과_예상_금액():
     inp, plan = plan_and_input()
 
