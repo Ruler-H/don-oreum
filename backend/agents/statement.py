@@ -794,13 +794,22 @@ def suggest_cuts(summary: SpendingSummary, needed: int) -> list[Leak]:
 LOCAL_CATEGORIES = ("식비", "카페")
 
 
-def local_estimate(summary: SpendingSummary, today: date | None = None) -> LocalCurrencySaving:
-    """입력한 식비·카페 전부를 동네 가맹점에서 탐나는전으로 결제했을 때의 최대 적립액.
+def local_estimate(
+    summary: SpendingSummary, cuts: list[Leak] | None = None, today: date | None = None
+) -> LocalCurrencySaving:
+    """입력한 식비·카페를 동네 가맹점에서 탐나는전으로 결제했을 때의 최대 적립액.
 
+    같은 화면이 식비·카페를 줄이자고 하면(suggest_cuts) 줄인 뒤 금액을 기준으로 한다.
     식비에는 배달·대형마트처럼 적립이 안 되는 돈도 섞여 있어 최대치다 (estimated=True).
     """
+    reduced = {c.category: c.reducible_amount for c in cuts or []}
     rows = [
-        {"subcategory": c.category, "merchant": "", "total": c.monthly_amount, "excluded": False}
+        {
+            "subcategory": c.category,
+            "merchant": "",
+            "total": c.monthly_amount - reduced.get(c.category, 0),
+            "excluded": False,
+        }
         for c in summary.categories
         if c.category in LOCAL_CATEGORIES and c.monthly_amount > 0
     ]

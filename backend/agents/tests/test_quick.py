@@ -504,7 +504,11 @@ def test_항목별_입력으로_목표가_모자라면_줄일_곳과_탐나는�
     titles = [a.title for a in result.plan.actions]
     assert any(t.endswith("줄이기") for t in titles)
     local = result.spending.local_currency
-    assert local is not None and local.estimated and local.eligible_monthly_spending == 600_000
+    # 탐나는전은 줄인 뒤 식비·카페 기준 (식비 50만 + 카페 10만 - 둘에서 줄이자고 한 금액)
+    food_cafe_cuts = cuts.get("식비", 0) + cuts.get("카페", 0)
+    assert food_cafe_cuts > 0
+    assert local is not None and local.estimated
+    assert local.eligible_monthly_spending == 600_000 - food_cafe_cuts
     assert any(a.action_type == "use_local_currency" for a in result.plan.actions)
     assert result.guardrail.verdict == "pass"
     assert any("20% 안에서 제안" in a for a in result.assumptions)

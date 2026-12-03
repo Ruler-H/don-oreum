@@ -347,7 +347,8 @@ def spending_data(req: QuickPlanRequest) -> Data:
     )
     # 거래 내역이 없어 새는 돈은 못 찾지만, 목표까지 모자란 돈은 입력한 항목에서 줄일 곳을 짚는다
     cuts = statement.suggest_cuts(summary, products.needed_monthly(goal_of(req)))
-    local = statement.local_estimate(summary) if req.region != "제주 외 지역" else None
+    # 탐나는전은 줄인 뒤 식비·카페 기준 (같은 화면의 줄이자는 제안과 숫자가 맞게)
+    local = statement.local_estimate(summary, cuts) if req.region != "제주 외 지역" else None
     return summary, cuts, local
 
 
@@ -409,7 +410,8 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
             )
         if spending.local_currency and spending.local_currency.estimated:
             basis.append(
-                "탐나는전 적립은 입력한 식비·카페를 모두 동네 가맹점에서 결제할 때의 최대치예요 "
+                "탐나는전 적립은 입력한 식비·카페(줄일 곳을 줄인 뒤)를 모두 동네 가맹점에서 "
+                "결제할 때의 최대치예요 "
                 "(배달·대형마트·프랜차이즈 결제는 적립이 안 돼요)."
             )
     basis.append(

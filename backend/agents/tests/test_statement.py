@@ -519,9 +519,22 @@ def test_여력이_충분하면_제안하지_않는다():
 def test_탐나는전은_입력한_식비_카페_전부로_잡은_최대치():
     summary = _categories(2_500_000, 주거=800_000, 식비=400_000, 카페=100_000, 쇼핑=200_000)
 
-    saving = statement.local_estimate(summary, today=date(2026, 12, 7))
+    saving = statement.local_estimate(summary, today=date(2026, 12, 7))  # 줄일 곳 없음
 
     assert saving.estimated
     assert saving.eligible_monthly_spending == 500_000
     assert saving.monthly_saving == 50_000  # 10% (12월 한도 200만 원 안)
     assert saving.included_merchants == []
+
+
+def test_탐나는전은_식비_카페를_줄이자고_하면_줄인_뒤_금액으로():
+    # 식비 50만·카페 10만, 줄일 곳 식비 6만·쇼핑 3.6만 → 탐나는전 대상 54만 (쇼핑은 상관없음)
+    summary = _categories(2_500_000, 주거=800_000, 식비=500_000, 카페=100_000, 쇼핑=300_000)
+    cuts = statement.suggest_cuts(summary, 1_000_000)
+    assert {c.title: c.reducible_amount for c in cuts}["식비"] > 0
+
+    saving = statement.local_estimate(summary, cuts, today=date(2026, 12, 7))
+
+    reduced = sum(c.reducible_amount for c in cuts if c.category in ("식비", "카페"))
+    assert saving.eligible_monthly_spending == 600_000 - reduced
+    assert saving.monthly_saving == (600_000 - reduced) // 10
