@@ -34,6 +34,7 @@ const BY_CATEGORY: SpendingAnalysis = {
   local_currency: {
     name: '탐나는전',
     estimated: true,
+    reduced_by_cuts: 0,
     eligible_monthly_spending: 500_000,
     items: [{ subcategory: '식비', monthly_amount: 500_000 }],
     reward_rate: 0.1,
@@ -80,5 +81,26 @@ describe('SpendingSection (항목별 입력)', () => {
 
     expect(screen.getByText('최대 매달 5만 원 돌려받아요')).toBeInTheDocument();
     expect(screen.getByText(/동네 가맹점에서 결제할 때의 최대치예요/)).toBeInTheDocument();
+  });
+});
+
+describe('SpendingSection 탐나는전', () => {
+  it('새는 돈 줄이기와 겹쳐 뺀 금액을 밝힌다', () => {
+    const local = { ...BY_CATEGORY.local_currency!, estimated: false, reduced_by_cuts: 18_000 };
+    render(
+      <SpendingSection
+        spending={{ ...BY_CATEGORY, transactions_known: true, local_currency: local }}
+      />,
+    );
+
+    expect(
+      screen.getByText(/위에서 줄이자고 한 지출과 겹치는 월 1만 8,000원은 빼고 계산했어요/),
+    ).toBeInTheDocument();
+  });
+
+  it('겹친 금액이 없으면 안내하지 않는다', () => {
+    render(<SpendingSection spending={BY_CATEGORY} />);
+
+    expect(screen.queryByText(/겹치는 월/)).not.toBeInTheDocument();
   });
 });

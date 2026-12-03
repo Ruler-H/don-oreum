@@ -890,6 +890,7 @@ describe('App', () => {
     const local = {
       name: '탐나는전',
       estimated: false,
+      reduced_by_cuts: 0,
       eligible_monthly_spending: 182_800,
       items: [
         { subcategory: '외식', monthly_amount: 137_400 },

@@ -205,6 +205,11 @@ class LocalCurrencySaving(Contract):
         default=False,
         description="거래 내역 없이 입력한 식비·카페 전부로 잡은 최대치인지 (배달·대형마트 포함)",
     )
+    reduced_by_cuts: NonNegWon = Field(
+        default=0,
+        description="계획의 지출 줄이기(새는 돈 TOP 3)와 겹쳐 대상 지출에서 뺀 월 금액. "
+        "줄이자고 한 카페 결제에서 또 적립받는다고 세지 않게 (tools.local_after_cuts)",
+    )
 
     @model_validator(mode="after")
     def _saving(self) -> Self:

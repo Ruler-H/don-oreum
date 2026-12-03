@@ -517,6 +517,12 @@ export interface components {
        * @default false
        */
       estimated: boolean;
+      /**
+       * Reduced By Cuts
+       * @description 계획의 지출 줄이기(새는 돈 TOP 3)와 겹쳐 대상 지출에서 뺀 월 금액. 줄이자고 한 카페 결제에서 또 적립받는다고 세지 않게 (tools.local_after_cuts)
+       * @default 0
+       */
+      reduced_by_cuts: number;
     };
     /**
      * PolicySavingsOption

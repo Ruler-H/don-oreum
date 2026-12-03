@@ -101,8 +101,12 @@ def policy_on(day: date) -> Policy:
 
 def monthly_reward(eligible_monthly: int, policy: Policy) -> int:
     """월 적립액 = min(대상 결제액, 한도) × 적립률 (원 단위 버림)."""
-    base = Decimal(min(max(eligible_monthly, 0), policy.monthly_payment_cap))
-    return int((base * policy.reward_rate).quantize(Decimal(1), rounding=ROUND_DOWN))
+    return reward(eligible_monthly, policy.reward_rate, policy.monthly_payment_cap)
+
+
+def reward(eligible_monthly: int, rate: Decimal, cap: int) -> int:
+    base = Decimal(min(max(eligible_monthly, 0), cap))
+    return int((base * rate).quantize(Decimal(1), rounding=ROUND_DOWN))
 
 
 def is_excluded(merchant: str) -> bool:

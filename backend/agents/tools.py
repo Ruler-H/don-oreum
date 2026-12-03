@@ -10,6 +10,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from google.api_core.exceptions import NotFound
@@ -249,6 +250,44 @@ def local_currency_saving(
         ],
         included_merchants=sorted({r["merchant"] for r in included}),
         excluded_merchants=sorted({r["merchant"] for r in rows if r.get("excluded")}),
+    )
+
+
+def local_after_cuts(local: LocalCurrencySaving, cuts: Iterable[Leak]) -> LocalCurrencySaving:
+    """계획이 줄이자고 한 새는 돈과 겹치는 탐나는전 대상 지출을 뺀다 (같은 돈을 두 번 세지 않게).
+
+    예: '잦은 카페 소액 결제'(커피) 월 6만 원 중 1만 8,000원을 줄이면, 탐나는전으로 결제할 커피도
+    그만큼 줄어 적립액이 1,800원 준다. 새는 돈 가운데 대상 가맹점에서 쓴 몫은 거래마다 알 수 없어
+    같은 소분류의 대상 지출 ÷ 새는 돈 월 금액(최대 1) 비율로 나눈다.
+    """
+    amounts = {i.subcategory: i.monthly_amount for i in local.items}
+    reduced = 0
+    for leak in cuts:
+        item = amounts.get(leak.subcategory or "")
+        if not item or leak.reducible_amount <= 0 or leak.monthly_amount <= 0:
+            continue
+        overlap = min(item, round(leak.reducible_amount * min(1, item / leak.monthly_amount)))
+        amounts[leak.subcategory or ""] = item - overlap
+        reduced += overlap
+    if reduced == 0:
+        return local
+    items = sorted(
+        (
+            LocalCurrencyItem(subcategory=sub, monthly_amount=amount)
+            for sub, amount in amounts.items()
+            if amount > 0
+        ),
+        key=lambda i: -i.monthly_amount,
+    )
+    eligible = sum(i.monthly_amount for i in items)
+    rate = Decimal(str(local.reward_rate))
+    return local.model_copy(
+        update={
+            "items": items,
+            "eligible_monthly_spending": eligible,
+            "monthly_saving": local_currency.reward(eligible, rate, local.monthly_payment_cap),
+            "reduced_by_cuts": local.reduced_by_cuts + reduced,
+        }
     )
 
 

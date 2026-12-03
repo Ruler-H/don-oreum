@@ -206,6 +206,9 @@ function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
         {saving.policy_note}. 적립은 연매출 10억 원 이하 가맹점 결제만 돼요.
         {saving.estimated &&
           ' 입력한 식비·카페를 모두 동네 가맹점에서 결제할 때의 최대치예요 (배달·대형마트·프랜차이즈는 적립이 안 돼요).'}
+        {/* 같은 카페 결제를 '줄이기'와 '적립'으로 두 번 세지 않게 (금액은 백엔드 값) */}
+        {saving.reduced_by_cuts > 0 &&
+          ` 위에서 줄이자고 한 지출과 겹치는 월 ${formatWon(saving.reduced_by_cuts)}은 빼고 계산했어요.`}
       </p>
       {(saving.included_merchants?.length ?? 0) > 0 && (
         <p className="local__merchants">

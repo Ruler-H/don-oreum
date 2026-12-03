@@ -34,6 +34,7 @@ from agents import benefits as benefit_agent
 from agents import guardrail, planner, policy_savings, products, spending
 from agents.mcp_client import DonOreumTools, ToolNotFound
 from agents.schemas import (
+    TOP_LEAKS,
     BenefitInput,
     BenefitSearchResult,
     Contract,
@@ -53,7 +54,7 @@ from agents.schemas import (
     Verdict,
 )
 from agents.services import CACHE_SECONDS, override_goal
-from agents.tools import DEFAULT_MONTHS
+from agents.tools import DEFAULT_MONTHS, local_after_cuts
 
 # 단계 이름 → 에이전트 (화면의 오름 단계와 연결하는 키)
 STEP_AGENT = {
@@ -318,6 +319,11 @@ async def build_plan(
     직접 입력 모드는 올린 거래 내역이나 항목별 지출 (agents.quick).
     """
     run = run or _gather
+    if local is not None and transactions_known:
+        # 계획이 줄이자는 새는 돈(TOP 3)과 겹치는 탐나는전 대상 지출은 뺀다
+        # (같은 돈을 두 번 세지 않게).
+        # 항목별 입력은 statement.local_estimate 가 이미 줄인 뒤 금액으로 계산한다
+        local = local_after_cuts(local, leaks[:TOP_LEAKS])
     local_value = local if local is not None and local.monthly_saving > 0 else None
     with_local = {"local_currency": local_value, "transactions_known": transactions_known}
     from_input = not transactions_known  # 항목별 입력: 기간·'줄여 볼 지출' 문구가 다르다
