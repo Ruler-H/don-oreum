@@ -2453,3 +2453,77 @@
   font-size: var(--font-size-caption);
   color: var(--color-text-secondary);
 }
+
+/*
+ * 누를 수 있는 것의 반응 (카드·칩·탭·버튼·접기 제목·링크 버튼).
+ * 마우스를 올리면 테두리·바탕·글자색이 바뀌고, 누르면 살짝 눌린다.
+ * 떠오르기·진한 그림자는 쓰지 않는다 (frontend/CLAUDE.md 금지 패턴: 호버 때 튀어오르는 애니메이션,
+ * 그림자는 맨 위 요약 한 단계뿐). 터치 기기에 hover 가 남지 않게 마우스가 있을 때만.
+ */
+.personas__item,
+.chips__item,
+.spend__mode,
+.button,
+.aside-tx__item {
+  transition:
+    border-color var(--duration-fast) ease-out,
+    background-color var(--duration-fast) ease-out,
+    color var(--duration-fast) ease-out,
+    box-shadow var(--duration-fast) ease-out,
+    transform var(--duration-fast) ease-out;
+}
+
+@media (hover: hover) {
+  /* 카드·칩: 테두리를 초록으로 진하게 (안쪽 선을 더해 두께도 함께, 자리는 그대로) */
+  .personas__item:hover,
+  .chips__item:hover {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-primary);
+  }
+
+  /* 지출 입력 방식 탭: 고르지 않은 탭만 */
+  .spend__mode:not([data-checked='true']):hover {
+    color: var(--color-primary-strong);
+    background: var(--color-surface-sunken);
+  }
+
+  .button:not(:disabled):hover {
+    background: var(--color-primary-hover);
+  }
+
+  .button--secondary:not(:disabled):hover {
+    color: var(--color-primary-strong);
+    background: var(--color-primary-soft);
+  }
+
+  .aside-tx__item:hover,
+  .enrolled__check:hover,
+  .enrolled__include:hover {
+    color: var(--color-primary-strong);
+  }
+
+  /* 접기 제목·링크처럼 생긴 버튼: 밑줄 */
+  .more__summary:hover,
+  .agents__more summary:hover,
+  .local__more summary:hover,
+  .guard__more summary:hover,
+  .headline__assume summary:hover,
+  .benefits__group > summary:hover,
+  .actions__more:hover,
+  .steps__label:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .quick-cond__edit:hover {
+    color: var(--color-primary-strong);
+  }
+}
+
+/* 누를 때: 살짝 눌린다 */
+.personas__item:active,
+.chips__item:active,
+.spend__mode:active,
+.button:not(:disabled):active {
+  transform: scale(0.98);
+}

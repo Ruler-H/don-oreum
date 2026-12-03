@@ -104,6 +104,7 @@ describe('디자인 토큰', () => {
       ['--color-money', '--color-primary-soft'],
       ['--color-info', '--color-money-soft'],
       ['--color-primary-strong', '--color-primary-soft'],
+      ['--color-on-primary', '--color-primary-hover'],
       ['--color-on-primary', '--color-primary'],
       ['--color-on-primary', '--status-unmet'],
     ];

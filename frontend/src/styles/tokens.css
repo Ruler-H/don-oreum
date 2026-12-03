@@ -24,6 +24,7 @@
   --palette-eoksae-100: #f2ede2;
   --palette-eoksae-200: #e4dccb;
   /* 오름 */
+  --palette-oreum-800: #24493a; /* 주 버튼에 마우스를 올렸을 때 */
   --palette-oreum-700: #2f5d43;
   --palette-oreum-500: #4a7c5c;
   --palette-oreum-100: #e3eee6;
@@ -53,6 +54,7 @@
 
   --color-primary: var(--palette-oreum-500); /* 막대·표시·선택 테두리 */
   --color-primary-strong: var(--palette-oreum-700); /* 글자·주 버튼 */
+  --color-primary-hover: var(--palette-oreum-800); /* 주 버튼 hover */
   --color-primary-soft: var(--palette-oreum-100); /* 선택된 바탕 */
   --color-on-primary: var(--palette-white);
 
