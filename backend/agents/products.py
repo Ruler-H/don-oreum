@@ -108,7 +108,7 @@ def deposit_basis(spending: SpendingAnalysis, goal: SavingsGoal) -> DepositBasis
     """월 납입액과 그 근거 (화면에 '저축 여력 + 새는 돈 절감 → 만 원 단위'로 보여 준다)."""
     reducible = spending.top_reducible_total
     possible = max(0, spending.savings_capacity) + reducible
-    needed = math.ceil(goal.target_amount / goal.months / DEPOSIT_UNIT) * DEPOSIT_UNIT
+    needed = needed_monthly(goal)
     return DepositBasis(
         # 지출 정보가 없어 가정한 값일 때만 가정을 밝힌다 (항목별 입력은 소득 - 지출로 계산한 값)
         capacity_label=spending.capacity_assumption or "저축 여력",
@@ -119,6 +119,11 @@ def deposit_basis(spending: SpendingAnalysis, goal: SavingsGoal) -> DepositBasis
         deposit=min(possible, needed) // DEPOSIT_UNIT * DEPOSIT_UNIT,
         limited_by="goal" if needed <= possible else "capacity",
     )
+
+
+def needed_monthly(goal: SavingsGoal) -> int:
+    """목표 기간 안에 모으려면 매달 넣어야 하는 금액 (만 원 단위 올림)."""
+    return math.ceil(goal.target_amount / goal.months / DEPOSIT_UNIT) * DEPOSIT_UNIT
 
 
 def saving_term(goal_months: int) -> int:

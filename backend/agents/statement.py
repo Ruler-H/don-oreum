@@ -21,12 +21,14 @@ from pathlib import PurePath
 from typing import Any
 
 from agents import categorize, local_currency, tools
+from agents.narration import won
 from agents.schemas import (
     ENROLLABLE_SAVINGS,
     MAX_STATEMENT_TRANSACTIONS,
     CategoryInput,
     CategorySpending,
     Leak,
+    LeakType,
     LocalCurrencySaving,
     SetAsideReason,
     SetAsideTx,
@@ -731,4 +733,78 @@ def from_categories(
             )
             for cat, amount in sorted(monthly.items(), key=lambda kv: -kv[1])
         ],
+    )
+
+
+# ---------------------------------------------------------------------------
+# 항목별 입력: 목표까지 모자란 돈을 메우는 줄일 곳 제안, 탐나는전 최대 추정
+# ---------------------------------------------------------------------------
+
+# 줄일 수 있는 항목 (주거·통신·보험처럼 바로 줄이기 어려운 고정비는 뺀다)
+CUTTABLE: dict[str, str] = {
+    "식비": "배달 대신 장보기로 미리 준비하고, 외식은 횟수를 정해 두세요.",
+    "카페": "일주일에 몇 번은 집에서 커피를 내려 가 보세요.",
+    "쇼핑": "장바구니에 담고 하루 뒤에 다시 보고 결제해 보세요.",
+    "여가": "모임·여가는 한 달 예산을 정해 두고 지켜 보세요.",
+    "구독": "잘 쓰지 않는 구독은 해지해 보세요.",
+}
+CUT_RATIO = 0.2  # 한 항목에서 줄여 보자고 할 최대 비율
+MAX_CUTS = 3  # 화면·계획에 쓰는 새는 돈 TOP 3 와 같다
+CUT_UNIT = 1_000
+
+
+def suggest_cuts(summary: SpendingSummary, needed: int) -> list[Leak]:
+    """목표에 필요한 월 금액(needed)이 저축 여력보다 크면 입력한 항목에서 줄일 금액을 제안한다.
+
+    큰 항목 세 개까지 금액 비율대로 나누고, 한 항목은 CUT_RATIO 까지만 (다 메우지 못할 수도 있다).
+    새는 돈(Leak)과 같은 모양이라 계획의 '지출 줄이기'·월 납입액 근거·가드레일이 그대로 쓴다.
+    """
+    shortfall = needed - max(0, summary.savings_capacity)
+    if shortfall <= 0:
+        return []
+    targets = sorted(
+        (c for c in summary.categories if c.category in CUTTABLE and c.monthly_amount > 0),
+        key=lambda c: -c.monthly_amount,
+    )[:MAX_CUTS]
+    total = sum(c.monthly_amount for c in targets)
+    cuts: list[Leak] = []
+    for c in targets:
+        cap = int(c.monthly_amount * CUT_RATIO) // CUT_UNIT * CUT_UNIT
+        share = -(-shortfall * c.monthly_amount // total // CUT_UNIT) * CUT_UNIT  # 올림
+        cut = min(cap, share)
+        if cut <= 0:
+            continue
+        cuts.append(
+            Leak(
+                leak_type=LeakType.OTHER,
+                title=c.category,
+                category=c.category,
+                monthly_amount=c.monthly_amount,
+                monthly_count=0,
+                reducible_amount=cut,
+                reason=f"입력한 {c.category} 지출 월 {won(c.monthly_amount)} 중 {won(cut)}을 "
+                "줄이면 목표 기간 안에 모으는 데 보탤 수 있어요.",
+                tip=CUTTABLE[c.category],
+            )
+        )
+    return sorted(cuts, key=lambda leak: -leak.reducible_amount)
+
+
+# 항목별 입력의 탐나는전 대상: 식비(외식·장보기)·카페
+LOCAL_CATEGORIES = ("식비", "카페")
+
+
+def local_estimate(summary: SpendingSummary, today: date | None = None) -> LocalCurrencySaving:
+    """입력한 식비·카페 전부를 동네 가맹점에서 탐나는전으로 결제했을 때의 최대 적립액.
+
+    식비에는 배달·대형마트처럼 적립이 안 되는 돈도 섞여 있어 최대치다 (estimated=True).
+    """
+    rows = [
+        {"subcategory": c.category, "merchant": "", "total": c.monthly_amount, "excluded": False}
+        for c in summary.categories
+        if c.category in LOCAL_CATEGORIES and c.monthly_amount > 0
+    ]
+    saving = tools.local_currency_saving(rows, 1, today or date.today())
+    return saving.model_copy(
+        update={"included_merchants": [], "excluded_merchants": [], "estimated": True}
     )

@@ -848,6 +848,7 @@ describe('App', () => {
   it('탐나는전으로 결제하면 돌려받는 금액을 지출 점검에 보여 준다', async () => {
     const local = {
       name: '탐나는전',
+      estimated: false,
       eligible_monthly_spending: 182_800,
       items: [
         { subcategory: '외식', monthly_amount: 137_400 },

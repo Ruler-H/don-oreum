@@ -214,3 +214,34 @@ def test_analyze_spending_은_도구로_계산한_값을_쓴다():
     get_spending.assert_called_once_with("u001", 3)
     find_leaks.assert_called_once_with("u001", 3)
     assert result.leaks[0].reducible_amount == 167_000
+
+
+# ---------------------------------------------------------------------------
+# 항목별 입력 (거래 내역 아님): 기간은 '입력한 한 달', 항목은 '줄여 볼 지출'
+# ---------------------------------------------------------------------------
+
+INPUT_GOOD = GOOD.model_copy(
+    update={"closing": "줄여 볼 지출 {top_count}에서 매달 {top_saving}을 아낄 수 있어요."}
+)
+
+
+def test_항목별_입력이면_입력한_한_달_기준이라고_Gemini_에게_알린다():
+    with patch.object(spending, "generate_json", return_value=INPUT_GOOD) as llm:
+        result = spending.explain(PROFILE, SUMMARY, LEAKS, from_input=True)
+
+    prompt = llm.call_args.args[0]
+    assert "항목별 한 달 지출을 직접 입력했다" in prompt
+    assert result.summary.startswith("입력한 한 달 지출 평균")
+    assert "최근" not in result.summary
+
+
+def test_항목별_입력인데_새는_돈이라고_쓰면_다시_쓰게_하고_그래도_쓰면_템플릿():
+    with patch.object(spending, "generate_json", side_effect=[GOOD, GOOD]) as llm:
+        result = spending.explain(PROFILE, SUMMARY, LEAKS, from_input=True)
+
+    assert llm.call_count == 2
+    assert "'새는 돈'이 아니라" in llm.call_args.args[0]  # 다시 쓰라는 지적
+    assert not result.ai_explained
+    assert result.summary.startswith("입력한 한 달 지출로 보면")
+    assert "새는 돈" not in result.summary
+    assert "줄여 볼 지출 세 가지에서" in result.summary

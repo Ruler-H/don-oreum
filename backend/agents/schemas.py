@@ -201,6 +201,10 @@ class LocalCurrencySaving(Contract):
     excluded_merchants: list[str] = Field(
         default_factory=list, description="외식·카페·장보기지만 뺀 가맹점 (대형마트·프랜차이즈 등)"
     )
+    estimated: bool = Field(
+        default=False,
+        description="거래 내역 없이 입력한 식비·카페 전부로 잡은 최대치인지 (배달·대형마트 포함)",
+    )
 
     @model_validator(mode="after")
     def _saving(self) -> Self:

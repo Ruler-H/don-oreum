@@ -339,10 +339,16 @@ def spending_data(req: QuickPlanRequest) -> Data:
                 else None
             ),
         )
-    summary = statement.from_categories(
-        req.category_spending or [], monthly_income=req.monthly_income, user_id=GUEST_ID
+    summary = statement.with_committed(
+        statement.from_categories(
+            req.category_spending or [], monthly_income=req.monthly_income, user_id=GUEST_ID
+        ),
+        req.committed,
     )
-    return statement.with_committed(summary, req.committed), [], None
+    # 거래 내역이 없어 새는 돈은 못 찾지만, 목표까지 모자란 돈은 입력한 항목에서 줄일 곳을 짚는다
+    cuts = statement.suggest_cuts(summary, products.needed_monthly(goal_of(req)))
+    local = statement.local_estimate(summary) if req.region != "제주 외 지역" else None
+    return summary, cuts, local
 
 
 async def _run_full(
@@ -396,6 +402,16 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
             "거래 내역이 없어 새는 돈 찾기는 하지 않았고, 카드 실적·자동이체 우대 조건은 "
             "'확인 필요'로 두고 예상 금리에 넣지 않았어요.",
         ]
+        if spending.leaks:
+            basis.append(
+                "목표 기간 안에 모으기에 모자란 만큼, 입력한 항목에서 줄일 금액을 "
+                f"항목마다 {statement.CUT_RATIO:.0%} 안에서 제안했어요."
+            )
+        if spending.local_currency and spending.local_currency.estimated:
+            basis.append(
+                "탐나는전 적립은 입력한 식비·카페를 모두 동네 가맹점에서 결제할 때의 최대치예요 "
+                "(배달·대형마트·프랜차이즈 결제는 적립이 안 돼요)."
+            )
     basis.append(
         "재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
         if req.employment_type

@@ -319,7 +319,10 @@ async def build_plan(
     run = run or _gather
     local_value = local if local is not None and local.monthly_saving > 0 else None
     with_local = {"local_currency": local_value, "transactions_known": transactions_known}
-    numbers = spending.numbers_only(summary, leaks).model_copy(update=with_local)
+    from_input = not transactions_known  # 항목별 입력: 기간·'줄여 볼 지출' 문구가 다르다
+    numbers = spending.numbers_only(summary, leaks, from_input=from_input).model_copy(
+        update=with_local
+    )
     basis = products.deposit_basis(numbers, goal)
 
     def partial(section: Section, result: Contract) -> None:
@@ -428,7 +431,10 @@ async def build_plan(
 
 
 async def _explain(profile, summary, leaks, with_local) -> SpendingAnalysis:
-    analysis = await asyncio.to_thread(spending.explain, profile, summary, leaks)
+    from_input = not with_local.get("transactions_known", True)
+    analysis = await asyncio.to_thread(
+        spending.explain, profile, summary, leaks, from_input=from_input
+    )
     return analysis.model_copy(update=with_local)
 
 
@@ -568,7 +574,9 @@ async def _revise_if_needed(
     paths = {i.path for i in errors}
     spending_analysis = planner_input.spending
     if any(p.startswith("spending.") for p in paths):
-        spending_analysis = spending.numbers_only(summary, leaks).model_copy(
+        spending_analysis = spending.numbers_only(
+            summary, leaks, from_input=not planner_input.spending.transactions_known
+        ).model_copy(
             update={
                 "local_currency": planner_input.spending.local_currency,
                 "transactions_known": planner_input.spending.transactions_known,

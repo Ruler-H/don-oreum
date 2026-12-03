@@ -511,6 +511,12 @@ export interface components {
        * @description 외식·카페·장보기지만 뺀 가맹점 (대형마트·프랜차이즈 등)
        */
       excluded_merchants?: string[];
+      /**
+       * Estimated
+       * @description 거래 내역 없이 입력한 식비·카페 전부로 잡은 최대치인지 (배달·대형마트 포함)
+       * @default false
+       */
+      estimated: boolean;
     };
     /**
      * PolicySavingsOption

@@ -43,7 +43,10 @@ export function SpendingSection({ spending }: Props) {
 
       {top.length > 0 ? (
         <>
-          <h3 className="subsection-title">새는 돈 TOP {top.length}</h3>
+          <h3 className="subsection-title">
+            {/* 항목별 입력은 거래가 없어 '새는 돈'이 아니라 목표를 위해 줄여 볼 항목 */}
+            {spending.transactions_known ? `새는 돈 TOP ${top.length}` : '목표를 위해 줄여 볼 지출'}
+          </h3>
           <ol className="leaks">
             {top.map((leak) => (
               <LeakItem key={leakKey(leak)} leak={leak} />
@@ -87,6 +90,7 @@ function leakKey(leak: Leak): string {
 /** 횟수 라벨. 구독은 횟수가 아니라 서비스 수(제목의 'N개')라 '월 4회' 대신 결제 방식을 쓴다 */
 function frequencyLabel(leak: Leak): string {
   if (leak.leak_type === 'subscription') return '매달 자동 결제';
+  if (leak.monthly_count === 0) return '입력한 한 달 지출'; // 항목별 입력 (횟수를 모른다)
   return `월 ${formatCount(leak.monthly_count)}`;
 }
 
@@ -164,7 +168,13 @@ function CategoryBars({
   );
 }
 
-const SUBCATEGORY_LABEL: Record<string, string> = { 외식: '외식', 커피: '카페', 장보기: '장보기' };
+const SUBCATEGORY_LABEL: Record<string, string> = {
+  외식: '외식',
+  커피: '카페',
+  장보기: '장보기',
+  식비: '식비',
+  카페: '카페',
+};
 
 /** 제주 지역화폐: 숫자는 백엔드 계산값 그대로 */
 function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
@@ -174,7 +184,9 @@ function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
       <h3 id="local-title" className="subsection-title">
         제주 {saving.name}으로 결제하면
       </h3>
-      <p className="local__saving num">매달 {formatWon(saving.monthly_saving)} 돌려받아요</p>
+      <p className="local__saving num">
+        {saving.estimated ? '최대 ' : ''}매달 {formatWon(saving.monthly_saving)} 돌려받아요
+      </p>
       <p>
         {saving.items
           .map(
@@ -187,6 +199,8 @@ function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
       </p>
       <p className="muted local__note">
         {saving.policy_note}. 적립은 연매출 10억 원 이하 가맹점 결제만 돼요.
+        {saving.estimated &&
+          ' 입력한 식비·카페를 모두 동네 가맹점에서 결제할 때의 최대치예요 (배달·대형마트·프랜차이즈는 적립이 안 돼요).'}
       </p>
       {(saving.included_merchants?.length ?? 0) > 0 && (
         <p className="local__merchants">

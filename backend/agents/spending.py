@@ -71,6 +71,15 @@ SYSTEM = """너는 제주 청년의 지출을 설명하는 머니 코치다.
 - 투자 권유나 특정 금융상품 추천은 하지 않는다."""
 
 
+INPUT_NOTE = """
+
+이 사용자는 거래 내역 대신 항목별 한 달 지출을 직접 입력했다.
+- 기간은 '최근 몇 개월'이 아니라 {months} 자리표시자(입력한 한 달 지출)로 쓴다.
+- 새는 돈 TOP 의 항목은 새는 돈이 아니라, 목표 기간 안에 모으려고 줄여 볼 지출이다.
+  '새는 돈'이라는 말을 쓰지 말고 '줄여 볼 지출'이라고 쓴다.
+- 심야·충동 같은 소비 습관은 모르므로 짐작하지 않는다."""
+
+
 class LeakNote(Contract):
     rank: int = Field(ge=1, le=TOP_LEAKS, description="새는 돈 순위")
     explanation: str = Field(description="왜 새는 돈인지 1~2문장 (자리표시자 사용)")
@@ -92,17 +101,27 @@ def analyze_spending(profile: UserProfile, months: int = tools.DEFAULT_MONTHS) -
     return explain(profile, summary, leaks)
 
 
-def explain(profile: UserProfile, summary: SpendingSummary, leaks: list[Leak]) -> SpendingAnalysis:
-    """계산된 요약·새는 돈에 설명 문장을 붙인다. Gemini 가 실패하면 템플릿 문장을 쓴다."""
+def explain(
+    profile: UserProfile,
+    summary: SpendingSummary,
+    leaks: list[Leak],
+    *,
+    from_input: bool = False,
+) -> SpendingAnalysis:
+    """계산된 요약·새는 돈에 설명 문장을 붙인다. Gemini 가 실패하면 템플릿 문장을 쓴다.
+
+    from_input: 거래 내역이 아니라 사용자가 입력한 항목별 한 달 지출이다. 기간은 '입력한 한 달'이고,
+    leaks 는 새는 돈이 아니라 목표를 위해 줄여 볼 지출(statement.suggest_cuts)이다.
+    """
     top = leaks[:TOP_LEAKS]
     if not top:  # 새는 돈이 없으면(항목별 직접 입력 등) 설명할 것이 수입·지출뿐이라 템플릿 문장
-        return numbers_only(summary, leaks)
-    summary_values = _summary_values(summary, top)
+        return numbers_only(summary, leaks, from_input=from_input)
+    summary_values = _summary_values(summary, top, from_input=from_input)
     leak_values = [_leak_values(leak) for leak in top]
 
-    narrative = _narrate(profile, summary, top, summary_values, leak_values)
+    narrative = _narrate(profile, summary, top, summary_values, leak_values, from_input=from_input)
     if narrative is None:
-        return numbers_only(summary, leaks)
+        return numbers_only(summary, leaks, from_input=from_input)
     text = " ".join(render(t, summary_values) for t in (narrative.headline, narrative.closing))
     notes = {
         n.rank: (
@@ -114,7 +133,9 @@ def explain(profile: UserProfile, summary: SpendingSummary, leaks: list[Leak]) -
     return _analysis(summary, leaks, notes, text, ai_explained=True)
 
 
-def numbers_only(summary: SpendingSummary, leaks: list[Leak]) -> SpendingAnalysis:
+def numbers_only(
+    summary: SpendingSummary, leaks: list[Leak], *, from_input: bool = False
+) -> SpendingAnalysis:
     """Gemini 없이 숫자와 템플릿 문장만으로 분석 결과를 만든다.
 
     상품 비교·플래너는 숫자만 쓰므로, 오케스트레이터는 이것을 먼저 만들어
@@ -124,7 +145,12 @@ def numbers_only(summary: SpendingSummary, leaks: list[Leak]) -> SpendingAnalysi
     notes = {
         i + 1: (leak.reason, DEFAULT_TIPS.get(leak.leak_type, "")) for i, leak in enumerate(top)
     }
-    text = _fallback_summary(_summary_values(summary, top)) if top else _no_leak_summary(summary)
+    if not top:
+        text = _no_leak_summary(summary)
+    elif from_input:
+        text = _input_summary(_summary_values(summary, top, from_input=True))
+    else:
+        text = _fallback_summary(_summary_values(summary, top))
     return _analysis(summary, leaks, notes, text, ai_explained=False)
 
 
@@ -164,13 +190,17 @@ def _narrate(
     top: list[Leak],
     summary_values: dict[str, str],
     leak_values: list[dict[str, str]],
+    *,
+    from_input: bool = False,
 ) -> SpendingNarrative | None:
     prompt = _prompt(profile, summary, top, summary_values, leak_values)
+    if from_input:
+        prompt += INPUT_NOTE
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             # SQL 이 이미 계산한 숫자를 설명하는 일이라 빠른 모델로 충분하다
             narrative = generate_json(prompt, SpendingNarrative, system=SYSTEM, light=True)
-            _validate(narrative, len(top))
+            _validate(narrative, len(top), from_input=from_input)
             return narrative
         except (LLMError, NarrationError) as exc:
             logger.warning("지출 설명 생성 실패 (%d/%d): %s", attempt, MAX_ATTEMPTS, exc)
@@ -181,7 +211,10 @@ def _narrate(
     return None
 
 
-def _validate(narrative: SpendingNarrative, top_count: int) -> None:
+def _validate(narrative: SpendingNarrative, top_count: int, *, from_input: bool = False) -> None:
+    texts = (narrative.headline, narrative.closing, *(n.explanation for n in narrative.leak_notes))
+    if from_input and any("새는 돈" in text for text in texts):
+        raise NarrationError("입력한 지출이라 '새는 돈'이 아니라 '줄여 볼 지출'로 쓰세요")
     if sorted(n.rank for n in narrative.leak_notes) != list(range(1, top_count + 1)):
         raise NarrationError(f"leak_notes 순위는 1~{top_count} 가 하나씩 있어야 합니다")
     check_template(narrative.headline, SUMMARY_FIELDS)
@@ -236,10 +269,12 @@ def _prompt(
     )
 
 
-def _summary_values(summary: SpendingSummary, top: list[Leak]) -> dict[str, str]:
+def _summary_values(
+    summary: SpendingSummary, top: list[Leak], *, from_input: bool = False
+) -> dict[str, str]:
     top_saving = sum(leak.reducible_amount for leak in top)
     return {
-        "months": f"최근 {summary.months}개월",
+        "months": "입력한 한 달 지출" if from_input else f"최근 {summary.months}개월",
         "income": won(summary.monthly_income),
         "spending": won(summary.monthly_spending),
         "capacity": won(summary.savings_capacity),
@@ -265,6 +300,15 @@ def _subscription_names(leak: Leak) -> str | None:
         return None
     names = leak.reason[leak.reason.index("(") + 1 : leak.reason.index(")")]
     return None if any(ch.isdigit() for ch in names) else names
+
+
+def _input_summary(values: dict[str, str]) -> str:
+    """항목별 입력: 목표를 위해 줄여 볼 지출이 있을 때."""
+    return (
+        f"{values['months']}로 보면 매달 {values['income']}을 벌고 {values['spending']}을 써요. "
+        f"줄여 볼 지출 {values['top_count']}에서 매달 {values['top_saving']}을 아끼면 "
+        f"1년이면 {values['top_yearly']}을 더 모을 수 있어요."
+    )
 
 
 def _fallback_summary(values: dict[str, str]) -> str:

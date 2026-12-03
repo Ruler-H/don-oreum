@@ -472,3 +472,56 @@ def test_거래가_파일_기간_밖이면_거절한다():
     txs = [tx(1, 0, 9_000, "동네 식당", "식비", "외식")]
     with pytest.raises(StatementError, match="기간 밖"):
         statement.period(txs, (date(2026, 9, 5), date(2026, 10, 5)))
+
+
+# ---------------------------------------------------------------------------
+# 항목별 입력: 줄일 곳 제안, 탐나는전 최대 추정
+# ---------------------------------------------------------------------------
+
+
+def _categories(income: int, **amounts: int):
+    return statement.from_categories(
+        [CategoryInput(category=c, monthly_amount=a) for c, a in amounts.items()],
+        monthly_income=income,
+    )
+
+
+def test_목표까지_모자란_돈을_큰_항목에서_비율대로_나눠_줄일_곳으로_제안한다():
+    # 소득 250만 - 지출 180만 = 여력 70만, 목표에 매달 82만 필요 → 12만 원 모자람
+    summary = _categories(2_500_000, 주거=800_000, 식비=500_000, 쇼핑=300_000, 여가=200_000)
+
+    cuts = statement.suggest_cuts(summary, 820_000)
+
+    assert [(c.title, c.reducible_amount) for c in cuts] == [
+        ("식비", 60_000),
+        ("쇼핑", 36_000),
+        ("여가", 24_000),
+    ]
+    assert sum(c.reducible_amount for c in cuts) == 120_000
+    assert cuts[0].reason == (
+        "입력한 식비 지출 월 50만 원 중 6만 원을 줄이면 목표 기간 안에 모으는 데 보탤 수 있어요."
+    )
+    assert all(c.leak_type == LeakType.OTHER and c.tip for c in cuts)
+
+
+def test_한_항목은_20퍼센트까지만_줄이자고_하고_고정비는_건드리지_않는다():
+    summary = _categories(2_000_000, 주거=1_500_000, 식비=300_000)  # 여력 20만
+
+    cuts = statement.suggest_cuts(summary, 1_000_000)  # 80만 모자람
+
+    assert [(c.title, c.reducible_amount) for c in cuts] == [("식비", 60_000)]  # 30만의 20%
+
+
+def test_여력이_충분하면_제안하지_않는다():
+    assert statement.suggest_cuts(_categories(3_000_000, 식비=500_000), 500_000) == []
+
+
+def test_탐나는전은_입력한_식비_카페_전부로_잡은_최대치():
+    summary = _categories(2_500_000, 주거=800_000, 식비=400_000, 카페=100_000, 쇼핑=200_000)
+
+    saving = statement.local_estimate(summary, today=date(2026, 12, 7))
+
+    assert saving.estimated
+    assert saving.eligible_monthly_spending == 500_000
+    assert saving.monthly_saving == 50_000  # 10% (12월 한도 200만 원 안)
+    assert saving.included_merchants == []

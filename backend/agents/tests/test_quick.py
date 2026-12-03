@@ -476,3 +476,49 @@ def test_적금_금액_근거는_항목별_입력이면_저축_여력_지출_정
     assert (none.capacity_label, none.savings_capacity) == ("월 소득의 절반 (가정)", 1_200_000)
     assert committed.capacity_label == "월 소득의 절반에서 넣고 있는 적금을 뺀 금액 (가정)"
     assert committed.savings_capacity == 1_000_000
+
+
+def test_항목별_입력으로_목표가_모자라면_줄일_곳과_탐나는전까지_계획에_넣는다(mocked):  # noqa: F811
+    from agents.schemas import CategoryInput
+
+    # 소득 250만 - 지출 180만 = 여력 70만. 1,000만 원 12개월 → 매달 84만 필요 (14만 모자람)
+    req = REQ.model_copy(
+        update={
+            "region": "제주시",
+            "monthly_income": 2_500_000,
+            "goal_amount": 10_000_000,
+            "category_spending": [
+                CategoryInput(category="주거", monthly_amount=800_000),
+                CategoryInput(category="식비", monthly_amount=500_000),
+                CategoryInput(category="카페", monthly_amount=100_000),
+                CategoryInput(category="쇼핑", monthly_amount=400_000),
+            ],
+        }
+    )
+
+    result = asyncio.run(quick.run_quick(req))
+
+    cuts = {leak.title: leak.reducible_amount for leak in result.spending.leaks}
+    assert sum(cuts.values()) >= 140_000 and set(cuts) <= {"식비", "카페", "쇼핑"}
+    assert result.products.deposit_basis.deposit == 840_000  # 줄인 만큼 목표 금액을 넣는다
+    titles = [a.title for a in result.plan.actions]
+    assert any(t.endswith("줄이기") for t in titles)
+    local = result.spending.local_currency
+    assert local is not None and local.estimated and local.eligible_monthly_spending == 600_000
+    assert any(a.action_type == "use_local_currency" for a in result.plan.actions)
+    assert result.guardrail.verdict == "pass"
+    assert any("20% 안에서 제안" in a for a in result.assumptions)
+    assert any("최대치" in a for a in result.assumptions)
+
+
+def test_제주_밖이면_탐나는전_추정을_하지_않는다(mocked):  # noqa: F811
+    from agents.schemas import CategoryInput
+
+    req = REQ.model_copy(
+        update={
+            "region": "제주 외 지역",
+            "category_spending": [CategoryInput(category="식비", monthly_amount=400_000)],
+        }
+    )
+
+    assert asyncio.run(quick.run_quick(req)).spending.local_currency is None
