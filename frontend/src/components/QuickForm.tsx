@@ -33,13 +33,16 @@ const COMPANY_SIZES: CompanySize[] = ['중소기업', '중견기업', '대기업
 const WORKPLACES: Workplace[] = ['제주시', '서귀포시', '제주 외 지역'];
 const NOT_CHOSEN = '';
 const MAN = 10_000;
+// 숫자 칸을 다 지웠을 때 0 으로 바꾸지 않는다 (0 이 남아 '033' 처럼 이어 붙는 문제)
+type NumberField = number | '';
+const toNumberField = (raw: string): NumberField => (raw === '' ? '' : Number(raw));
 
 // 부스에서 바로 눌러 볼 수 있게 미리 채워 둔다
 const DEFAULTS = {
-  age: 27,
+  age: 27 as NumberField,
   region: '제주시' as QuickPlanRequest['region'],
-  incomeMan: 250,
-  goalMan: 600,
+  incomeMan: 250 as NumberField,
+  goalMan: 600 as NumberField,
   months: 12,
   housing: '월세' as QuickPlanRequest['housing'],
   marital: '미혼' as QuickPlanRequest['marital_status'],
@@ -120,10 +123,10 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
     event.preventDefault();
     onSubmit(
       {
-        age: form.age,
+        age: Number(form.age),
         region: form.region,
-        monthly_income: form.incomeMan * MAN,
-        goal_amount: form.goalMan * MAN,
+        monthly_income: Number(form.incomeMan) * MAN,
+        goal_amount: Number(form.goalMan) * MAN,
         goal_months: form.months,
         housing: form.housing,
         marital_status: form.marital,
@@ -161,7 +164,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
           max={39}
           required
           value={form.age}
-          onChange={(e) => set('age', Number(e.target.value))}
+          onChange={(e) => set('age', toNumberField(e.target.value))}
         />
       </label>
       <label className="quick__field">
@@ -184,7 +187,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
           max={2000}
           required
           value={form.incomeMan}
-          onChange={(e) => set('incomeMan', Number(e.target.value))}
+          onChange={(e) => set('incomeMan', toNumberField(e.target.value))}
         />
       </label>
       <label className="quick__field">
@@ -196,7 +199,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
           max={50000}
           required
           value={form.goalMan}
-          onChange={(e) => set('goalMan', Number(e.target.value))}
+          onChange={(e) => set('goalMan', toNumberField(e.target.value))}
         />
       </label>
       <label className="quick__field">
@@ -312,7 +315,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
             value={spending}
             onChange={changeSpending}
             onBusy={setReading}
-            incomeMan={form.incomeMan}
+            incomeMan={Number(form.incomeMan)}
             committedMan={committedMan}
           />
 
