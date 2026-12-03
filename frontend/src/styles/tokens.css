@@ -114,6 +114,7 @@
   /* ---- 움직임 (prefers-reduced-motion 이면 base.css 가 끈다) ----------- */
   --duration-fast: 150ms;
   --duration-step: 500ms;
+  --duration-layout: 700ms; /* 진행 화면이 가운데에서 왼쪽으로 옮겨 가는 시간 */
   --duration-pulse: 1.4s;
   --ease-climb: cubic-bezier(0.3, 0.7, 0.3, 1);
 

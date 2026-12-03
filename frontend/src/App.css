@@ -2065,6 +2065,21 @@
     grid-template-columns: var(--aside-width) minmax(0, 1fr);
     align-items: start;
     gap: var(--space-6);
+    container-type: inline-size; /* 가운데 위치 계산(cqw)의 기준 */
+  }
+
+  /* 오른쪽에 보일 결과가 아직 없으면(분석 시작 직후·오류) 진행 화면을 가운데에 두고,
+     첫 결과가 나오면 왼쪽 칸 자리로 미끄러진다. 자리(그리드)는 그대로라 배치가 흔들리지 않는다 */
+  .result__aside {
+    transition: transform var(--duration-layout) var(--ease-climb);
+  }
+
+  .result[data-centered='true'] .result__aside {
+    transform: translateX(calc((100cqw - var(--aside-width)) / 2));
+  }
+
+  .result[data-centered='false'] .result__main {
+    animation: result-in var(--duration-layout) var(--ease-climb);
   }
 
   /* 칸 안 스크롤은 두지 않는다. 늘 따라오되, 화면보다 긴 칸은 아래가 바닥에 닿은 뒤 고정 (useStickyTop) */
@@ -2340,4 +2355,11 @@
 .guard__how {
   margin-top: var(--space-3);
   font-size: var(--font-size-caption);
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-6));
+  }
 }

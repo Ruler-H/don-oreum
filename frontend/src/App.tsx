@@ -144,7 +144,15 @@ export function App() {
         )}
 
         {persona && (
-          <div ref={result} className="result">
+          <div
+            ref={result}
+            className="result"
+            // 오른쪽에 보일 결과가 아직 없으면 진행 화면을 가운데에 두고, 첫 결과가 나오면 왼쪽으로 민다
+            data-centered={
+              (state.status === 'loading' && !hasPartials(state.partials)) ||
+              state.status === 'error'
+            }
+          >
             {/* 큰 화면에서는 왼쪽(요약·단계·진행 상황)과 오른쪽(상세) 2단, 모바일은 한 줄 흐름 */}
             <div
               ref={aside}
@@ -251,8 +259,12 @@ export function App() {
 }
 
 /** 먼저 끝난 단계의 카드 (계획·가드레일이 끝나면 최종 결과로 바뀐다) */
+function hasPartials(partials: Partials): boolean {
+  return Boolean(partials.spending || partials.benefits || partials.products);
+}
+
 function EarlyResults({ partials }: { partials: Partials }) {
-  if (!partials.spending && !partials.benefits && !partials.products) return null;
+  if (!hasPartials(partials)) return null;
   return (
     <>
       <p className="early-note">

@@ -1264,8 +1264,12 @@ describe('App', () => {
     render(<App />);
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
     expect(screen.queryByRole('heading', { name: '2. 혜택 찾기' })).not.toBeInTheDocument();
+    // 오른쪽에 보일 결과가 없는 동안은 진행 화면을 가운데에 둔다 (큰 화면 CSS)
+    const result = document.querySelector('.result')!;
+    expect(result).toHaveAttribute('data-centered', 'true');
 
     act(() => onPartial({ section: 'benefits', data: PLAN.benefits }));
+    expect(result).toHaveAttribute('data-centered', 'false'); // 첫 결과가 나오면 왼쪽으로
     act(() => onPartial({ section: 'products', data: PLAN.products }));
 
     expect(screen.getByRole('heading', { name: '2. 혜택 찾기' })).toBeInTheDocument();
