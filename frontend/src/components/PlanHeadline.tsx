@@ -146,6 +146,8 @@ type HillRow = { label: string; sub: string; months: number | null };
 /**
  * 시나리오별 목표까지 걸리는 개월을 오름 높이로 비교한다 (낮을수록 빨리 닿는다).
  * 목표 기간은 가로 점선이고, 선 아래(기간 안)에 들어오는 오름만 초록으로 칠한다.
+ * 선을 넘는 오름은 넘친 부분을 옅은 점선으로 그리고 'N개월 늦음'을 붙인다
+ * (높이 솟은 오름이 '목표를 넘어섰다'는 좋은 뜻으로 읽히지 않게).
  */
 function PaceHills({ rows, goalMonths }: { rows: HillRow[]; goalMonths: number }) {
   const heights = rows.map((r) => r.months ?? OVER_TEN_YEARS_MONTHS);
@@ -158,40 +160,48 @@ function PaceHills({ rows, goalMonths }: { rows: HillRow[]; goalMonths: number }
       style={{ '--goal': ratio(goalMonths), '--columns': rows.length } as CSSProperties}
     >
       <dl className="hills__list" aria-label="목표까지 걸리는 기간 비교">
-        {rows.map((row, i) => (
-          <div
-            key={row.label}
-            className="hills__item"
-            data-within={row.months !== null && row.months <= goalMonths}
-          >
-            <dt>
-              {row.label} <span className="hills__sub num">{row.sub}</span>
-            </dt>
-            <dd style={{ '--height': ratio(heights[i]) } as CSSProperties}>
-              <svg
-                className="hills__hill"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                {/* 아래가 넓고 꼭대기가 완만한 오름 (높이에 맞춰 늘어난다) */}
-                <path d="M0 100 C22 100 28 0 50 0 C72 0 78 100 100 100 Z" />
-              </svg>
-              <span className="hills__value num">
-                {/* 색만으로 구분하지 않게 기간 안에 드는 오름에는 글자도 붙인다 */}
-                {row.months !== null && row.months <= goalMonths && (
-                  <span className="hills__within">기간 안</span>
-                )}
-                {row.months === null ? OVER_TEN_YEARS : `${row.months}개월`}
-              </span>
-            </dd>
-          </div>
-        ))}
+        {rows.map((row, i) => {
+          const within = row.months !== null && row.months <= goalMonths;
+          // 오름 높이 가운데 목표선 아래 몫 (넘치는 오름만)
+          const below = within ? 1 : Math.min(1, ratio(goalMonths) / ratio(heights[i]));
+          return (
+            <div key={row.label} className="hills__item" data-within={within}>
+              <dt>
+                {row.label} <span className="hills__sub num">{row.sub}</span>
+              </dt>
+              <dd style={{ '--height': ratio(heights[i]), '--below': below } as CSSProperties}>
+                {!within && <Hill className="hills__hill hills__hill--over" />}
+                <Hill className="hills__hill" />
+                <span className="hills__value num">
+                  {/* 색만으로 구분하지 않게 기간 안·밖을 글자로도 붙인다 */}
+                  <span className={within ? 'hills__within' : 'hills__late'}>
+                    {within ? '기간 안' : lateText(row.months, goalMonths)}
+                  </span>
+                  {row.months === null ? OVER_TEN_YEARS : `${row.months}개월`}
+                </span>
+              </dd>
+            </div>
+          );
+        })}
       </dl>
       <p className="hills__goal" aria-hidden="true">
         <span className="num">목표 {goalMonths}개월</span>
       </p>
     </div>
+  );
+}
+
+/** 목표 기간보다 늦는 개월 (차이만 화면에서 뺀다). 10년 넘게면 개월을 알 수 없어 '기간 밖' */
+function lateText(months: number | null, goalMonths: number): string {
+  return months === null ? '기간 밖' : `${months - goalMonths}개월 늦음`;
+}
+
+/** 아래가 넓고 꼭대기가 완만한 오름 (높이에 맞춰 늘어난다) */
+function Hill({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 100 C22 100 28 0 50 0 C72 0 78 100 100 100 Z" />
+    </svg>
   );
 }
 

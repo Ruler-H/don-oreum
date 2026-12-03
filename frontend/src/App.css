@@ -1356,6 +1356,19 @@
   fill: var(--color-primary);
 }
 
+/* 목표선을 넘는 오름: 선 아래만 칠하고, 넘친 부분은 옅은 바탕 + 점선 테두리 ('늦음') */
+.hills__item[data-within='false'] .hills__hill:not(.hills__hill--over) {
+  clip-path: inset(calc((1 - var(--below)) * 100%) 0 0 0);
+}
+
+.hills__hill--over {
+  fill: var(--color-border);
+  stroke: var(--color-chart-neutral);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
 .hills__value {
   position: absolute;
   z-index: 1; /* 목표선이 지나가도 글자가 위에 */
@@ -1992,7 +2005,8 @@
   color: var(--color-text-muted);
 }
 
-.hills__within {
+.hills__within,
+.hills__late {
   display: block;
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-strong);

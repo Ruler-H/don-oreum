@@ -1093,8 +1093,14 @@ describe('App', () => {
       }),
     ).toBeInTheDocument();
     const pace = screen.getByLabelText('목표까지 걸리는 기간 비교');
-    expect(pace).toHaveTextContent('지금 속도 매달 53만 2,800원57개월');
-    expect(pace).toHaveTextContent('49개월');
+    expect(pace).toHaveTextContent('지금 속도 매달 53만 2,800원33개월 늦음57개월');
+    // 목표선을 넘는 오름은 기간 밖이라고 글자로도 알린다 (높이가 좋은 뜻으로 읽히지 않게)
+    expect(pace).toHaveTextContent('25개월 늦음49개월');
+    expect(
+      [...pace.querySelectorAll('.hills__item')].map((el) =>
+        el.querySelector('.hills__hill--over') ? 'over' : 'within',
+      ),
+    ).toEqual(['over', 'over']);
     expect(screen.getByText('계획대로 하면 목표 24개월보다 25개월 늦어요')).toBeInTheDocument();
   });
 
@@ -1115,7 +1121,7 @@ describe('App', () => {
     expect(screen.getByText(/2년 뒤 전세 보증금 마련 · 목표/)).toHaveTextContent('3,000만 원');
     const pace = screen.getByLabelText('목표까지 걸리는 기간 비교');
     expect(pace).toHaveTextContent(
-      `적금만 (대출 없이) 보증금 3,000만 원${loan.months_without_loan}개월`,
+      `적금만 (대출 없이) 보증금 3,000만 원${(loan.months_without_loan ?? 0) - 24}개월 늦음${loan.months_without_loan}개월`,
     );
     expect(pace).toHaveTextContent(
       `대출보증 + 적금 직접 모을 돈 600만 원 · 매달 ${formatWon(PLAN.plan.monthly_saving_target)}기간 안${loan.months_to_own}개월`,

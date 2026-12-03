@@ -18,6 +18,7 @@ const LOCAL = new Set([
   '--columns',
   '--height',
   '--goal',
+  '--below', // 목표선을 넘는 오름에서 선 아래 몫
   '--area',
   '--share',
   '--policy',
