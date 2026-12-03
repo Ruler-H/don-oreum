@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { PolicySavingsOption } from '../api/types';
 import { formatRate, formatWon, productLabel } from '../lib/format';
 import { CountUpWon } from './CountUp';
+import { withJosa } from '../lib/josa';
 
 type Props = { option: PolicySavingsOption };
 
@@ -15,10 +16,10 @@ export function PolicySavingsCompare({ option }: Props) {
   return (
     <div className="policy" aria-labelledby="policy-title">
       <h3 id="policy-title" className="subsection-title">
-        정부가 보태 주는 {option.name}과 비교
+        정부가 보태 주는 {withJosa(option.name, '과')} 비교
       </h3>
       <p className="policy__extra">
-        정부가 보태 주니 {option.name}이{' '}
+        정부가 보태 주니 {withJosa(option.name, '이')}{' '}
         <span className="num">{formatWon(option.extra_amount)}</span> 더 많아요
       </p>
       <MaturityBars option={option} compare={compare} />

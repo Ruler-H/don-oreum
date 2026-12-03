@@ -1,5 +1,6 @@
 import type { GuardrailResult, UserPlan } from '../api/types';
 import { agentLabel } from '../lib/agents';
+import { withJosa } from '../lib/josa';
 
 /** 이번 결과가 평소와 다르게 만들어졌을 때 알린다 (스냅샷, 일부 에이전트 대체) */
 type Props = {
@@ -37,7 +38,10 @@ export function PlanNotice({ plan }: Props) {
   return (
     <div className="notice" role="status">
       {others.length > 0 && (
-        <p>{others.map(agentLabel).join(', ')}은(는) 시간이 오래 걸려 기본 결과로 대신했어요.</p>
+        <p>
+          {withJosa(others.map(agentLabel).join(', '), '은')} 시간이 오래 걸려 기본 결과로
+          대신했어요.
+        </p>
       )}
       {guardSkipped && (
         <p>

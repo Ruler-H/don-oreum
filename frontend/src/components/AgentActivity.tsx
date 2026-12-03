@@ -10,6 +10,7 @@ import {
   toolLabel,
   type AgentStatus,
 } from '../lib/agents';
+import { withJosa } from '../lib/josa';
 
 const STATUS_TEXT: Record<AgentStatus, string> = {
   waiting: '기다리는 중',
@@ -82,7 +83,10 @@ export function AgentActivity({ events, tools = [], only }: Props) {
                       <summary>
                         도구 <span className="num">{agentCalls.length}</span>개
                       </summary>
-                      <ul className="agents__tools" aria-label={`${agent.label}가 부른 MCP 도구`}>
+                      <ul
+                        className="agents__tools"
+                        aria-label={`${withJosa(agent.label, '가')} 부른 MCP 도구`}
+                      >
                         {agentCalls.map((call, i) => (
                           <li key={i} className="agents__tool" data-status={call.status}>
                             {toolLabel(call.tool)}
@@ -129,14 +133,17 @@ export function AgentSummary({
         </>
       )}
       {toolCount > 0 ? ' ' : '가 '}
-      <strong className="num">{total.toFixed(1)}초</strong> 만에 {madeWhat(steps)}을 만들었어요.
+      <strong className="num">{total.toFixed(1)}초</strong> 만에 {withJosa(madeWhat(steps), '을')}{' '}
+      만들었어요.
       {showGain && (
         <>
           {' '}
           {/* 실제로 함께 돈 분석 단계만 쓴다 (지출 정보가 없는 직접 입력은 혜택·적금 둘) */}
-          {parts.length >= 2 ? `${parts.join('·')}을 동시에 분석해` : '에이전트가 동시에 일해'},
-          하나씩 차례로 했다면 걸렸을 약 <span className="num">{sequential.toFixed(1)}초</span>보다
-          빨랐어요.
+          {parts.length >= 2
+            ? `${withJosa(parts.join('·'), '을')} 동시에 분석해`
+            : '에이전트가 동시에 일해'}
+          , 하나씩 차례로 했다면 걸렸을 약 <span className="num">{sequential.toFixed(1)}초</span>
+          보다 빨랐어요.
         </>
       )}
     </p>

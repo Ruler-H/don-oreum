@@ -4,6 +4,7 @@ import { formatWon, productLabel } from '../lib/format';
 import { emphasizeNumbers } from '../lib/emphasize';
 import { CountUpWon } from './CountUp';
 import { MaturityBars } from './PolicySavingsCompare';
+import { withJosa } from '../lib/josa';
 
 /** name 이 없으면(직접 입력) 'OO님,' 없이 시작한다 */
 type Props = {
@@ -73,8 +74,8 @@ export function PolicyHighlight({ policy }: { policy: PolicySavingsOption }) {
   return (
     <div className="headline__policy">
       <p className="headline__policy-lead">
-        {policy.open_now ? '지금 신청할 수 있는' : '다음 모집 때 들 수 있는'} {policy.name}과
-        비교하면
+        {policy.open_now ? '지금 신청할 수 있는' : '다음 모집 때 들 수 있는'}{' '}
+        {withJosa(policy.name, '과')} 비교하면
       </p>
       <p className="headline__policy-extra">
         정부가 보태 주니{' '}

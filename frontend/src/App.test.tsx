@@ -620,7 +620,7 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /은별/ }));
 
-    expect(await screen.findByText(/혜택 탐색은\(는\) 시간이 오래 걸려/)).toBeInTheDocument();
+    expect(await screen.findByText(/혜택 탐색은 시간이 오래 걸려/)).toBeInTheDocument();
   });
 
   it('에이전트가 부르는 MCP 도구를 그 아래에 보여 준다', async () => {

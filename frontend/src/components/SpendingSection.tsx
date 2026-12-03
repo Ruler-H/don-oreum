@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { formatCount, formatShare, formatWon } from '../lib/format';
 import { LeakIcon } from './LeakIcon';
 import { CountUpWon } from './CountUp';
+import { withJosa } from '../lib/josa';
 
 type Props = { spending: SpendingAnalysis };
 
@@ -182,7 +183,7 @@ function LocalCurrency({ saving }: { saving: LocalCurrencySaving }) {
     <div className="local" aria-labelledby="local-title">
       <p className="local__tag">제주 지역화폐</p>
       <h3 id="local-title" className="subsection-title">
-        제주 {saving.name}으로 결제하면
+        제주 {withJosa(saving.name, '으로')} 결제하면
       </h3>
       <p className="local__saving num">
         {saving.estimated ? '최대 ' : ''}매달 {formatWon(saving.monthly_saving)} 돌려받아요
