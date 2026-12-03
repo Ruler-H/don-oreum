@@ -60,6 +60,21 @@ describe('SpendingSection (항목별 입력)', () => {
     expect(screen.getByText('줄이면 매달 6만 원')).toBeInTheDocument();
   });
 
+  it("카테고리 그래프의 표시도 '새는 돈'이 아니라 '줄일 곳'", () => {
+    render(<SpendingSection spending={BY_CATEGORY} />);
+
+    const bars = screen.getByRole('list', { name: '카테고리별 월평균 지출' });
+    expect(bars).toHaveTextContent('식비줄일 곳');
+    expect(bars).not.toHaveTextContent('새는 돈');
+  });
+
+  it("거래 내역에서 찾은 곳은 그대로 '새는 돈'", () => {
+    render(<SpendingSection spending={{ ...BY_CATEGORY, transactions_known: true }} />);
+
+    const bars = screen.getByRole('list', { name: '카테고리별 월평균 지출' });
+    expect(bars).toHaveTextContent('식비새는 돈');
+  });
+
   it('탐나는전은 입력한 식비·카페 기준 최대치라고 밝힌다', () => {
     render(<SpendingSection spending={BY_CATEGORY} />);
 

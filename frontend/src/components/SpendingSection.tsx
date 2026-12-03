@@ -79,6 +79,7 @@ export function SpendingSection({ spending }: Props) {
       <CategoryBars
         categories={spending.category_breakdown}
         leaking={new Set([...top, ...patterns].map((l) => l.category))}
+        tag={spending.transactions_known ? '새는 돈' : '줄일 곳'}
       />
     </section>
   );
@@ -140,9 +141,12 @@ function IncomeSplit({ spending }: { spending: SpendingAnalysis }) {
 function CategoryBars({
   categories,
   leaking,
+  tag,
 }: {
   categories: CategorySpending[];
   leaking: Set<string>;
+  /** 거래 내역에서 찾은 새는 돈이면 '새는 돈', 항목별 입력에서 줄여 볼 항목이면 '줄일 곳' */
+  tag: string;
 }) {
   const top = Math.max(...categories.map((c) => c.share), 0.01);
   return (
@@ -152,7 +156,7 @@ function CategoryBars({
           <p className="bars__head">
             <span>
               {c.category}
-              {leaking.has(c.category) && <span className="bars__leak">새는 돈</span>}
+              {leaking.has(c.category) && <span className="bars__leak">{tag}</span>}
             </span>
             <span className="num">
               {formatWon(c.monthly_amount)} <span className="muted">{formatShare(c.share)}</span>
