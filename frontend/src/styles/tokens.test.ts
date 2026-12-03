@@ -38,6 +38,18 @@ describe('디자인 토큰', () => {
     expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g)).toBeNull();
   });
 
+  it('글꼴 이름이 불러오는 Pretendard 웹폰트가 등록하는 이름과 같다 (다르면 기기 기본 글꼴로 나온다)', () => {
+    const imported = base.match(/@import '([^']*pretendard[^']*)'/)?.[1];
+    expect(imported).toBeDefined();
+    // new URL(`…${변수}`, import.meta.url) 은 Vite 가 자산 경로로 바꾸므로 경로를 먼저 만든다
+    const fontPath = '../../node_modules/' + imported;
+    const fontCss = read(fontPath);
+    const registered = new Set([...fontCss.matchAll(/font-family:\s*'([^']+)'/g)].map((m) => m[1]));
+    const first = tokens.match(/--font-sans:\s*'([^']+)'/)?.[1];
+    expect(first).toBeDefined();
+    expect(registered).toContain(first);
+  });
+
   it('글자 크기는 4단계 토큰만 쓴다', () => {
     const sizes = [...sheets['App.css'].matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1]);
     const allowed = ['display', 'title', 'body', 'caption'].map((s) => `var(--font-size-${s})`);

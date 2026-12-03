@@ -76,7 +76,11 @@
   --status-wait: var(--color-text-secondary); /* 자격은 맞지만 다음 모집 대기 */
 
   /* ---- 글자: 4단계 ----------------------------------------------------- */
-  --font-sans: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  /* 'Pretendard Variable' 은 base.css 가 불러오는 npm pretendard 가변 글꼴(다이나믹 서브셋)이 등록하는 이름.
+     이름이 다르면 글꼴을 쓰지 않고 기기 기본 글꼴(Windows 는 맑은 고딕)로 넘어간다 (tokens.test.ts 가 검사) */
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace; /* MCP 도구 이름 같은 코드 식별자만 */
 
   --font-size-display: 1.75rem; /* 큰 숫자 (만기 금액, 서비스 이름) */

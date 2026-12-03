@@ -48,6 +48,13 @@ button {
   color: inherit;
 }
 
+/* 입력칸·선택 상자는 글꼴을 물려받지 않아 기기 기본 글꼴로 나온다 (고정폭 숫자도 함께 물려받게) */
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 a {
   color: var(--color-info);
 }
