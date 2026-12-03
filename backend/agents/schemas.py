@@ -961,10 +961,35 @@ class Verdict(StrEnum):
     BLOCK = "block"  # 내보내지 않고 안전한 대체 응답
 
 
+class CheckStatus(StrEnum):
+    PASS = "pass"
+    WARNING = "warning"
+    ERROR = "error"
+    SKIPPED = "skipped"  # Gemini 문장 검사를 못 함 (실패·시간 초과)
+
+
+class GuardrailCheck(Contract):
+    """가드레일 규칙 하나의 검사 기록 (화면의 '가드레일 점검 기록')."""
+
+    rule_id: str
+    group: Literal["표현", "숫자", "근거·자격", "개인정보"]
+    label: str = Field(description="무엇을 확인했는지 (사용자에게 보여 줄 짧은 문장)")
+    checked: int = Field(ge=0, description="검사한 대상 수 (문장·금액·행동)")
+    unit: str = Field(description="checked 의 단위 (문장, 개, 건)")
+    status: CheckStatus
+
+
 class GuardrailResult(Contract):
     verdict: Verdict
     issues: list[GuardrailIssue] = Field(default_factory=list)
     disclaimers: list[str] = Field(default_factory=list, description="응답 끝에 붙일 고지 문구")
+    checks: list[GuardrailCheck] = Field(
+        default_factory=list, description="규칙별 검사 기록 (모든 규칙, 통과한 것 포함)"
+    )
+    fixed: list[GuardrailIssue] = Field(
+        default_factory=list,
+        description="처음 검사에서 나와 고친 뒤 다시 검사해 해결된 문제 (재작성 과정)",
+    )
 
     @model_validator(mode="after")
     def _verdict(self) -> Self:

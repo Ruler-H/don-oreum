@@ -1049,10 +1049,44 @@ export interface components {
      */
     BenefitType: 'cash' | 'transport' | 'housing' | 'asset_matching' | 'loan' | 'tax' | 'other';
     /**
+     * CheckStatus
+     * @enum {string}
+     */
+    CheckStatus: 'pass' | 'warning' | 'error' | 'skipped';
+    /**
      * Eligibility
      * @enum {string}
      */
     Eligibility: 'eligible' | 'needs_check' | 'ineligible';
+    /**
+     * GuardrailCheck
+     * @description 가드레일 규칙 하나의 검사 기록 (화면의 '가드레일 점검 기록').
+     */
+    GuardrailCheck: {
+      /** Rule Id */
+      rule_id: string;
+      /**
+       * Group
+       * @enum {string}
+       */
+      group: '표현' | '숫자' | '근거·자격' | '개인정보';
+      /**
+       * Label
+       * @description 무엇을 확인했는지 (사용자에게 보여 줄 짧은 문장)
+       */
+      label: string;
+      /**
+       * Checked
+       * @description 검사한 대상 수 (문장·금액·행동)
+       */
+      checked: number;
+      /**
+       * Unit
+       * @description checked 의 단위 (문장, 개, 건)
+       */
+      unit: string;
+      status: components['schemas']['CheckStatus'];
+    };
     /** GuardrailIssue */
     GuardrailIssue: {
       /**
@@ -1079,6 +1113,16 @@ export interface components {
        * @description 응답 끝에 붙일 고지 문구
        */
       disclaimers?: string[];
+      /**
+       * Checks
+       * @description 규칙별 검사 기록 (모든 규칙, 통과한 것 포함)
+       */
+      checks?: components['schemas']['GuardrailCheck'][];
+      /**
+       * Fixed
+       * @description 처음 검사에서 나와 고친 뒤 다시 검사해 해결된 문제 (재작성 과정)
+       */
+      fixed?: components['schemas']['GuardrailIssue'][];
     };
     /**
      * HousingLoanOption

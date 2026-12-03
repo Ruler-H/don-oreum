@@ -29,8 +29,10 @@ from agents.narration import won
 from agents.planner import LOCAL_CURRENCY_REF, _recommended, _saved
 from agents.schemas import (
     ActionType,
+    CheckStatus,
     Contract,
     Eligibility,
+    GuardrailCheck,
     GuardrailInput,
     GuardrailIssue,
     GuardrailResult,
@@ -131,6 +133,7 @@ def check(inp: GuardrailInput, *, use_llm: bool = True) -> GuardrailResult:
         verdict=Verdict.REVISE if has_error else Verdict.PASS,
         issues=issues,
         disclaimers=DISCLAIMERS,
+        checks=_checks(inp, texts, issues, llm_ran=use_llm),
     )
 
 
@@ -139,6 +142,64 @@ def rules_only(inp: GuardrailInput) -> GuardrailResult:
     못 했다는 경고(LLM_CHECK_SKIPPED)를 남긴다. 규칙 검사는 결정적이라 바로 끝난다."""
     result = check(inp, use_llm=False)
     return result.model_copy(update={"issues": [*result.issues, _skipped()]})
+
+
+# 화면의 '가드레일 점검 기록' 순서와 문장: (규칙 ID, 묶음, 확인한 것, 단위)
+CHECKS: list[tuple[str, str, str, str]] = [
+    ("TEXT_FORBIDDEN", "표현", "'무조건'·수익 보장·원금 보장 같은 오인 표현이 없는지", "문장"),
+    ("TEXT_SECURITIES", "표현", "주식·코인·펀드 같은 투자상품이나 종목을 말하지 않는지", "문장"),
+    ("TEXT_ADVICE_LLM", "표현", "AI가 문장마다 투자 권유·결과 보장으로 읽히는지 한 번 더", "문장"),
+    ("TEXT_NUMBERS", "숫자", "문장 속 금액이 모두 코드가 계산한 값인지", "개"),
+    ("NUM_TARGET_FEASIBLE", "숫자", "월 목표 저축액이 모을 수 있는 금액 안인지", "건"),
+    ("NUM_PROJECTION", "숫자", "예상 모을 금액을 계산기로 다시 계산해 같은지", "건"),
+    ("REF_EXISTS", "근거·자격", "계획의 행동마다 앞 단계 결과에 근거가 있는지", "건"),
+    ("BENEFIT_INELIGIBLE", "근거·자격", "'해당 없음' 혜택을 신청하라고 하지 않는지", "건"),
+    ("BENEFIT_NEEDS_CHECK", "근거·자격", "'확인 필요' 혜택은 확인이 필요하다고 밝히는지", "건"),
+    ("PRIVACY_PII", "개인정보", "거래 ID·전화번호·이메일·주민번호가 보이지 않는지", "문장"),
+]
+
+
+def _checks(
+    inp: GuardrailInput,
+    texts: list[tuple[str, str]],
+    issues: list[GuardrailIssue],
+    *,
+    llm_ran: bool,
+) -> list[GuardrailCheck]:
+    """규칙마다 무엇을 몇 개 검사했고 결과가 어땠는지 (통과한 규칙도 남긴다)."""
+    actions = inp.plan.actions
+    benefit_actions = sum(a.action_type == ActionType.APPLY_BENEFIT for a in actions)
+    checked = {
+        "TEXT_NUMBERS": sum(len(AMOUNT.findall(text)) for _, text in texts),
+        "NUM_TARGET_FEASIBLE": 1,
+        "NUM_PROJECTION": 1,
+        "REF_EXISTS": len(actions),
+        "BENEFIT_INELIGIBLE": benefit_actions,
+        "BENEFIT_NEEDS_CHECK": benefit_actions,
+    }
+    skipped = not llm_ran or any(i.rule_id == "LLM_CHECK_SKIPPED" for i in issues)
+    result = []
+    for rule_id, group, label, unit in CHECKS:
+        found = {i.severity for i in issues if i.rule_id == rule_id}
+        if rule_id == "TEXT_ADVICE_LLM" and skipped:
+            status = CheckStatus.SKIPPED
+        elif Severity.ERROR in found:
+            status = CheckStatus.ERROR
+        elif Severity.WARNING in found:
+            status = CheckStatus.WARNING
+        else:
+            status = CheckStatus.PASS
+        result.append(
+            GuardrailCheck(
+                rule_id=rule_id,
+                group=group,
+                label=label,
+                checked=checked.get(rule_id, len(texts)),
+                unit=unit,
+                status=status,
+            )
+        )
+    return result
 
 
 def _skipped() -> GuardrailIssue:

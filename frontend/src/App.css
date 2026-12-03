@@ -2252,3 +2252,66 @@
 .steps__list[data-count='2'] {
   grid-template-columns: repeat(2, 1fr);
 }
+
+/* 가드레일 점검 기록: 규칙별 결과 (상태는 글자 + 색) */
+.guard__note,
+.guard__fixed {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-strong) solid var(--color-info);
+  background: var(--color-info-soft);
+  color: var(--color-text-secondary);
+}
+
+.guard__fixed ul {
+  margin-top: var(--space-1);
+  padding-left: var(--space-4);
+  list-style: disc;
+  font-size: var(--font-size-caption);
+}
+
+.guard__more {
+  margin-top: var(--space-3);
+}
+
+.guard__more summary {
+  cursor: pointer;
+  color: var(--color-info);
+}
+
+.guard__group .subsection-title {
+  margin-top: var(--space-4);
+}
+
+.guard__list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.guard__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  font-size: var(--font-size-caption);
+}
+
+.guard__status {
+  min-inline-size: 4.5em;
+  font-weight: var(--font-weight-strong);
+  color: var(--status-met);
+}
+
+.guard__item[data-status='warning'] .guard__status,
+.guard__item[data-status='error'] .guard__status {
+  color: var(--status-check);
+}
+
+.guard__item[data-status='skipped'] .guard__status {
+  color: var(--status-unmet);
+}
+
+.guard__how {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-caption);
+}

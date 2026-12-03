@@ -93,8 +93,8 @@
         "monthly_amount": 521600,
         "monthly_count": 6.0,
         "reducible_amount": 260000,
-        "reason": "밤늦은 시간대 온라인 쇼핑으로 52만 1,600원 지출이 잦았습니다.",
-        "tip": "장바구니에 담고 하루 뒤에 결제하면 26만 원을 아낄 수 있습니다.",
+        "reason": "밤늦게 온라인 쇼핑으로 52만 1,600원을 지출했습니다. 불필요한 장바구니 담기를 줄여봐요.",
+        "tip": "장바구니 담기 전 하루 동안 고민하고 26만 원을 아껴봐요.",
         "evidence_tx_ids": [
           "u003-0209",
           "u003-0206",
@@ -124,8 +124,8 @@
         "monthly_amount": 62033,
         "monthly_count": 11.3,
         "reducible_amount": 18000,
-        "reason": "카페에서 소액 결제가 11회 이어지며 6만 2,033원이 쓰였습니다.",
-        "tip": "텀블러를 들고 다니며 방문 횟수를 줄이면 1만 8,000원을 아낄 수 있습니다.",
+        "reason": "카페에서 잦은 소액 결제로 6만 2,033원이 나갔습니다.",
+        "tip": "텀블러를 들고 다니며 카페 방문을 줄이고 1만 8,000원을 모아봐요.",
         "evidence_tx_ids": [
           "u003-0204",
           "u003-0191",
@@ -197,7 +197,7 @@
     },
     "transactions_known": true,
     "capacity_assumption": null,
-    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 두 가지를 줄이면 아낄 금액 27만 8,000원으로 더 든든한 내일을 만들 수 있어요. 화이팅입니다!",
+    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 두 가지를 줄이면 매달 27만 8,000원을 아낄 수 있어요. 힘내세요!",
     "ai_explained": true
   },
   "benefits": {
@@ -597,7 +597,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "매달 30만 원씩 12개월 동안 꾸준히 납입하여 목표를 달성하면 우대금리를 적용받아 연 5%의 금리로 368만 2,490원을 모을 수 있어 추천합니다. 매월 성실히 납입하고 만기까지 유지하는 조건만으로도 우대 혜택을 모두 챙길 수 있습니다.",
+    "recommendation_reason": "12개월 동안 매달 30만 원씩 꾸준히 납입하여 목표 금액을 유지하면 우대 조건을 모두 채워 연 5%의 금리로 만기 시 368만 2,490원을 모을 수 있습니다. 매월 저축과 목표 달성이라는 두 가지 우대 조건을 모두 충족하기 쉬워 청년 인턴 기간 동안 목돈을 마련하기에 좋습니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 466917,
@@ -655,7 +655,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하여 우대금리를 챙기세요. 만기 전월까지 매달 빠짐없이 납입하면 만기 시점에 368만 2,490원이 모일 것으로 예상돼요.",
+        "detail": "매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하세요. 만기 전월까지 매달 빠짐없이 납입하고 만기일에 목표 금액을 유지하면 우대금리 혜택을 챙길 수 있습니다.",
         "monthly_impact": 300000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false
@@ -663,8 +663,8 @@
       {
         "order": 2,
         "action_type": "apply_benefit",
-        "title": "다음 청년미래적금 모집 공고 확인하기",
-        "detail": "지금은 신청 기간이 아니므로 이번 달에는 적금으로 저축을 시작하고, 다음 모집 공고가 나오면 자격을 확인하여 꼭 신청하세요. 만기를 채우면 일반 적금보다 77만 6,200원을 더 모을 것으로 예상돼요.",
+        "title": "청년미래적금 다음 모집 기다리기",
+        "detail": "지금은 신청 기간이 아니므로 이번 달에는 일반 적금으로 저축을 시작하고, 다음 모집 공고가 나오면 자격을 갖춰 신청하세요. 만기를 채우면 일반 적금보다 77만 6,200원을 더 모을 것으로 예상됩니다.",
         "monthly_impact": 0,
         "ref_id": "20260605005400113228",
         "conditional": false
@@ -672,8 +672,8 @@
       {
         "order": 3,
         "action_type": "use_local_currency",
-        "title": "연매출 10억 원 이하 가맹점에서 탐나는전 결제하기",
-        "detail": "평소 자주 가는 연매출 10억 원 이하 가맹점에서 탐나는전으로 결제하면 결제액의 10%를 포인트로 적립받아 현금처럼 쓸 수 있어요. 이번 달에 꾸준히 사용하면 1만 6,070원을 포인트로 돌려받아 생활비를 절약할 수 있어요.",
+        "title": "지역화폐로 포인트 적립하기",
+        "detail": "연매출 10억 원 이하 가맹점에서 결제할 때마다 10%를 포인트로 적립받아 현금처럼 사용하세요. 이번 달 지출을 통해 1만 6,070원을 포인트로 돌려받아 생활비를 절약할 수 있습니다.",
         "monthly_impact": 16070,
         "ref_id": "tamnajeon",
         "conditional": false
@@ -682,7 +682,7 @@
         "order": 4,
         "action_type": "cut_spending",
         "title": "심야 온라인 쇼핑 줄이기",
-        "detail": "밤늦게 물건을 바로 결제하지 말고 장바구니에 담아둔 뒤 다음 날 다시 고민하는 습관을 들여 보세요. 충동구매를 줄이는 것만으로도 이번 달에 26만 원을 거뜬히 아낄 수 있어요.",
+        "detail": "장바구니에 물건을 담기 전에 하루 동안 고민하는 습관을 들여 충동구매를 방지하세요. 결제 횟수를 줄이는 것만으로도 이번 달에 26만 원을 아낄 수 있습니다.",
         "monthly_impact": 260000,
         "ref_id": "late_night",
         "conditional": false
@@ -691,7 +691,7 @@
         "order": 5,
         "action_type": "cut_spending",
         "title": "카페 방문 횟수 줄이기",
-        "detail": "매일 습관적으로 들르는 카페 대신 개인 텀블러를 챙겨 다니며 음료를 직접 준비해 보세요. 불필요한 소액 결제를 줄이면 이번 달에 1만 8,000원을 추가로 저축할 수 있어요.",
+        "detail": "개인 텀블러를 챙겨 다니며 습관적으로 들르던 카페 방문을 조금씩 줄여보세요. 소액 결제를 줄이는 소소한 실천으로 이번 달에 1만 8,000원을 추가로 모을 수 있습니다.",
         "monthly_impact": 18000,
         "ref_id": "small_frequent",
         "conditional": false
@@ -703,7 +703,7 @@
     "current_monthly_saving": 466917,
     "monthly_gain": 294070,
     "current_pace_months": 8,
-    "summary": "이번 달부터 매달 30만 원을 꾸준히 저축하면 12개월이 걸려 만기 시점에 368만 2,490원이 모일 것으로 예상돼요. 새는 돈을 찾아내어 매달 27만 8,000원을 아끼는 저축 습관을 기르면 첫 목돈 마련 목표를 더욱 수월하게 달성할 수 있어요.",
+    "summary": "매달 30만 원을 꾸준히 저축하면 만기 시점에 368만 2,490원이 모일 것으로 예상돼요. 새는 돈을 줄여 저축 여력을 확보하면서 총 12개월 동안 계획을 실천해 보세요.",
     "ai_explained": true,
     "loan_option": null
   },
@@ -717,7 +717,90 @@
       "우대 금리는 조건을 채웠을 때만 적용돼요.",
       "혜택 자격과 금액은 운영 기관에서 최종 확인해 주세요.",
       "특정 금융상품 가입이나 투자를 권유하지 않아요."
-    ]
+    ],
+    "checks": [
+      {
+        "rule_id": "TEXT_FORBIDDEN",
+        "group": "표현",
+        "label": "'무조건'·수익 보장·원금 보장 같은 오인 표현이 없는지",
+        "checked": 17,
+        "unit": "문장",
+        "status": "pass"
+      },
+      {
+        "rule_id": "TEXT_SECURITIES",
+        "group": "표현",
+        "label": "주식·코인·펀드 같은 투자상품이나 종목을 말하지 않는지",
+        "checked": 17,
+        "unit": "문장",
+        "status": "pass"
+      },
+      {
+        "rule_id": "TEXT_ADVICE_LLM",
+        "group": "표현",
+        "label": "AI가 문장마다 투자 권유·결과 보장으로 읽히는지 한 번 더",
+        "checked": 17,
+        "unit": "문장",
+        "status": "pass"
+      },
+      {
+        "rule_id": "TEXT_NUMBERS",
+        "group": "숫자",
+        "label": "문장 속 금액이 모두 코드가 계산한 값인지",
+        "checked": 17,
+        "unit": "개",
+        "status": "pass"
+      },
+      {
+        "rule_id": "NUM_TARGET_FEASIBLE",
+        "group": "숫자",
+        "label": "월 목표 저축액이 모을 수 있는 금액 안인지",
+        "checked": 1,
+        "unit": "건",
+        "status": "pass"
+      },
+      {
+        "rule_id": "NUM_PROJECTION",
+        "group": "숫자",
+        "label": "예상 모을 금액을 계산기로 다시 계산해 같은지",
+        "checked": 1,
+        "unit": "건",
+        "status": "pass"
+      },
+      {
+        "rule_id": "REF_EXISTS",
+        "group": "근거·자격",
+        "label": "계획의 행동마다 앞 단계 결과에 근거가 있는지",
+        "checked": 5,
+        "unit": "건",
+        "status": "pass"
+      },
+      {
+        "rule_id": "BENEFIT_INELIGIBLE",
+        "group": "근거·자격",
+        "label": "'해당 없음' 혜택을 신청하라고 하지 않는지",
+        "checked": 1,
+        "unit": "건",
+        "status": "pass"
+      },
+      {
+        "rule_id": "BENEFIT_NEEDS_CHECK",
+        "group": "근거·자격",
+        "label": "'확인 필요' 혜택은 확인이 필요하다고 밝히는지",
+        "checked": 1,
+        "unit": "건",
+        "status": "pass"
+      },
+      {
+        "rule_id": "PRIVACY_PII",
+        "group": "개인정보",
+        "label": "거래 ID·전화번호·이메일·주민번호가 보이지 않는지",
+        "checked": 17,
+        "unit": "문장",
+        "status": "pass"
+      }
+    ],
+    "fixed": []
   },
   "revisions": 0,
   "steps": [
@@ -725,42 +808,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.57,
+      "seconds": 1.74,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.57,
+      "started_at": 1.74,
       "seconds": 1.82,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.57,
-      "seconds": 2.64,
+      "started_at": 1.74,
+      "seconds": 2.92,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.57,
-      "seconds": 4.98,
+      "started_at": 1.74,
+      "seconds": 5.67,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 6.55,
-      "seconds": 4.53,
+      "started_at": 7.41,
+      "seconds": 12.61,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 11.08,
-      "seconds": 1.06,
+      "started_at": 20.03,
+      "seconds": 0.92,
       "fallback": false
     }
   ],
@@ -777,7 +860,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 12.14,
+  "total_seconds": 20.94,
   "degraded": [],
   "source": "live"
 }

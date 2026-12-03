@@ -13,6 +13,7 @@ import { BenefitsSection } from './BenefitsSection';
 import { OreumHero } from './OreumHero';
 import { OreumSteps } from './OreumSteps';
 import { PlanHeadline, PolicyHighlight } from './PlanHeadline';
+import { GuardrailReport } from './GuardrailReport';
 import { PlanNotice } from './PlanNotice';
 import { PlanSection } from './PlanSection';
 import { QuickForm } from './QuickForm';
@@ -185,6 +186,7 @@ function FullResult({ quick, user, cut }: { quick: QuickPlan; user: UserPlan; cu
       <BenefitsSection benefits={user.benefits} />
       <SavingsSection products={user.products} cut={cut} />
       <PlanSection plan={user.plan} />
+      <GuardrailReport guardrail={user.guardrail} />
     </>
   );
 }

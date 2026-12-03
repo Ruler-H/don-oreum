@@ -617,6 +617,9 @@ async def _revise_if_needed(
     if rechecked.verdict != Verdict.PASS:
         rechecked = rechecked.model_copy(update={"verdict": Verdict.BLOCK})
         _log_block(checked, rechecked)
+    else:
+        # 화면의 점검 기록에 '처음 검사에서 나와 고친 문제'로 남긴다
+        rechecked = rechecked.model_copy(update={"fixed": errors})
     return planner_input.model_copy(update={"revision_feedback": []}), plan, rechecked, 1
 
 

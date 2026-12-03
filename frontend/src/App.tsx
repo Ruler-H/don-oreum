@@ -5,6 +5,7 @@ import { BenefitsSection } from './components/BenefitsSection';
 import { Disclaimer } from './components/Disclaimer';
 import { OreumSteps } from './components/OreumSteps';
 import { PlanHeadline } from './components/PlanHeadline';
+import { GuardrailReport } from './components/GuardrailReport';
 import { PlanNotice } from './components/PlanNotice';
 import { OreumHero } from './components/OreumHero';
 import { PersonaPicker } from './components/PersonaPicker';
@@ -220,6 +221,7 @@ export function App() {
                   <BenefitsSection benefits={state.plan.benefits} />
                   <SavingsSection products={state.plan.products} />
                   <PlanSection plan={state.plan.plan} />
+                  <GuardrailReport guardrail={state.plan.guardrail} />
                 </>
               )}
             </div>

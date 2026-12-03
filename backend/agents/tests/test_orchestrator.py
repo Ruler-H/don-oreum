@@ -320,6 +320,11 @@ def test_실행_계획_문장이_걸리면_지적을_붙여_다시_쓰고_통과
     assert "TEXT_ADVICE_LLM" in retry_prompt
     assert [s.step for s in result.steps][-2:] == ["플래너 재작성", "가드레일 재검사"]
     assert guardrail.DISCLAIMERS == result.guardrail.disclaimers
+    # 점검 기록: 처음 걸린 문제는 고쳐서 해결됨으로, 재검사 결과는 모두 통과
+    assert [(i.rule_id, i.path) for i in result.guardrail.fixed] == [
+        ("TEXT_ADVICE_LLM", "plan.summary")
+    ]
+    assert {c.status for c in result.guardrail.checks} == {"pass"}
 
 
 def test_고쳐도_남으면_block_하고_캐시하지_않는다(mocked):
@@ -330,6 +335,7 @@ def test_고쳐도_남으면_block_하고_캐시하지_않는다(mocked):
 
     assert first.guardrail.verdict == "block"
     assert first.revisions == 1
+    assert first.guardrail.fixed == []  # 해결되지 않았다
     assert mocked["get_user_profile"].call_count == 2  # block 결과는 캐시하지 않는다
 
 

@@ -176,6 +176,35 @@ def test_시간_초과_대체는_문제가_없으면_경고와_함께_통과():
     assert "규칙 검사" in result.issues[0].message
 
 
+def test_점검_기록은_통과한_규칙까지_모두_남긴다():
+    inp, plan = plan_and_input()
+
+    result, _ = check(inp, plan)
+
+    assert [c.rule_id for c in result.checks] == [rule for rule, *_ in guardrail.CHECKS]
+    assert {c.status for c in result.checks} == {"pass"}
+    by_rule = {c.rule_id: c for c in result.checks}
+    texts = guardrail.user_texts(GuardrailInput(planner_input=inp, plan=plan))
+    assert by_rule["TEXT_FORBIDDEN"].checked == len(texts)
+    assert by_rule["TEXT_FORBIDDEN"].group == "표현"
+    assert by_rule["REF_EXISTS"].checked == len(plan.actions)
+    amounts = sum(len(guardrail.AMOUNT.findall(t)) for _, t in texts)
+    assert amounts > 0
+    assert (by_rule["TEXT_NUMBERS"].checked, by_rule["TEXT_NUMBERS"].unit) == (amounts, "개")
+
+
+def test_점검_기록에_걸린_규칙과_건너뛴_AI_검사를_표시한다():
+    inp, plan = plan_and_input()
+    plan = plan.model_copy(update={"summary": "무조건 모을 수 있어요"})
+
+    result = guardrail.rules_only(GuardrailInput(planner_input=inp, plan=plan))
+
+    status = {c.rule_id: c.status for c in result.checks}
+    assert status["TEXT_FORBIDDEN"] == "error"
+    assert status["TEXT_ADVICE_LLM"] == "skipped"
+    assert status["TEXT_NUMBERS"] == "pass"
+
+
 def test_숫자_규칙_목표_가능액과_예상_금액():
     inp, plan = plan_and_input()
 
