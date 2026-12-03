@@ -77,6 +77,13 @@ a {
   white-space: nowrap;
 }
 
+/* 단계 탭으로 구획에 갈 때 부드럽게 (동작 줄이기면 바로) */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

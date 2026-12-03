@@ -19,6 +19,8 @@ const LOCAL = new Set([
   '--height',
   '--goal',
   '--below', // 목표선을 넘는 오름에서 선 아래 몫
+  '--active', // 단계 탭: 보고 있는 단계 번호 (깃발 위치)
+  '--flag-height',
   '--area',
   '--share',
   '--policy',

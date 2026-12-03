@@ -2487,8 +2487,7 @@
   .guard__more summary:hover,
   .headline__assume summary:hover,
   .benefits__group > summary:hover,
-  .actions__more:hover,
-  .steps__label:hover {
+  .actions__more:hover {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -2530,4 +2529,79 @@
 .pending__detail {
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
+}
+
+/*
+ * 결과의 단계 탭 (알약 모양): 밑줄 링크 대신. 보고 있는 구획(aria-current)은 진한 초록.
+ * 깃발은 보고 있는 단계의 발판 위로 옮겨 간다 (발판 높이: (3 - 단계) × space-3).
+ */
+.steps__list {
+  position: relative;
+  --flag-height: 1.25rem;
+}
+
+.steps__tab {
+  justify-self: start;
+  max-inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) ease-out,
+    color var(--duration-fast) ease-out;
+}
+
+/* 좁은 화면(한 칸 약 80px): '이번 달 계획'이 잘리지 않게 글자·여백을 줄인다 */
+@media (max-width: 40rem) {
+  .steps__tab {
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--font-size-caption);
+  }
+}
+
+.steps__tab[aria-current='location'] {
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+}
+
+@media (hover: hover) {
+  .steps__tab:not([aria-current='location']):hover {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-strong);
+  }
+}
+
+.steps__flag {
+  position: absolute;
+  z-index: 1;
+  /* 칸 너비 = (전체 - 칸 사이 3개) / 4. 보고 있는 칸의 왼쪽 위 발판에 꽂는다 */
+  left: calc(var(--active) * ((100% - 3 * var(--space-1)) / 4 + var(--space-1)));
+  top: calc(
+    var(--space-4) + (3 - var(--active)) * var(--space-3) - var(--flag-height) -
+      var(--border-strong)
+  );
+  inline-size: calc(var(--flag-height) * 0.8);
+  block-size: var(--flag-height);
+  pointer-events: none;
+  transition:
+    left var(--duration-step) var(--ease-climb),
+    top var(--duration-step) var(--ease-climb);
+}
+
+.steps__flag svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.steps__flag line {
+  stroke: var(--color-text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.steps__flag path {
+  fill: var(--color-money-accent);
 }

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { useScrollSpy } from '../hooks/useScrollSpy';
 import type { Agent, ProgressEvent, UserPlan } from '../api/types';
 import { agentProgress } from '../lib/agents';
 import { formatRate } from '../lib/format';
@@ -56,12 +57,32 @@ const STEPS: Step[] = [
 
 type Props = { plan: UserPlan | null; events: ProgressEvent[] | null };
 
+const SECTION_IDS = STEPS.map((s) => s.id);
+
+/**
+ * 오름 단계. 결과가 나오면 단계 이름은 각 구획으로 가는 알약 모양 탭이 되고,
+ * 스크롤해서 보고 있는 구획의 탭을 강조하며 깃발이 그 단계로 옮겨 간다 (스크롤 스파이).
+ */
 export function OreumSteps({ plan, events }: Props) {
   const statuses = stepStatuses(events ? agentProgress(events) : null, Boolean(plan));
+  const active = useScrollSpy(SECTION_IDS, Boolean(plan));
+  const activeIndex = active ? SECTION_IDS.indexOf(active) : -1;
 
   return (
     <nav className="steps" aria-label="오름 단계">
-      <ol className="steps__list">
+      <ol
+        className="steps__list"
+        style={activeIndex >= 0 ? ({ '--active': activeIndex } as CSSProperties) : undefined}
+      >
+        {activeIndex >= 0 && (
+          // 보고 있는 단계 위에 꽂힌 깃발 (단계를 옮기면 따라 움직인다)
+          <li className="steps__flag" aria-hidden="true">
+            <svg viewBox="0 0 16 20">
+              <line x1="2" y1="1" x2="2" y2="19" />
+              <path d="M2 1.5 L14 5 L2 8.5 Z" />
+            </svg>
+          </li>
+        )}
         {STEPS.map((step, i) => {
           const status = statuses[i];
           return (
@@ -87,7 +108,11 @@ export function OreumSteps({ plan, events }: Props) {
                 </svg>
               </span>
               {plan ? (
-                <a href={`#${step.id}`} className="steps__label">
+                <a
+                  href={`#${step.id}`}
+                  className="steps__label steps__tab"
+                  aria-current={active === step.id ? 'location' : undefined}
+                >
                   {step.label}
                 </a>
               ) : (
