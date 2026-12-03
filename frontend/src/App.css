@@ -806,6 +806,87 @@
   outline-offset: 1px;
 }
 
+/* 직접 입력: 필수 밖의 항목을 접어 두는 영역 */
+.more {
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.more__summary {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding-right: var(--space-6);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-primary-strong);
+  cursor: pointer;
+  list-style: none;
+}
+
+.more__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 접힘·펼침 표시: 오른쪽 작은 꺾쇠 (펼치면 위로) */
+.more__summary::after {
+  content: '';
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  width: calc(var(--space-2) * 0.9);
+  height: calc(var(--space-2) * 0.9);
+  border-right: calc(var(--border-width) * 2) solid currentColor;
+  border-bottom: calc(var(--border-width) * 2) solid currentColor;
+  transform: rotate(45deg);
+}
+
+.more[open] > .more__summary::after {
+  top: calc(var(--space-1) * 2);
+  transform: rotate(-135deg);
+}
+
+.more__summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.more__hint {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.more__body {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+/* 항목별 입력 합계·남는 돈 (입력 미리 보기) */
+.spend__total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-sm);
+}
+
+.spend__total strong {
+  color: var(--color-text);
+}
+
+.spend__total .spend__left {
+  color: var(--color-money);
+}
+
+.spend__total .spend__left[data-short='true'] {
+  color: var(--color-text);
+}
+
 /* 직접 입력: 지출 정보 (넣지 않음 / 거래 내역 파일 / 항목별 입력) */
 .spend {
   display: grid;

@@ -86,6 +86,15 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
     initial?.other_savings_monthly ? initial.other_savings_monthly / MAN : undefined,
   );
   const [otherFromStatement, setOtherFromStatement] = useState(false);
+  // 조건 바꾸기로 돌아왔을 때 넣었던 값이 있으면 펼쳐 둔다
+  const [lifeOpen, setLifeOpen] = useState(Boolean(initial));
+  const [spendOpen, setSpendOpen] = useState(
+    (initialSpending?.mode ?? 'none') !== 'none' ||
+      Boolean(initial?.enrolled_savings?.length || initial?.other_savings_monthly),
+  );
+  // 넣고 있는 적금 월 합계 (만 원, 항목별 입력의 남는 돈 미리 보기용)
+  const committedMan =
+    Object.values(enrolled).reduce<number>((sum, man) => sum + (man ?? 0), 0) + (otherMan ?? 0);
 
   // 새 거래 내역을 읽으면 적금·저축 이체 월평균(백엔드 값)으로 '그 밖의 적금'을 미리 채운다
   function changeSpending(next: SpendingValue) {
@@ -140,9 +149,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
         내 조건으로 찾아보기
       </h2>
       <p className="muted">
-        몇 가지만으로 받을 수 있는 혜택과 맞는 적금을 찾아요. 주거·혼인·가구원 수와 다니는 회사를
-        넣으면 혜택 자격을 더 정확히 판정하고, 지출 정보까지 넣으면 샘플 사용자처럼 이번 달 계획을
-        만들어요.
+        나이·사는 곳·소득·목표만 넣어도 받을 수 있는 혜택과 맞는 적금을 찾아요.
       </p>
 
       <label className="quick__field">
@@ -203,93 +210,127 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
         </select>
       </label>
 
-      <label className="quick__field">
-        <span>주거 형태</span>
-        <select
-          value={form.housing}
-          onChange={(e) => set('housing', e.target.value as typeof form.housing)}
-        >
-          {HOUSING.map((h) => (
-            <option key={h}>{h}</option>
-          ))}
-        </select>
-      </label>
-      <label className="quick__field">
-        <span>혼인 여부</span>
-        <select
-          value={form.marital}
-          onChange={(e) => set('marital', e.target.value as typeof form.marital)}
-        >
-          {MARITAL.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
-      </label>
-      <label className="quick__field">
-        <span>가구원 수 (본인 포함)</span>
-        <select value={form.household} onChange={(e) => set('household', Number(e.target.value))}>
-          {HOUSEHOLD.map((n) => (
-            <option key={n} value={n}>
-              {n}명
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="quick__field">
-        <span>고용 형태</span>
-        <select
-          value={form.employment}
-          onChange={(e) => set('employment', e.target.value as typeof form.employment)}
-        >
-          <option value={NOT_CHOSEN}>선택 안 함</option>
-          {EMPLOYMENT.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-      </label>
-      {working && (
-        <>
+      {/* 처음 쓰는 사람에게 부담이 없게: 필수(나이·사는 곳·소득·목표)만 펼쳐 두고 나머지는 접는다 */}
+      <details className="more" open={lifeOpen} onToggle={(e) => setLifeOpen(e.currentTarget.open)}>
+        <summary className="more__summary">
+          생활·직장 정보 더 넣기
+          <span className="more__hint">주거·가구·회사를 넣으면 혜택 자격을 더 정확히 판정해요</span>
+        </summary>
+        <div className="more__body">
           <label className="quick__field">
-            <span>회사 규모</span>
+            <span>주거 형태</span>
             <select
-              value={form.company}
-              onChange={(e) => set('company', e.target.value as typeof form.company)}
+              value={form.housing}
+              onChange={(e) => set('housing', e.target.value as typeof form.housing)}
             >
-              <option value={NOT_CHOSEN}>모름</option>
-              {COMPANY_SIZES.map((c) => (
-                <option key={c}>{c}</option>
+              {HOUSING.map((h) => (
+                <option key={h}>{h}</option>
               ))}
             </select>
           </label>
           <label className="quick__field">
-            <span>회사 소재지</span>
+            <span>혼인 여부</span>
             <select
-              value={form.workplace}
-              onChange={(e) => set('workplace', e.target.value as typeof form.workplace)}
+              value={form.marital}
+              onChange={(e) => set('marital', e.target.value as typeof form.marital)}
             >
-              <option value={NOT_CHOSEN}>모름</option>
-              {WORKPLACES.map((w) => (
-                <option key={w}>{w}</option>
+              {MARITAL.map((m) => (
+                <option key={m}>{m}</option>
               ))}
             </select>
           </label>
-        </>
-      )}
+          <label className="quick__field">
+            <span>가구원 수 (본인 포함)</span>
+            <select
+              value={form.household}
+              onChange={(e) => set('household', Number(e.target.value))}
+            >
+              {HOUSEHOLD.map((n) => (
+                <option key={n} value={n}>
+                  {n}명
+                </option>
+              ))}
+            </select>
+          </label>
 
-      <EnrolledSavingsInput
-        value={enrolled}
-        onChange={setEnrolled}
-        other={otherMan}
-        onOther={(man) => {
-          setOtherMan(man);
-          setOtherFromStatement(false);
-        }}
-        otherFromStatement={otherFromStatement}
-        detected={spending.mode === 'statement' ? spending.statement?.detected_savings : undefined}
-      />
+          <label className="quick__field">
+            <span>고용 형태</span>
+            <select
+              value={form.employment}
+              onChange={(e) => set('employment', e.target.value as typeof form.employment)}
+            >
+              <option value={NOT_CHOSEN}>선택 안 함</option>
+              {EMPLOYMENT.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          {working && (
+            <>
+              <label className="quick__field">
+                <span>회사 규모</span>
+                <select
+                  value={form.company}
+                  onChange={(e) => set('company', e.target.value as typeof form.company)}
+                >
+                  <option value={NOT_CHOSEN}>모름</option>
+                  {COMPANY_SIZES.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="quick__field">
+                <span>회사 소재지</span>
+                <select
+                  value={form.workplace}
+                  onChange={(e) => set('workplace', e.target.value as typeof form.workplace)}
+                >
+                  <option value={NOT_CHOSEN}>모름</option>
+                  {WORKPLACES.map((w) => (
+                    <option key={w}>{w}</option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+        </div>
+      </details>
 
-      <SpendingInput value={spending} onChange={changeSpending} onBusy={setReading} />
+      <details
+        className="more"
+        open={spendOpen}
+        onToggle={(e) => setSpendOpen(e.currentTarget.open)}
+      >
+        <summary className="more__summary">
+          지출·적금 정보 더 넣기
+          <span className="more__hint">
+            지출을 넣으면 샘플 사용자처럼 지출 점검부터 이번 달 계획까지 만들어요
+          </span>
+        </summary>
+        <div className="more__body">
+          <SpendingInput
+            value={spending}
+            onChange={changeSpending}
+            onBusy={setReading}
+            incomeMan={form.incomeMan}
+            committedMan={committedMan}
+          />
+
+          <EnrolledSavingsInput
+            value={enrolled}
+            onChange={setEnrolled}
+            other={otherMan}
+            onOther={(man) => {
+              setOtherMan(man);
+              setOtherFromStatement(false);
+            }}
+            otherFromStatement={otherFromStatement}
+            detected={
+              spending.mode === 'statement' ? spending.statement?.detected_savings : undefined
+            }
+          />
+        </div>
+      </details>
 
       {missing && !reading && (
         <p className="spend__missing">

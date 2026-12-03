@@ -26,21 +26,25 @@ const MODES: { mode: SpendingMode; label: string; hint: string }[] = [
     hint: '저축 여력과 계획을 만들어요. 새는 돈 찾기는 거래 내역이 있어야 해요.',
   },
 ];
+const MAN = 10_000;
 const ACCEPT = '.csv,.xlsx,.xls';
 
 type Props = {
   value: SpendingValue;
   onChange: (value: SpendingValue) => void;
+  /** 입력한 월 소득과 넣고 있는 적금 (만 원): 항목별 입력의 남는 돈 미리 보기용 */
+  incomeMan?: number;
+  committedMan?: number;
   /** 파일을 읽는 중인지 (읽는 동안 제출을 막는다) */
   onBusy: (busy: boolean) => void;
 };
 
 /** 직접 입력 모드의 지출 정보: 넣지 않음 / 거래 내역 파일 / 항목별 한 달 지출 */
-export function SpendingInput({ value, onChange, onBusy }: Props) {
+export function SpendingInput({ value, onChange, onBusy, incomeMan = 0, committedMan = 0 }: Props) {
   const hint = MODES.find((m) => m.mode === value.mode)?.hint;
   return (
     <fieldset className="spend">
-      <legend className="spend__legend">지출 정보 (선택)</legend>
+      <legend className="visually-hidden">지출 정보</legend>
       <div className="spend__modes" role="radiogroup" aria-label="지출 정보">
         {MODES.map((m) => (
           <label key={m.mode} className="spend__mode" data-checked={value.mode === m.mode}>
@@ -90,6 +94,11 @@ export function SpendingInput({ value, onChange, onBusy }: Props) {
             </label>
           ))}
           <p className="spend__unit">한 달 기준, 만 원 단위</p>
+          <CategoryTotal
+            amounts={value.amounts}
+            incomeMan={incomeMan}
+            committedMan={committedMan}
+          />
         </div>
       )}
     </fieldset>
@@ -285,5 +294,36 @@ function StatementSummary({
         </fieldset>
       )}
     </div>
+  );
+}
+
+/**
+ * 항목별 입력 중 실시간 합계와 남는 돈. 사용자가 넣은 값을 더하는 입력 미리 보기라
+ * 결과 숫자(저축 여력 등)는 제출 뒤 백엔드 값을 쓴다.
+ */
+function CategoryTotal({
+  amounts,
+  incomeMan,
+  committedMan,
+}: {
+  amounts: SpendingValue['amounts'];
+  incomeMan: number;
+  committedMan: number;
+}) {
+  const totalMan = Object.values(amounts).reduce<number>((sum, man) => sum + (man ?? 0), 0);
+  const leftMan = incomeMan - totalMan - committedMan;
+  return (
+    <p className="spend__total num" aria-live="polite">
+      <span>
+        지출 합계 <strong>{formatWon(totalMan * MAN)}</strong>
+      </span>
+      <span>
+        {leftMan >= 0 ? '남는 돈 ' : '모자란 돈 '}
+        <strong className="spend__left" data-short={leftMan < 0}>
+          {formatWon(Math.abs(leftMan) * MAN)}
+        </strong>
+        {committedMan > 0 && <span className="muted"> (넣고 있는 적금 빼고)</span>}
+      </span>
+    </p>
   );
 }

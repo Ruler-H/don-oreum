@@ -845,6 +845,47 @@ describe('App', () => {
     );
   });
 
+  it('직접 입력: 필수 항목만 펼쳐 두고 나머지는 접어 두며, 항목별 지출은 합계와 남는 돈을 바로 보여 준다', async () => {
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: /내 조건으로 해 보기/ }));
+
+    // 필수 다섯 칸은 바로 보이고, 생활·직장과 지출·적금은 접혀 있다
+    for (const label of [
+      '나이 (만)',
+      '사는 곳',
+      '월 소득 (세후, 만 원)',
+      '목표 금액 (만 원)',
+      '목표 기간',
+    ]) {
+      expect(screen.getByLabelText(label)).toBeVisible();
+    }
+    const life = screen.getByText('생활·직장 정보 더 넣기').closest('details')!;
+    const spend = screen.getByText('지출·적금 정보 더 넣기').closest('details')!;
+    expect(life).not.toHaveAttribute('open');
+    expect(spend).not.toHaveAttribute('open');
+
+    await userEvent.click(screen.getByText('지출·적금 정보 더 넣기'));
+    expect(spend).toHaveAttribute('open');
+    await userEvent.click(screen.getByRole('radio', { name: '항목별로 입력' }));
+    const income = screen.getByLabelText('월 소득 (세후, 만 원)');
+    await userEvent.clear(income);
+    await userEvent.type(income, '250');
+    await userEvent.type(screen.getByLabelText('주거 (월세·관리비·공과금)'), '60');
+    await userEvent.type(screen.getByLabelText('식비 (외식·배달·장보기)'), '45');
+
+    const total = screen.getByText(/지출 합계/).closest('p')!;
+    expect(total).toHaveTextContent('지출 합계 105만 원');
+    expect(total).toHaveTextContent('남는 돈 145만 원');
+
+    // 넣고 있는 적금은 남는 돈에서 뺀다
+    await userEvent.type(screen.getByLabelText('그 밖의 적금·저축 (월 합계, 만 원)'), '20');
+    expect(total).toHaveTextContent('남는 돈 125만 원 (넣고 있는 적금 빼고)');
+
+    // 소득보다 많이 쓰면 모자란 돈
+    await userEvent.type(screen.getByLabelText('쇼핑'), '200');
+    expect(total).toHaveTextContent('모자란 돈 75만 원');
+  });
+
   it('탐나는전으로 결제하면 돌려받는 금액을 지출 점검에 보여 준다', async () => {
     const local = {
       name: '탐나는전',
