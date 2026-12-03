@@ -56,6 +56,7 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 
 ## 시연 안정성 (에이전트 실패·지연)
 - 에이전트마다 시간 한도(`orchestrator.AGENT_TIMEOUTS`)가 있다. 넘기거나 실패하면 그 에이전트만 대체 결과(템플릿 문장, 빈 혜택·상품 목록, 규칙만 쓴 가드레일)를 쓰고 나머지는 그대로 낸다. `UserPlan.degraded` 에 기록하고 캐시하지 않는다.
+- 가드레일은 대체돼도 규칙 검사(금지 표현·투자상품 언급·개인정보·숫자 일치·근거)는 반드시 한다 (`guardrail.rules_only`). 빠지는 건 Gemini 문장 검사뿐이고 `LLM_CHECK_SKIPPED` 경고로 남아 화면이 그 사실을 알린다. Gemini 검사는 요청마다 5초 한도로 두 번까지(`guardrail.REVIEW_*`, 평소 1~2초).
 - 요청 전체는 `resilience.serve_plan` 이 50초 한도를 둔다. 넘기거나 데이터 조회가 실패하거나 가드레일이 block 하면 `agents/snapshots/<user>.json`(기본 요청만)을 `source="snapshot"` 으로 돌려준다.
 - 계획 결과 캐시는 인스턴스 메모리에 `PLAN_CACHE_SECONDS`(기본 600초) 동안. Gemini 문장이 템플릿으로 대체된 결과는 캐시하지 않는다. 시연 날에는 `infra/demo-day.sh up` 이 인스턴스 1개 고정·캐시 12시간·세 사람 데워 두기(캐시될 때까지)를 한다.
 - 새 에이전트·단계를 넣으면 `STEP_AGENT`·`AGENT_TIMEOUTS` 에 등록하고 대체 결과(`fallback=`)를 정한다. 없는 사용자(`ToolNotFound`)는 대체하지 않는다.
