@@ -110,7 +110,8 @@ def deposit_basis(spending: SpendingAnalysis, goal: SavingsGoal) -> DepositBasis
     possible = max(0, spending.savings_capacity) + reducible
     needed = math.ceil(goal.target_amount / goal.months / DEPOSIT_UNIT) * DEPOSIT_UNIT
     return DepositBasis(
-        capacity_label="저축 여력" if spending.transactions_known else "월 소득의 절반 (가정)",
+        # 지출 정보가 없어 가정한 값일 때만 가정을 밝힌다 (항목별 입력은 소득 - 지출로 계산한 값)
+        capacity_label=spending.capacity_assumption or "저축 여력",
         savings_capacity=spending.savings_capacity,
         reducible=reducible,
         possible=possible,

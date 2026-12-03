@@ -850,6 +850,11 @@ export interface components {
        */
       transactions_known: boolean;
       /**
+       * Capacity Assumption
+       * @description 저축 여력을 계산하지 않고 가정했을 때 그 근거 (예: 월 소득의 절반). 거래 내역·항목별 지출로 계산했으면 None
+       */
+      capacity_assumption?: string | null;
+      /**
        * Summary
        * @description 지출 분석 요약 (사용자에게 보여줄 문장)
        * @default

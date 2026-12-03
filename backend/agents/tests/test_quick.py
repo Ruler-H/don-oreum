@@ -455,3 +455,24 @@ def test_그_밖의_적금도_정책_적금과_합쳐_저축_여력에서_뺀다
     assert req.committed == 800_000
     assert quick.numbers_of(req).savings_capacity == 400_000  # 120만 - 80만
     assert quick.enrolled_notes(req)[-1].startswith("이미 넣고 있는 적금·저축 월 80만 원")
+
+
+def test_적금_금액_근거는_항목별_입력이면_저축_여력_지출_정보가_없을_때만_소득_절반_가정(mocked):  # noqa: F811
+    from agents.schemas import CategoryInput, EnrolledSaving
+
+    by_category = REQ.model_copy(
+        update={"category_spending": [CategoryInput(category="주거", monthly_amount=1_650_000)]}
+    )
+    with_savings = REQ.model_copy(
+        update={"enrolled_savings": [EnrolledSaving(name="청년미래적금", monthly_amount=200_000)]}
+    )
+
+    full = asyncio.run(quick.run_quick(by_category)).products.deposit_basis
+    none = asyncio.run(quick.run_quick(REQ)).products.deposit_basis
+    committed = asyncio.run(quick.run_quick(with_savings)).products.deposit_basis
+
+    # 소득 240만 - 지출 165만 = 75만 (소득의 절반 120만이 아니다)
+    assert (full.capacity_label, full.savings_capacity) == ("저축 여력", 750_000)
+    assert (none.capacity_label, none.savings_capacity) == ("월 소득의 절반 (가정)", 1_200_000)
+    assert committed.capacity_label == "월 소득의 절반에서 넣고 있는 적금을 뺀 금액 (가정)"
+    assert committed.savings_capacity == 1_000_000

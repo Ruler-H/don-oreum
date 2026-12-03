@@ -230,6 +230,11 @@ def numbers_of(req: QuickPlanRequest) -> SpendingAnalysis:
         category_breakdown=[],
         leaks=[],
         transactions_known=False,
+        capacity_assumption=(
+            "월 소득의 절반에서 넣고 있는 적금을 뺀 금액 (가정)"
+            if req.committed
+            else "월 소득의 절반 (가정)"
+        ),
     )
 
 
