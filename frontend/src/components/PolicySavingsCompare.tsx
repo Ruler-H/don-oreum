@@ -62,7 +62,9 @@ export function PolicySavingsCompare({ option }: Props) {
             <th scope="row">정부 기여금</th>
             <td className="num">
               {formatWon(option.government_contribution)}
-              <span className="figures__sub">납입액의 {option.contribution_rate}%</span>
+              <span className="figures__sub">
+                납입액의 {option.contribution_rate}%{option.preferred_applied && ' · 우대형'}
+              </span>
             </td>
             <td className="num">없음</td>
           </tr>
@@ -74,6 +76,15 @@ export function PolicySavingsCompare({ option }: Props) {
         </tbody>
       </table>
 
+      {option.preferred_applied && (
+        <div className="policy__preferred">
+          <p>
+            중소기업 재직이라 우대형(기여금 {option.contribution_rate}%)으로 계산했어요. 정부 기여금{' '}
+            <span className="num">{formatWon(option.government_contribution)}</span>
+          </p>
+          {option.preferred_note && <p className="muted">{option.preferred_note}</p>}
+        </div>
+      )}
       {option.preferred_extra_contribution != null && (
         <div className="policy__preferred">
           <p>

@@ -709,7 +709,12 @@ class PolicySavingsOption(Contract):
     monthly_limit: NonNegWon = Field(description="정책 적금 월 납입 한도")
     term_months: int = Field(ge=1, description="정책 적금 만기 (개월)")
     base_rate: Rate = Field(description="정책 적금 기본 금리 (은행별 우대 금리 제외)")
-    contribution_rate: float = Field(gt=0, description="정부 기여금 비율 (%, 납입액 대비)")
+    contribution_rate: float = Field(
+        gt=0, description="계산에 쓴 정부 기여금 비율 (%, 납입액 대비. 우대형이면 우대형 비율)"
+    )
+    preferred_applied: bool = Field(
+        default=False, description="회사 규모(중소기업)를 알아 우대형 기여금으로 계산했는지"
+    )
     preferred_contribution_rate: float | None = Field(
         default=None, description="우대형 기여금 비율 (%, 중소기업 재직 등)"
     )
@@ -729,7 +734,8 @@ class PolicySavingsOption(Contract):
     source_url: HttpUrl | None = None
     preferred_extra_contribution: NonNegWon | None = Field(
         default=None,
-        description="회사가 중소기업이면(우대형) 더 받는 기여금. 우대형이 될 수 없어 보이면 None",
+        description="회사가 중소기업이면(우대형) 더 받는 기여금. 이미 우대형으로 계산했거나 "
+        "우대형이 될 수 없어 보이면 None",
     )
     preferred_note: str | None = Field(default=None, description="우대형 조건 안내")
 

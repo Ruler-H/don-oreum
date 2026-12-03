@@ -115,23 +115,46 @@ def test_application_note_는_정책_적금이_아니면_없다():
     assert first_only is not None and first_only.startswith("지금은 신청 기간이 아니에요. 1차 모집")
 
 
-def test_회사가_중소기업이면_우대형으로_더_받는_기여금을_보여_준다():
-    from agents.tests.test_policy_rules import BADA, EUNBYEOL, HANEUL
+def test_회사_규모가_중소기업이면_우대형_기여금으로_바로_계산한다():
+    from agents.tests.test_policy_rules import EUNBYEOL
 
-    eunbyeol = policy_savings.option(
-        benefits(future()), comparison(500_000), GOAL, AFTER_ROUND_2, EUNBYEOL
+    sme = EUNBYEOL.model_copy(update={"company_size": "중소기업"})
+    general = policy_savings.option(
+        benefits(future()), comparison(500_000), GOAL, AFTER_ROUND_2, None
+    )
+    option = policy_savings.option(
+        benefits(future()), comparison(500_000), GOAL, AFTER_ROUND_2, sme
+    )
+
+    assert general is not None and option is not None
+    assert option.preferred_applied
+    assert option.contribution_rate == 12.0
+    assert option.government_contribution == 2_160_000  # 월 50만 원 × 36개월 × 12%
+    # 수령액·차액도 우대형 기준 (일반형보다 108만 원 더)
+    assert option.maturity_amount == general.maturity_amount + 1_080_000
+    assert option.extra_amount == general.extra_amount + 1_080_000
+    assert option.preferred_extra_contribution is None  # 조건부 '더 붙어요' 문장은 없다
+    assert "입력한 회사 규모(중소기업)" in (option.preferred_note or "")
+
+
+def test_회사_규모를_모르면_일반형으로_계산하고_중소기업이면_더_받는_기여금을_알린다():
+    from agents.tests.test_policy_rules import BADA, EUNBYEOL
+
+    unknown = EUNBYEOL.model_copy(update={"company_size": None})
+    option = policy_savings.option(
+        benefits(future()), comparison(500_000), GOAL, AFTER_ROUND_2, unknown
     )
     bada = policy_savings.option(benefits(future()), comparison(), GOAL, AFTER_ROUND_2, BADA)
 
-    assert eunbyeol is not None and bada is not None
+    assert option is not None and bada is not None
+    assert not option.preferred_applied and option.contribution_rate == 6.0
     # 월 50만 원 × 36개월 × (12% − 6%)
-    assert eunbyeol.preferred_extra_contribution == 1_080_000
-    assert "중소기업" in (eunbyeol.preferred_note or "")
-    assert not any("우대형이면" in n for n in eunbyeol.notes)  # 일반 안내 대신 개인화 문장
+    assert option.preferred_extra_contribution == 1_080_000
+    assert "회사가 중소기업이고" in (option.preferred_note or "")
+    assert not any("우대형이면" in n for n in option.notes)  # 일반 안내 대신 개인화 문장
     # 바다는 공공기관이라 우대형 대상이 아님
-    assert bada.preferred_extra_contribution is None
+    assert not bada.preferred_applied and bada.preferred_extra_contribution is None
     assert any("우대형이면" in n for n in bada.notes)
-    assert policy_savings.maybe_preferred(HANEUL) is True
 
 
 def test_우대형은_소득이_높거나_고용_형태를_모르면_보이지_않는다():

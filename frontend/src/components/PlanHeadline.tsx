@@ -77,6 +77,11 @@ export function PolicyHighlight({ policy }: { policy: PolicySavingsOption }) {
         </em>{' '}
         더 많아요
       </p>
+      {policy.preferred_applied && (
+        <p className="headline__policy-lead num">
+          중소기업 재직이라 우대형 기여금 {formatWon(policy.government_contribution)} 포함
+        </p>
+      )}
       <MaturityBars
         option={policy}
         compare={productLabel(policy.compare_bank_name, policy.compare_product_name)}

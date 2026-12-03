@@ -549,9 +549,15 @@ export interface components {
       base_rate: number;
       /**
        * Contribution Rate
-       * @description 정부 기여금 비율 (%, 납입액 대비)
+       * @description 계산에 쓴 정부 기여금 비율 (%, 납입액 대비. 우대형이면 우대형 비율)
        */
       contribution_rate: number;
+      /**
+       * Preferred Applied
+       * @description 회사 규모(중소기업)를 알아 우대형 기여금으로 계산했는지
+       * @default false
+       */
+      preferred_applied: boolean;
       /**
        * Preferred Contribution Rate
        * @description 우대형 기여금 비율 (%, 중소기업 재직 등)
@@ -620,7 +626,7 @@ export interface components {
       source_url?: string | null;
       /**
        * Preferred Extra Contribution
-       * @description 회사가 중소기업이면(우대형) 더 받는 기여금. 우대형이 될 수 없어 보이면 None
+       * @description 회사가 중소기업이면(우대형) 더 받는 기여금. 이미 우대형으로 계산했거나 우대형이 될 수 없어 보이면 None
        */
       preferred_extra_contribution?: number | null;
       /**

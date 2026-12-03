@@ -248,6 +248,7 @@ describe('App', () => {
           term_months: 36,
           base_rate: 5,
           contribution_rate: 6,
+          preferred_applied: false,
           preferred_contribution_rate: 12,
           interest: 832_500,
           government_contribution: 648_000,

@@ -115,7 +115,12 @@ def option(
     term = policy.term_months
     principal = deposit * term
     interest = savings_interest(deposit, term, policy.base_rate, policy.rate_type)  # 비과세
-    contribution = int(principal * policy.contribution_rate / 100)
+    # 회사 규모를 '중소기업'으로 알고 나머지 우대형 조건도 맞으면 우대형 기여금으로 바로 계산한다
+    # (모르면 일반형으로 계산하고, 중소기업이면 더 받는 기여금을 조건부로 알린다)
+    preferred = profile is not None and maybe_preferred(profile)
+    applied = preferred and profile is not None and profile.company_size == "중소기업"
+    rate = policy.preferred_contribution_rate if applied else policy.contribution_rate
+    contribution = int(principal * rate / 100)
     maturity = principal + interest + contribution
     compare_interest = after_tax(
         savings_interest(deposit, term, recommended.expected_rate, recommended.rate_type)
@@ -130,10 +135,9 @@ def option(
         f"{term}개월 동안 이어진다고 가정했어요.",
         f"{term}개월을 채워야 기여금과 비과세를 받아요. 일반 중도해지하면 둘 다 받지 못해요.",
     ]
-    preferred = profile is not None and maybe_preferred(profile)
     preferred_extra = (
         int(principal * (policy.preferred_contribution_rate - policy.contribution_rate) / 100)
-        if preferred
+        if preferred and not applied
         else None
     )
     if not preferred:
@@ -160,7 +164,8 @@ def option(
         monthly_limit=policy.monthly_limit,
         term_months=term,
         base_rate=policy.base_rate,
-        contribution_rate=policy.contribution_rate,
+        contribution_rate=rate,
+        preferred_applied=applied,
         preferred_contribution_rate=policy.preferred_contribution_rate,
         interest=interest,
         government_contribution=contribution,
@@ -177,7 +182,7 @@ def option(
         notes=notes,
         source_url=policy.source_url,
         preferred_extra_contribution=preferred_extra,
-        preferred_note=PREFERRED_NOTE if preferred else None,
+        preferred_note=PREFERRED_APPLIED_NOTE if applied else PREFERRED_NOTE if preferred else None,
     )
 
 
@@ -203,6 +208,11 @@ NOT_SME_WORDS = ("공공기관", "공기업", "공무원", "대기업")
 PREFERRED_NOTE = (
     "회사가 중소기업이고 개인 소득 3,600만 원·가구 중위소득 150% 이하이면 우대형이에요. "
     "29개월 이상 중소기업에 다녀야 하고, 재직 확인은 가입할 때 해요."
+)
+
+PREFERRED_APPLIED_NOTE = (
+    "입력한 회사 규모(중소기업)와 소득으로 우대형 기여금을 계산했어요. "
+    "중소기업에 29개월 이상 다녀야 하고, 재직 확인은 가입할 때 해요."
 )
 
 
