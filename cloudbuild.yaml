@@ -9,8 +9,12 @@ substitutions:
   _REGION: asia-northeast3
   _SERVICE: don-oreum
   _IMAGE: asia-northeast3-docker.pkg.dev/${PROJECT_ID}/don-oreum/app
-  # 서비스 주소 하나만 허용한다 (ALLOWED_HOSTS·CSRF). 다른 run.app 주소는 400
+  # 서비스의 두 주소만 허용한다 (ALLOWED_HOSTS·CSRF). 그 밖의 Host 는 400
+  #   _HOST: 프로젝트 번호가 들어간 주소 (안내·demo-day.sh 가 쓰는 대표 주소)
+  #   _HOST_ALT: Cloud Run 이 함께 주는 짧은 주소 (gcloud run services describe 의 status.url).
+  #     콘솔·gcloud 가 이 주소를 보여 줘서 이쪽으로 들어와도 열리게 한다
   _HOST: don-oreum-1027844336031.asia-northeast3.run.app
+  _HOST_ALT: don-oreum-krlw7aap5q-du.a.run.app
   _SECRET: django-secret-key
   _TAG: ${SHORT_SHA}
   _DEPLOY: "true"
@@ -53,7 +57,7 @@ steps:
     args: ["push", "${_IMAGE}:${_TAG}"]
     waitFor: ["check-backend", "check-frontend", "build"]
 
-  # 3) 배포: 비밀값은 Secret Manager, 허용 주소는 하나. 그 밖의 설정(서비스 계정·다른 환경변수)은
+  # 3) 배포: 비밀값은 Secret Manager, 허용 주소는 서비스의 두 주소. 그 밖의 설정(서비스 계정·다른 환경변수)은
   #    이전 리비전을 이어받는다
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
@@ -66,7 +70,7 @@ steps:
           --region="${_REGION}" \
           --image="${_IMAGE}:${_TAG}" \
           --update-secrets="DJANGO_SECRET_KEY=${_SECRET}:latest" \
-          --update-env-vars="DJANGO_ALLOWED_HOSTS=${_HOST},DJANGO_CSRF_TRUSTED_ORIGINS=https://${_HOST}" \
+          --update-env-vars="^@^DJANGO_ALLOWED_HOSTS=${_HOST},${_HOST_ALT}@DJANGO_CSRF_TRUSTED_ORIGINS=https://${_HOST},https://${_HOST_ALT}" \
           --quiet
 
   # 3-1) 데이터 갱신 Job(infra/refresh-job-setup.sh 로 만든다)도 같은 이미지로. 없으면 건너뜀
@@ -85,8 +89,8 @@ steps:
         fi
     waitFor: ["deploy"]
 
-  # 4) 확인: 허용한 주소는 200, 다른 주소(Cloud Run 기본 주소)는 400
-  #    ($$ 는 Cloud Build 치환이 아니라 셸 변수)
+  # 4) 확인: 허용한 두 주소 모두 200. Cloud Run 이 알려 주는 주소가 허용 목록에 없으면 실패
+  #    (주소가 바뀌어 400 이 나는 걸 배포 때 잡는다. $$ 는 Cloud Build 치환이 아니라 셸 변수)
   - id: verify
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: bash
@@ -95,11 +99,12 @@ steps:
       - |
         if [ "${_DEPLOY}" != "true" ]; then exit 0; fi
         set -e
-        curl --fail -sS --retry 5 --retry-delay 3 "https://${_HOST}/api/health"
-        curl --fail -sS "https://${_HOST}/" | grep -q '<div id="root">'
-        other=$$(gcloud run services describe "${_SERVICE}" --region="${_REGION}" --format='value(status.url)')
-        if [ "$$other" != "https://${_HOST}" ]; then
-          code=$$(curl -s -o /dev/null -w '%{http_code}' "$$other/api/health")
-          echo "다른 주소 $$other → $$code"
-          test "$$code" = "400"
-        fi
+        for host in "${_HOST}" "${_HOST_ALT}"; do
+          curl --fail -sS --retry 5 --retry-delay 3 "https://$$host/api/health"
+          curl --fail -sS "https://$$host/" | grep -q '<div id="root">'
+        done
+        url=$$(gcloud run services describe "${_SERVICE}" --region="${_REGION}" --format='value(status.url)')
+        case "$$url" in
+          "https://${_HOST}"|"https://${_HOST_ALT}") ;;
+          *) echo "서비스 주소 $$url 가 허용 목록(_HOST·_HOST_ALT)에 없음"; exit 1 ;;
+        esac

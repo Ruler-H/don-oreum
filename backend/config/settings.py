@@ -40,7 +40,7 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY 환경변수가 필요합니다 (.env 확인).")
 
-# 운영은 Cloud Run 주소 하나만 둔다 (DJANGO_ALLOWED_HOSTS, 배포 설정은 cloudbuild.yaml)
+# 운영은 Cloud Run 서비스의 두 주소만 둔다 (DJANGO_ALLOWED_HOSTS, 배포 설정은 cloudbuild.yaml)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # HTTPS (운영 기본값). Cloud Run 은 TLS 를 앞단에서 끝내고 X-Forwarded-Proto 로 알려 준다.
