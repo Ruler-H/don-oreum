@@ -532,3 +532,29 @@ def test_실천하면_더_생기는_돈은_지출_줄이기와_확정_혜택만_
     assert monthly_gain([conditional]) == 0
     data = plan.model_dump(exclude={"monthly_gain"})
     assert type(plan).model_validate(data).monthly_gain == plan.monthly_gain
+
+
+def _from_input(inp):
+    """거래 내역 없이 항목별 지출을 입력한 경우 (줄일 곳은 새는 돈이 아니다)."""
+    return inp.model_copy(
+        update={"spending": inp.spending.model_copy(update={"transactions_known": False})}
+    )
+
+
+def test_항목별_입력이면_새는_돈_대신_지출_줄이기로_쓰라고_알리고_어기면_다시_쓰게_한다():
+    leaky = narrative(4, summary="새는 돈을 점검해 매달 {target} 모으면 {projected}")
+    plan, llm = run(_from_input(planner_input()), leaky, narrative(4))
+
+    first, retry = (c.args[0] for c in llm.call_args_list)
+    assert "'새는 돈'이라는 말을 쓰지 않는다" in first
+    assert "입력한 지출에서 줄일 곳을 줄여" in first  # {cut_total} 의 뜻도 바꾼다
+    assert "'새는 돈' 대신 '지출 줄이기'" in retry
+    assert plan.ai_explained and "새는 돈" not in plan.summary
+
+
+def test_거래_내역이_있으면_새는_돈이라고_써도_된다():
+    said = narrative(4, summary="새는 돈을 줄여 매달 {target}, {projected}")
+    plan, llm = run(planner_input(), said)
+
+    assert llm.call_count == 1
+    assert "새는 돈" in plan.summary

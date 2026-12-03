@@ -57,6 +57,14 @@ NARRATION_TIMEOUT_MS = 10_000
 MAX_MONTHS = 120
 SUMMARY_REQUIRED = {"target", "projected"}
 
+# 항목별 지출 입력(거래 내역 없음): 줄일 곳은 새는 돈이 아니다 (statement.suggest_cuts)
+INPUT_NOTE = """
+
+이 사용자는 거래 내역 대신 항목별 한 달 지출을 직접 입력했다.
+- '새는 돈'이라는 말을 쓰지 않는다. '지출 줄이기', '줄일 곳'으로 쓴다
+  (예: '식비·쇼핑에서 줄일 곳을 줄이면', '지출을 조금 줄이면').
+- 심야·충동 같은 소비 습관은 모르므로 짐작하지 않는다."""
+
 SYSTEM = """너는 제주 청년의 '이번 달 실행 계획'을 쓰는 머니 코치다.
 - 행동 목록과 숫자는 이미 정해졌다. 각 행동의 제목(title, 짧게)과 설명(detail, 1~2문장),
   계획 요약(summary, 2~3문장)만 쓴다.
@@ -681,10 +689,16 @@ def _narrate(
             f"{{{k}}}": f"{v} ({SUMMARY_MEANINGS[k]})" for k, v in summary_values.items()
         },
     }
+    from_input = not inp.spending.transactions_known
+    if from_input:  # 항목별 입력: 줄일 곳은 새는 돈이 아니라 목표를 위해 줄여 볼 지출
+        facts["summary 자리표시자"]["{cut_total}"] = (
+            f"{summary_values['cut_total']} (입력한 지출에서 줄일 곳을 줄여 아끼는 월 금액 합계)"
+        )
     prompt = (
         "아래 실행 계획의 문장을 써라.\n"
         "자리표시자 옆 값은 참고용이고 문장에는 자리표시자를 써라.\n\n"
         + json.dumps(facts, ensure_ascii=False, indent=2)
+        + (INPUT_NOTE if from_input else "")
     )
     if inp.revision_feedback:
         issues = "\n".join(f"- {i.rule_id}: {i.message}" for i in inp.revision_feedback)
@@ -695,7 +709,7 @@ def _narrate(
             narrative = generate_json(
                 prompt, PlanNarrative, system=SYSTEM, timeout_ms=NARRATION_TIMEOUT_MS
             )
-            _validate(narrative, drafts, summary_values)
+            _validate(narrative, drafts, summary_values, from_input=from_input)
             return narrative
         except (LLMError, NarrationError) as exc:
             logger.warning("실행 계획 문장 생성 실패 (%d/%d): %s", attempt, MAX_ATTEMPTS, exc)
@@ -705,7 +719,11 @@ def _narrate(
 
 
 def _validate(
-    narrative: PlanNarrative, drafts: list[_Draft], summary_values: dict[str, str]
+    narrative: PlanNarrative,
+    drafts: list[_Draft],
+    summary_values: dict[str, str],
+    *,
+    from_input: bool = False,
 ) -> None:
     by_order = {a.order: a for a in narrative.actions}
     if sorted(by_order) != list(range(1, len(drafts) + 1)):
@@ -718,6 +736,8 @@ def _validate(
     required = SUMMARY_REQUIRED | ({"own_amount"} if "own_amount" in summary_values else set())
     check_template(narrative.summary, set(summary_values), required=required)
     texts = [narrative.summary] + [t for a in narrative.actions for t in (a.title, a.detail)]
+    if from_input and any("새는 돈" in t for t in texts):
+        raise NarrationError("거래 내역이 없는 직접 입력이다. '새는 돈' 대신 '지출 줄이기'로 써라")
     if any(FIRST_SALARY.search(t) for t in texts):
         raise NarrationError("사용자는 이미 일하고 있다. '첫 월급'이라고 쓰지 마라")
     if MONTHS_AS_EXTRA.search(narrative.summary):
