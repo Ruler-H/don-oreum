@@ -66,6 +66,7 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 - `POST /api/quick-plan(/stream)` 에 `transactions`(위 결과) 또는 `category_spending` 을 주면 페르소나와 같은 `orchestrator.build_plan`(2~4단계)을 탄다. 1단계 데이터만 BigQuery 대신 `statement.summarize·leaks·local_saving` 이 같은 순수 함수(`tools.summarize_spending·detect_leaks·local_currency_saving`)로 계산한다. 소득은 입력값.
 - 분류 체계는 합성 데이터와 같다. 새 규칙을 넣으면 새는 돈·탐나는전 판정(세부 분류 이름)이 그대로 맞는지 `test_statement.py` 로 확인한다. 합성 거래를 카드·통장 내보내기 모양으로 바꿔 올리면 세 사람 결과와 같은 숫자가 나와야 한다.
 - 이미 넣고 있는 적금: 정책 적금(`enrolled_savings`)과 그 밖의 적금 월 합계(`other_savings_monthly`, 거래 내역의 저축 이체 월평균 `saving_transfers_monthly` 로 화면이 미리 채움). 정책 적금은 혜택 판정이 '해당 없음 · 이미 가입해 넣고 있어요'로 바꿔 계획·정책 적금 비교에서 빠지고, 월 납입액은 '가입 중인 적금'으로 저축 여력에서 뺀다 (`statement.with_committed`).
+- 가입 중인 적금을 목표에 포함(`include_in_goal`, 가입 월 필수)하면 목표 시점에 쌓여 있을 돈을 목표에서 빼고 '새로 모을 돈'으로 계산한다 (`agents/enrolled.py`, `quick.goal_of`). 만기가 목표 시점 이전이면 만기 수령액(규칙을 아는 청년미래적금만 이자·기여금, 나머지는 원금), 만기가 뒤이거나 없는 상품(청약통장)은 낸 원금만 넣고 잃는 혜택을 알린다. 납입액은 계속 저축 여력에서 뺀다.
 - 화면의 예시 파일은 `frontend/public/samples/card-sample.csv`(하늘의 합성 카드 내역).
 
 ## 데이터 갱신 (외부 OpenAPI → BigQuery)
