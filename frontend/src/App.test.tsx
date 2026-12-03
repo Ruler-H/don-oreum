@@ -50,6 +50,14 @@ describe('App', () => {
     vi.restoreAllMocks();
   });
 
+  it('헤더 로고는 장식이고 제목은 그대로 돈오름으로 읽힌다', () => {
+    render(<App />);
+
+    const title = screen.getByRole('heading', { level: 1, name: '돈오름' });
+    const logo = title.querySelector('svg')!;
+    expect(logo).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('페르소나를 고르면 로딩 후 네 단계 결과를 보여 준다', async () => {
     let respond: (plan: UserPlan) => void = () => {};
     const streamPlan = vi
