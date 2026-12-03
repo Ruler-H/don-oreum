@@ -27,4 +27,27 @@ describe('ActionItem', () => {
     await userEvent.click(box);
     expect(box).toBeChecked();
   });
+
+  it('금액의 근거를 백엔드 문장 그대로 붙인다', () => {
+    const basis = '심야 배달 월평균 33만 5,000원(월 14회) 중 16만 7,000원, 약 50%';
+    render(
+      <ul>
+        <ActionItem action={{ ...ACTION, basis }} />
+      </ul>,
+    );
+
+    expect(screen.getByText(basis, { exact: false }).closest('p')).toHaveTextContent(
+      `근거 ${basis}`,
+    );
+  });
+
+  it('근거가 없는 할 일(지출 기록하기 등)은 근거 줄을 그리지 않는다', () => {
+    render(
+      <ul>
+        <ActionItem action={{ ...ACTION, basis: '' }} />
+      </ul>,
+    );
+
+    expect(screen.queryByText('근거')).not.toBeInTheDocument();
+  });
 });

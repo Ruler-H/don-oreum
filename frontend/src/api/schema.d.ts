@@ -1206,6 +1206,12 @@ export interface components {
        * @default false
        */
       conditional: boolean;
+      /**
+       * Basis
+       * @description 금액이 어디서 나왔는지 (코드가 앞 단계 결과로 만든 한 줄. 예: '심야 배달 월평균 33만 5,000원(월 14회) 중 16만 7,000원, 약 50%')
+       * @default
+       */
+      basis: string;
     };
     /** SavingsPlan */
     SavingsPlan: {

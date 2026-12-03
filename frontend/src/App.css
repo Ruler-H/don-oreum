@@ -2363,3 +2363,19 @@
     transform: translateX(var(--space-6));
   }
 }
+
+/* 할 일 금액의 근거 한 줄 (계산 출처) */
+.actions__basis {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.actions__basis-label {
+  margin-right: var(--space-1);
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text-secondary);
+}

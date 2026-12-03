@@ -869,6 +869,11 @@ class PlanAction(Contract):
         default=False,
         description="자격 확인 전이라 확정되지 않은 금액 (needs_check 혜택). 화면에 '자격 충족 시'",
     )
+    basis: str = Field(
+        default="",
+        description="금액이 어디서 나왔는지 (코드가 앞 단계 결과로 만든 한 줄. "
+        "예: '심야 배달 월평균 33만 5,000원(월 14회) 중 16만 7,000원, 약 50%')",
+    )
 
 
 # 실천하면 매달 '더 생기는' 돈으로 세는 할 일 (적금 행동의 금액은 납입액이라 뺀다)

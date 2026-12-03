@@ -8,7 +8,7 @@ import pytest
 from agents import planner
 from agents.calculator import after_tax, savings_interest
 from agents.llm import LLMError
-from agents.narration import product_label
+from agents.narration import product_label, won
 from agents.planner import ActionText, PlanNarrative
 from agents.schemas import (
     ActionType,
@@ -91,6 +91,28 @@ def test_먼저_저축하고_새는_돈은_아끼는_금액_큰_순으로_줄인
     ]
     assert [a.monthly_impact for a in plan.actions] == [590_000, 167_000, 83_000, 21_000]
     assert [a.ref_id for a in plan.actions][:2] == ["KAKAO", "delivery"]
+
+
+def test_행동마다_금액의_근거를_앞_단계_결과로_붙인다():
+    plan, _ = run(planner_input(), narrative(4))
+
+    product, delivery, *_ = plan.actions
+    assert delivery.basis.endswith("월평균 33만 5,000원(월 14회) 중 16만 7,000원, 약 50%")
+    assert product.basis.endswith(f"→ 만기 예상 {won(candidate().expected_maturity_amount)}")
+    assert "59만 원" in product.basis
+    assert all(a.basis for a in plan.actions)
+
+
+def test_항목별_입력의_줄일_곳은_입력한_금액_기준으로_근거를_쓴다():
+    inp = planner_input()
+    inp = inp.model_copy(
+        update={"spending": inp.spending.model_copy(update={"transactions_known": False})}
+    )
+
+    plan, _ = run(inp, narrative(4))
+
+    cut = next(a for a in plan.actions if a.action_type == ActionType.CUT_SPENDING)
+    assert cut.basis.startswith("입력한 식비 월 33만 5,000원 중 16만 7,000원")
 
 
 def test_예상_금액과_목표까지_개월은_계산기로_구한다():

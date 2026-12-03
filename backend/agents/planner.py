@@ -34,6 +34,8 @@ from agents.schemas import (
     Contract,
     Eligibility,
     HousingLoanOption,
+    Leak,
+    LocalCurrencySaving,
     PlanAction,
     PlannerInput,
     PolicySavingsOption,
@@ -116,6 +118,7 @@ class _Draft:
     fallback_detail: str
     facts: dict[str, str] = field(default_factory=dict)
     conditional: bool = False  # 자격 확인 전 혜택: 화면에 '자격 충족 시', 합계에 넣지 않음
+    basis: str = ""  # 금액의 근거 (코드가 만든 한 줄, 화면의 '근거')
 
 
 # summary 자리표시자의 뜻 (값과 함께 Gemini 에 준다).
@@ -205,6 +208,7 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
             monthly_impact=d.monthly_impact,
             ref_id=d.ref_id,
             conditional=d.conditional,
+            basis=d.basis,
         )
         for i, (d, (title, detail)) in enumerate(zip(drafts, texts, strict=True))
     ]
@@ -386,6 +390,8 @@ def _loan_draft(
             "{own_months} 이면 모인다. 대출은 갚아야 하는 돈이고 이자가 붙는다. "
             "'받는다'·'지원금'처럼 공짜 돈으로 쓰지 않는다. 한도·금리는 심사로 정해진다고 쓴다",
         },
+        basis=f"보증금 {v['target']}의 {v['ratio']} = 대출 {v['loan_amount']}, "
+        f"나머지 {v['own']}을 직접 모아요 (대출 비율은 보수적으로 잡은 가정)",
     )
 
 
@@ -464,6 +470,8 @@ def _matching_draft(benefit: Benefit, option: PolicySavingsOption | None) -> _Dr
             "{extra} 더 받을 것으로 예상된다 (만기를 채울 때만, 예상 금액)",
             "자격": "충족 (" + ", ".join(benefit.conditions) + ")",
         },
+        basis=f"같은 월 {v['deposit']} × {v['term']}: 정부 기여금 {v['contribution']} 포함 만기 "
+        f"{v['maturity']} vs {v['product']} {v['compare_maturity']}",
     )
 
 
@@ -528,6 +536,7 @@ def _drafts(
                     "우대 조건": _met_conditions(recommended),
                     "급여일": "{payday} 는 매달 월급이 들어오는 날이다. 사용자는 이미 일하고 있다",
                 },
+                basis=_deposit_basis(inp, recommended),
             )
         )
     if loan:
@@ -563,6 +572,7 @@ def _drafts(
                     else "자격 충족",
                 },
                 conditional=needs_check,
+                basis=_benefit_basis(benefit),
             )
         )
 
@@ -604,6 +614,7 @@ def _drafts(
                     "포인트는 가맹점에서 현금처럼 쓴다",
                     "정책": local.policy_note,
                 },
+                basis=_local_basis(local),
             )
         )
 
@@ -628,6 +639,7 @@ def _drafts(
                 f"{leak.tip or '이번 달부터 횟수를 정해 두고 지켜 보세요.'} "
                 f"매달 {v['saving']}을 아낄 수 있어요.",
                 {"종류": "지출 줄이기", "항목": label, "줄이는 방법(참고)": leak.tip},
+                basis=_cut_basis(leak, label, from_input=not inp.spending.transactions_known),
             )
         )
 
@@ -645,6 +657,69 @@ def _drafts(
             )
         )
     return drafts
+
+
+# ---------------------------------------------------------------------------
+# 근거 (화면의 '근거' 한 줄. 숫자는 모두 앞 단계 결과의 값이고 가드레일이 다시 확인한다)
+# ---------------------------------------------------------------------------
+
+LOCAL_ITEM_LABELS = {"커피": "카페"}
+
+
+def _deposit_basis(inp: PlannerInput, c: ProductCandidate) -> str:
+    """월 납입액을 어떻게 정했는지 + 금리·만기 (대출보증 시나리오처럼 납입액이 다르면 만기만)."""
+    rate = f"{c.save_term_months}개월 {percent(c.expected_rate)} → 만기 예상 "
+    rate += won(c.expected_maturity_amount)
+    b = inp.products.deposit_basis
+    if b is None or b.deposit != c.monthly_deposit:
+        return f"월 {won(c.monthly_deposit)} × {rate}"
+    possible = f"모을 수 있는 돈 월 {won(b.possible)}"
+    if b.reducible:
+        possible += f"(저축 여력 {won(max(0, b.savings_capacity))} + 줄일 돈 {won(b.reducible)})"
+    if b.limited_by == "goal":
+        head = f"목표에 필요한 월 {won(b.needed)}, {possible} 안이라 {won(b.deposit)}"
+    else:
+        head = (
+            f"목표엔 월 {won(b.needed)}이 필요하지만 {possible}까지라 만 원 단위로 {won(b.deposit)}"
+        )
+    return f"{head} · {rate}"
+
+
+def _benefit_basis(benefit: Benefit) -> str:
+    text = f"{benefit.provider} 공고 기준 월 {won(benefit.estimated_monthly_value)} (월 환산 추정)"
+    if benefit.eligibility == Eligibility.NEEDS_CHECK and benefit.unmet_conditions:
+        text += " · 확인할 조건: " + ", ".join(benefit.unmet_conditions[:2])
+    return text
+
+
+def _local_basis(local: LocalCurrencySaving) -> str:
+    items = " + ".join(
+        f"{LOCAL_ITEM_LABELS.get(i.subcategory, i.subcategory)} {won(i.monthly_amount)}"
+        for i in local.items
+    )
+    base = f"{items} = 월 {won(local.eligible_monthly_spending)}"
+    if local.estimated:
+        base = "입력한 " + base
+    if local.eligible_monthly_spending > local.monthly_payment_cap:
+        base += f" (결제 한도 {won(local.monthly_payment_cap)}까지)"
+    text = f"{base} × {local.reward_rate * 100:g}% 포인트 적립"
+    if local.reduced_by_cuts:
+        text += f" · 줄이기와 겹치는 {won(local.reduced_by_cuts)} 제외"
+    return text
+
+
+def _cut_basis(leak: Leak, label: str, *, from_input: bool) -> str:
+    share = round(leak.reducible_amount / leak.monthly_amount * 100) if leak.monthly_amount else 0
+    if from_input:
+        return (
+            f"입력한 {leak.category} 월 {won(leak.monthly_amount)} 중 "
+            f"{won(leak.reducible_amount)}, 약 {share}%"
+        )
+    count = f"(월 {times(leak.monthly_count)})" if leak.monthly_count >= 1 else ""
+    return (
+        f"{label} 월평균 {won(leak.monthly_amount)}{count} 중 "
+        f"{won(leak.reducible_amount)}, 약 {share}%"
+    )
 
 
 def _met_conditions(c: ProductCandidate) -> str:

@@ -963,6 +963,7 @@ describe('App', () => {
             detail: '자격을 확인하고 신청하세요.',
             monthly_impact: 200_000,
             ref_id: 'b1',
+            basis: '',
             conditional: true,
           },
         ],

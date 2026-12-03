@@ -93,8 +93,8 @@
         "monthly_amount": 521600,
         "monthly_count": 6.0,
         "reducible_amount": 260000,
-        "reason": "밤늦게 온라인 쇼핑으로 52만 1,600원을 지출했습니다. 불필요한 장바구니 담기를 줄여봐요.",
-        "tip": "장바구니 담기 전 하루 동안 고민하고 26만 원을 아껴봐요.",
+        "reason": "밤늦게 온라인 쇼핑으로 6회 동안 52만 1,600원을 지출했습니다.",
+        "tip": "장바구니에 담은 뒤 하루 동안 고민하고 결제하면 26만 원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0209",
           "u003-0206",
@@ -124,8 +124,8 @@
         "monthly_amount": 62033,
         "monthly_count": 11.3,
         "reducible_amount": 18000,
-        "reason": "카페에서 잦은 소액 결제로 6만 2,033원이 나갔습니다.",
-        "tip": "텀블러를 들고 다니며 카페 방문을 줄이고 1만 8,000원을 모아봐요.",
+        "reason": "카페에서 소액 결제가 잦아 11회 동안 6만 2,033원이 나갔습니다.",
+        "tip": "텀블러를 들고 다니며 방문 횟수를 줄이면 1만 8,000원을 아낄 수 있습니다.",
         "evidence_tx_ids": [
           "u003-0204",
           "u003-0191",
@@ -197,7 +197,7 @@
     },
     "transactions_known": true,
     "capacity_assumption": null,
-    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 두 가지를 줄이면 매달 27만 8,000원을 아낄 수 있어요. 힘내세요!",
+    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 두 가지를 줄이면 매달 27만 8,000원을 더 모을 수 있습니다. 작은 습관부터 가볍게 바꿔봐요!",
     "ai_explained": true
   },
   "benefits": {
@@ -597,7 +597,7 @@
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "12개월 동안 매달 30만 원씩 꾸준히 납입하여 목표 금액을 유지하면 우대 조건을 모두 채워 연 5%의 금리로 만기 시 368만 2,490원을 모을 수 있습니다. 매월 저축과 목표 달성이라는 두 가지 우대 조건을 모두 충족하기 쉬워 청년 인턴 기간 동안 목돈을 마련하기에 좋습니다.",
+    "recommendation_reason": "매월 저축 조건과 목표금액 유지 조건을 모두 채워 연 5%의 금리를 기대할 수 있어, 12개월 동안 30만 원씩 모아 만기에 368만 2,490원을 마련하기에 좋습니다. 놓치는 우대 조건 없이 계획대로 납입하면 우대금리를 챙길 수 있어 청년 인턴 기간 동안 목돈을 모으기 유리합니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 466917,
@@ -655,46 +655,51 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하세요. 만기 전월까지 매달 빠짐없이 납입하고 만기일에 목표 금액을 유지하면 우대금리 혜택을 챙길 수 있습니다.",
+        "detail": "매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하세요. 만기 전월까지 매월 한 번 이상 납입하고 만기일에 목표금액 이상을 유지하면 우대금리를 받을 수 있습니다.",
         "monthly_impact": 300000,
         "ref_id": "10-01-30-355-0009",
-        "conditional": false
+        "conditional": false,
+        "basis": "목표에 필요한 월 30만 원, 모을 수 있는 돈 월 74만 4,917원(저축 여력 46만 6,917원 + 줄일 돈 27만 8,000원) 안이라 30만 원 · 12개월 연 5% → 만기 예상 368만 2,490원"
       },
       {
         "order": 2,
         "action_type": "apply_benefit",
-        "title": "청년미래적금 다음 모집 기다리기",
-        "detail": "지금은 신청 기간이 아니므로 이번 달에는 일반 적금으로 저축을 시작하고, 다음 모집 공고가 나오면 자격을 갖춰 신청하세요. 만기를 채우면 일반 적금보다 77만 6,200원을 더 모을 것으로 예상됩니다.",
+        "title": "청년미래적금 공고 확인하기",
+        "detail": "지금은 신청 기간이 아니므로 이번 달에는 일반 적금으로 저축을 시작하고, 다음 모집 공고가 나오면 자격을 확인하고 신청하세요. 만기를 채우면 일반 적금보다 77만 6,200원을 더 모을 것으로 예상됩니다.",
         "monthly_impact": 0,
         "ref_id": "20260605005400113228",
-        "conditional": false
+        "conditional": false,
+        "basis": "같은 월 30만 원 × 36개월: 정부 기여금 64만 8,000원 포함 만기 1,228만 500원 vs 카카오뱅크 AI 목표적금 1,150만 4,300원"
       },
       {
         "order": 3,
         "action_type": "use_local_currency",
-        "title": "지역화폐로 포인트 적립하기",
-        "detail": "연매출 10억 원 이하 가맹점에서 결제할 때마다 10%를 포인트로 적립받아 현금처럼 사용하세요. 이번 달 지출을 통해 1만 6,070원을 포인트로 돌려받아 생활비를 절약할 수 있습니다.",
+        "title": "연매출 10억 원 이하 가맹점에서 지역화폐 사용하기",
+        "detail": "지역화폐 가맹점인 연매출 10억 원 이하 가맹점에서 결제하면 결제액의 10%를 포인트로 적립받아 현금처럼 쓸 수 있습니다. 이번 달에는 1만 6,070원의 포인트를 적립하는 것을 목표로 삼아보세요.",
         "monthly_impact": 16070,
         "ref_id": "tamnajeon",
-        "conditional": false
+        "conditional": false,
+        "basis": "외식 11만 6,667원 + 카페 4만 4,033원 = 월 16만 700원 × 10% 포인트 적립 · 줄이기와 겹치는 1만 8,000원 제외"
       },
       {
         "order": 4,
         "action_type": "cut_spending",
         "title": "심야 온라인 쇼핑 줄이기",
-        "detail": "장바구니에 물건을 담기 전에 하루 동안 고민하는 습관을 들여 충동구매를 방지하세요. 결제 횟수를 줄이는 것만으로도 이번 달에 26만 원을 아낄 수 있습니다.",
+        "detail": "밤늦게 물건을 살 때는 장바구니에 먼저 담아두고 하루 동안 고민하는 습관을 들여보세요. 충동구매를 줄이는 것만으로도 이번 달에 26만 원을 아낄 수 있습니다.",
         "monthly_impact": 260000,
         "ref_id": "late_night",
-        "conditional": false
+        "conditional": false,
+        "basis": "심야 온라인 쇼핑 월평균 52만 1,600원(월 6회) 중 26만 원, 약 50%"
       },
       {
         "order": 5,
         "action_type": "cut_spending",
         "title": "카페 방문 횟수 줄이기",
-        "detail": "개인 텀블러를 챙겨 다니며 습관적으로 들르던 카페 방문을 조금씩 줄여보세요. 소액 결제를 줄이는 소소한 실천으로 이번 달에 1만 8,000원을 추가로 모을 수 있습니다.",
+        "detail": "외출할 때 개인 텀블러를 챙겨 다니며 습관적으로 들르는 카페 방문 횟수를 줄여보세요. 소액 결제를 줄여 이번 달에 1만 8,000원을 저축하는 자금으로 보탤 수 있습니다.",
         "monthly_impact": 18000,
         "ref_id": "small_frequent",
-        "conditional": false
+        "conditional": false,
+        "basis": "잦은 카페 소액 결제 월평균 6만 2,033원(월 11회) 중 1만 8,000원, 약 29%"
       }
     ],
     "projected_amount": 3682490,
@@ -703,7 +708,7 @@
     "current_monthly_saving": 466917,
     "monthly_gain": 294070,
     "current_pace_months": 8,
-    "summary": "매달 30만 원을 꾸준히 저축하면 만기 시점에 368만 2,490원이 모일 것으로 예상돼요. 새는 돈을 줄여 저축 여력을 확보하면서 총 12개월 동안 계획을 실천해 보세요.",
+    "summary": "이번 달부터 매달 30만 원을 모아 목표 기간 동안 368만 2,490원이 모일 것으로 예상돼요. 새는 돈을 찾아내어 매달 27만 8,000원을 아끼는 계획을 실천하면, 총 12개월이 걸려 목표를 달성할 수 있습니다.",
     "ai_explained": true,
     "loan_option": null
   },
@@ -723,7 +728,7 @@
         "rule_id": "TEXT_FORBIDDEN",
         "group": "표현",
         "label": "'무조건'·수익 보장·원금 보장 같은 오인 표현이 없는지",
-        "checked": 17,
+        "checked": 22,
         "unit": "문장",
         "status": "pass"
       },
@@ -731,7 +736,7 @@
         "rule_id": "TEXT_SECURITIES",
         "group": "표현",
         "label": "주식·코인·펀드 같은 투자상품이나 종목을 말하지 않는지",
-        "checked": 17,
+        "checked": 22,
         "unit": "문장",
         "status": "pass"
       },
@@ -739,7 +744,7 @@
         "rule_id": "TEXT_ADVICE_LLM",
         "group": "표현",
         "label": "AI가 문장마다 투자 권유·결과 보장으로 읽히는지 한 번 더",
-        "checked": 17,
+        "checked": 22,
         "unit": "문장",
         "status": "pass"
       },
@@ -747,7 +752,7 @@
         "rule_id": "TEXT_NUMBERS",
         "group": "숫자",
         "label": "문장 속 금액이 모두 코드가 계산한 값인지",
-        "checked": 17,
+        "checked": 36,
         "unit": "개",
         "status": "pass"
       },
@@ -795,7 +800,7 @@
         "rule_id": "PRIVACY_PII",
         "group": "개인정보",
         "label": "거래 ID·전화번호·이메일·주민번호가 보이지 않는지",
-        "checked": 17,
+        "checked": 22,
         "unit": "문장",
         "status": "pass"
       }
@@ -808,42 +813,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.74,
+      "seconds": 1.35,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.74,
-      "seconds": 1.82,
+      "started_at": 1.35,
+      "seconds": 1.7,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.74,
-      "seconds": 2.92,
+      "started_at": 1.36,
+      "seconds": 2.83,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.74,
-      "seconds": 5.67,
+      "started_at": 1.36,
+      "seconds": 6.63,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 7.41,
-      "seconds": 12.61,
+      "started_at": 7.99,
+      "seconds": 11.32,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 20.03,
-      "seconds": 0.92,
+      "started_at": 19.3,
+      "seconds": 0.91,
       "fallback": false
     }
   ],
@@ -860,7 +865,7 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 20.94,
+  "total_seconds": 20.21,
   "degraded": [],
   "source": "live"
 }

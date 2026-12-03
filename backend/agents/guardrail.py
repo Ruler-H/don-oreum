@@ -222,6 +222,7 @@ def user_texts(inp: GuardrailInput) -> list[tuple[str, str]]:
         texts += [
             (f"plan.actions[{i}].title", action.title),
             (f"plan.actions[{i}].detail", action.detail),
+            (f"plan.actions[{i}].basis", action.basis),
         ]
     texts.append(("plan.summary", inp.plan.summary))
     return [(path, text) for path, text in texts if text]

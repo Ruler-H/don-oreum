@@ -68,6 +68,12 @@ export function ActionItem({ action: a }: { action: PlanAction }) {
             {open ? '접기' : '더 보기'}
           </button>
         )}
+        {/* 금액이 어디서 나왔는지 (백엔드가 앞 단계 결과로 만든 문장 그대로) */}
+        {a.basis && (
+          <p className="actions__basis num">
+            <span className="actions__basis-label">근거</span> {a.basis}
+          </p>
+        )}
       </div>
     </li>
   );
