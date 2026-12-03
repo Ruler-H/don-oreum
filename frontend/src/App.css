@@ -748,6 +748,10 @@
   color: var(--color-text-secondary);
 }
 
+.notice p + p {
+  margin-top: var(--space-1);
+}
+
 /* 데모·정보 제공용 안내 (머리말, 하단 고지 앞 두 줄) */
 .header__note {
   margin-top: var(--space-2);

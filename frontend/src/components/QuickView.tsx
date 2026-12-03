@@ -148,7 +148,9 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
         )}
         {plan && (
           <>
-            <PlanNotice plan={{ source: plan.source, degraded: plan.degraded }} />
+            <PlanNotice
+              plan={{ source: plan.source, degraded: plan.degraded, guardrail: plan.guardrail }}
+            />
             <AgentSummary
               steps={plan.steps}
               totalSeconds={plan.total_seconds}
@@ -169,7 +171,9 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
 function FullResult({ quick, user, cut }: { quick: QuickPlan; user: UserPlan; cut: string }) {
   return (
     <>
-      <PlanNotice plan={{ source: user.source, degraded: user.degraded }} />
+      <PlanNotice
+        plan={{ source: user.source, degraded: user.degraded, guardrail: user.guardrail }}
+      />
       <AgentSummary
         steps={user.steps}
         totalSeconds={user.total_seconds}
