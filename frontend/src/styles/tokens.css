@@ -22,6 +22,7 @@
   /* 억새 (배경) */
   --palette-eoksae-50: #faf7f1;
   --palette-eoksae-100: #f2ede2;
+  --palette-eoksae-150: #ece6da; /* 카드 테두리 (그림자와 함께 쓰는 옅은 선) */
   --palette-eoksae-200: #e4dccb;
   /* 오름 */
   --palette-oreum-800: #24493a; /* 주 버튼에 마우스를 올렸을 때 */
@@ -45,6 +46,7 @@
   --color-surface: var(--palette-white);
   --color-surface-sunken: var(--palette-eoksae-100); /* 안내 상자·막대 바탕 */
   --color-border: var(--palette-eoksae-200);
+  --color-border-card: var(--palette-eoksae-150); /* 그림자가 있는 카드의 테두리 */
 
   --color-text: var(--palette-basalt-900);
   --color-text-secondary: var(--palette-basalt-700);
@@ -108,11 +110,14 @@
 
   /* ---- 모서리·선·그림자 ------------------------------------------------ */
   --radius-sm: 4px; /* 배지, 막대, 입력 */
-  --radius-md: 8px; /* 카드, 칩 */
+  --radius-md: 8px; /* 칩, 안내 상자, 아이콘 바탕 */
+  --radius-lg: 12px; /* 맨 위에 놓인 카드 (사람 카드·요약·적금 카드) */
   --radius-pill: 999px; /* 단계 탭 (알약 모양) */
   --border-width: 1px;
   --border-strong: 3px; /* 구획 왼쪽 선, 오름 단계 발판 */
-  --shadow-raised: 0 1px 2px rgb(35 38 43 / 6%); /* 맨 위 요약처럼 한 겹 떠 있는 카드만 */
+  /* 그림자 두 단계 (아주 옅게). 카드 안의 카드에는 쓰지 않는다 */
+  --shadow-card: 0 1px 2px rgb(35 38 43 / 4%), 0 4px 12px rgb(35 38 43 / 4%); /* 종이 같은 깊이 */
+  --shadow-raised: 0 1px 2px rgb(35 38 43 / 5%), 0 6px 16px rgb(35 38 43 / 6%); /* 맨 위 요약 */
   --focus-ring: 2px solid var(--color-primary);
 
   --bar-height: 0.5rem; /* 가로 막대 그래프 */
