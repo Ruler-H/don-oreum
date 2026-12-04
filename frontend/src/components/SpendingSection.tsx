@@ -151,8 +151,14 @@ function CategoryBars({
   const top = Math.max(...categories.map((c) => c.share), 0.01);
   return (
     <ul className="bars" aria-label="카테고리별 월평균 지출">
-      {categories.map((c) => (
-        <li key={c.category} className="bars__item" data-leak={leaking.has(c.category)}>
+      {categories.map((c, i) => (
+        <li
+          key={c.category}
+          className="bars__item"
+          data-leak={leaking.has(c.category)}
+          // 막대가 위에서부터 차례로 차오른다
+          style={{ '--step': i } as CSSProperties}
+        >
           <p className="bars__head">
             <span>
               {c.category}

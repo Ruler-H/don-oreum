@@ -127,6 +127,12 @@
   --duration-fast: 150ms;
   --duration-step: 500ms;
   --duration-pulse: 1.4s;
+  --duration-open: 220ms; /* 접기·펼치기, 체크 표시, 화면 전환 */
+  --duration-enter: 300ms; /* 결과 구획이 떠오르며 등장 */
+  --duration-grow: 600ms; /* 막대·오름 높이가 차오름 */
+  --duration-draw: 900ms; /* 첫 화면 오름 선 그리기 */
+  --stagger: 70ms; /* 차례로 나타날 때 한 칸 간격 */
+  --rise: 0.5rem; /* 등장할 때 아래에서 떠오르는 거리 (8px) */
   --ease-climb: cubic-bezier(0.3, 0.7, 0.3, 1);
 
   /* ---- 레이아웃 -------------------------------------------------------- */

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { SavingsPlan } from '../api/types';
 import { formatWon } from '../lib/format';
 import { ActionItem } from './ActionItem';
@@ -6,6 +7,8 @@ import { CountUpWon } from './CountUp';
 type Props = { plan: SavingsPlan };
 
 export function PlanSection({ plan }: Props) {
+  // 체크한 할 일 수 (금액은 백엔드 합계 그대로 두고, 몇 개 했는지만 센다)
+  const [doneCount, setDoneCount] = useState(0);
   return (
     <section id="plan" className="section" aria-labelledby="plan-title">
       <h2 id="plan-title" className="section-title">
@@ -46,11 +49,24 @@ export function PlanSection({ plan }: Props) {
 
       <ol className="actions" aria-label="이번 달 할 일">
         {plan.actions.map((a) => (
-          <ActionItem key={a.order} action={a} />
+          <ActionItem
+            key={a.order}
+            action={a}
+            onToggle={(done) => setDoneCount((n) => n + (done ? 1 : -1))}
+          />
         ))}
       </ol>
       {(plan.monthly_gain ?? 0) > 0 && (
-        <p className="actions__total num">
+        <p
+          className="actions__total num"
+          // 체크할 때마다 상자를 살짝 강조한다 (값을 번갈아 바꿔 애니메이션을 다시 시작)
+          data-flash={doneCount > 0 ? doneCount % 2 : undefined}
+        >
+          {doneCount > 0 && (
+            <span className="actions__progress">
+              할 일 {plan.actions.length}개 중 {doneCount}개 했어요
+            </span>
+          )}
           이번 달 실천하면 매달{' '}
           <strong>
             <CountUpWon value={plan.monthly_gain!} />

@@ -467,12 +467,50 @@
   block-size: 2.25rem;
 }
 
-.actions__check input {
+/* 네모와 체크 표시를 한 칸에 겹친다. 체크하면 초록으로 채워지고 표시가 그려진다 */
+.actions__check input,
+.actions__tick {
+  grid-area: 1 / 1;
   inline-size: 1.25rem;
   block-size: 1.25rem;
+}
+
+.actions__check input {
+  appearance: none;
   margin: 0;
-  accent-color: var(--color-primary);
+  background: var(--color-surface);
+  border: var(--border-strong) solid var(--color-disabled);
+  border-radius: var(--radius-sm);
   cursor: pointer;
+  transition:
+    background-color var(--duration-open) ease-out,
+    border-color var(--duration-open) ease-out;
+}
+
+.actions__check input:checked {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.actions__check input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.actions__tick {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-on-primary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--duration-open) ease-out;
+}
+
+.actions__check input:checked + .actions__tick {
+  stroke-dashoffset: 0;
 }
 
 .actions__icon {
@@ -2616,4 +2654,182 @@
 
 .steps__flag path {
   fill: var(--color-money-accent);
+}
+
+/*
+ * 부드러운 움직임 (12/4). 모두 한 번만, 짧게. 동작 줄이기 설정이면 base.css 가 모두 끈다
+ * (animation: none 이면 backwards 로 숨겨 둔 시작 상태도 없어져 바로 최종 화면).
+ */
+
+/* 첫 화면: 오름 선이 왼쪽에서 그려지고 1~4 점이 차례로 나타난다 */
+.hero:not(.hero--progress) .hero__ridge {
+  stroke-dasharray: 1;
+  animation: draw var(--duration-draw) var(--ease-climb) backwards;
+}
+
+.hero:not(.hero--progress) .hero__stop {
+  animation: fade-in var(--duration-enter) ease-out backwards;
+  animation-delay: calc(var(--duration-draw) * 0.4 + var(--step) * 120ms);
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 결과: 구획이 아래에서 8px 떠오르며 차례로 */
+.result__aside > .headline,
+.result__main > * {
+  animation: rise var(--duration-enter) var(--ease-climb) backwards;
+}
+
+.result__main > :nth-child(2) {
+  animation-delay: calc(var(--stagger) * 1);
+}
+.result__main > :nth-child(3) {
+  animation-delay: calc(var(--stagger) * 2);
+}
+.result__main > :nth-child(4) {
+  animation-delay: calc(var(--stagger) * 3);
+}
+.result__main > :nth-child(5) {
+  animation-delay: calc(var(--stagger) * 4);
+}
+.result__main > :nth-child(6) {
+  animation-delay: calc(var(--stagger) * 5);
+}
+.result__main > :nth-child(n + 7) {
+  animation-delay: calc(var(--stagger) * 6);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+
+/* 그래프: 지출 막대는 왼쪽에서 차오르고(위에서부터 차례로), 요약의 오름은 아래에서 솟는다 */
+.bars__bar,
+.progress__fill,
+.maturity__bar {
+  transform-origin: left;
+  animation: grow-x var(--duration-grow) var(--ease-climb) backwards;
+}
+
+.bars__bar {
+  animation-delay: calc(var(--step) * 40ms);
+}
+
+.hills__hill {
+  transform-origin: bottom;
+  animation: grow-y var(--duration-grow) var(--ease-climb) backwards;
+}
+
+.hills__item:nth-child(2) .hills__hill {
+  animation-delay: calc(var(--stagger) * 2);
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* 진행 화면: 에이전트가 끝나면 체크 아이콘과 오름의 단계 점이 살짝 커졌다 돌아온다 */
+.agents__item[data-status='done'] .agents__icon,
+.hero--progress .hero__stop[data-status='done'] circle {
+  animation: pop 250ms ease-out;
+}
+
+.hero__stop circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes pop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+/* 할 일을 체크하면 아래 합계 상자를 잠깐 귤색으로 (두 이름을 번갈아 써서 매번 다시 시작) */
+.actions__total[data-flash='0'] {
+  animation: flash-a 600ms ease-out;
+}
+
+.actions__total[data-flash='1'] {
+  animation: flash-b 600ms ease-out;
+}
+
+@keyframes flash-a {
+  from {
+    background: var(--color-money-soft);
+  }
+}
+
+@keyframes flash-b {
+  from {
+    background: var(--color-money-soft);
+  }
+}
+
+.actions__progress {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-primary-strong);
+}
+
+/* 접기·펼치기: 높이가 부드럽게 열리고 닫힌다 (지원하는 브라우저, 아니면 내용만 서서히) */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--duration-open) ease-out,
+      content-visibility var(--duration-open) allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
+  }
+
+  /* 할 일 설명 '더 보기': 두 줄 높이에서 전체 높이로 */
+  .actions__detail {
+    transition: block-size var(--duration-open) ease-out;
+  }
+
+  .actions__detail[data-clamped='true'] {
+    block-size: calc-size(auto, min(size, 2lh));
+  }
+}
+
+@supports not (interpolate-size: allow-keywords) {
+  details[open] > :not(summary) {
+    animation: fade-in var(--duration-open) ease-out;
+  }
+}
+
+/* 사람을 바꿀 때: 기존 결과는 사라지고 새 결과가 들어온다 (App.tsx crossfade) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-open);
 }

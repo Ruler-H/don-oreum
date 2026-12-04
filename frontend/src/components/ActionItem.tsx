@@ -26,14 +26,32 @@ const ICON: Record<PlanAction['action_type'], string> = {
 const LONG_DETAIL = 60;
 
 /** 이번 달 할 일 한 줄: 체크박스 · 유형 아이콘 · 제목 · 오른쪽 금액, 아래 설명(두 줄, 펼치기) */
-export function ActionItem({ action: a }: { action: PlanAction }) {
+export function ActionItem({
+  action: a,
+  onToggle,
+}: {
+  action: PlanAction;
+  /** 체크할 때마다 (아래 합계 상자가 몇 개 했는지 보여 준다) */
+  onToggle?: (done: boolean) => void;
+}) {
   const [done, setDone] = useState(false);
   const [open, setOpen] = useState(false);
   const long = a.detail.length > LONG_DETAIL;
   return (
     <li className="actions__item" data-type={a.action_type} data-done={done}>
       <label className="actions__check">
-        <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={done}
+          onChange={(e) => {
+            setDone(e.target.checked);
+            onToggle?.(e.target.checked);
+          }}
+        />
+        {/* 체크하면 그려지는 표시 (네모 위에 겹친다) */}
+        <svg className="actions__tick" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M5 10.5l3.2 3.2L15 6.8" pathLength={1} />
+        </svg>
         {/* 화면 읽기 프로그램: '완료 표시, 카카오뱅크 AI 목표적금 가입하기, 체크박스' */}
         <span className="visually-hidden">완료 표시, {a.title}</span>
       </label>

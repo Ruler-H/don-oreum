@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import type { Partials, QuickPlanRequest } from './api/types';
 import { AgentActivity, AgentSummary } from './components/AgentActivity';
 import { BenefitsSection } from './components/BenefitsSection';
@@ -93,15 +94,20 @@ export function App() {
   }, []);
 
   function select(id: string) {
-    setQuickMode(false);
-    setUserId(id);
+    if (id === userId && !quickMode) return;
+    crossfade(() => {
+      setQuickMode(false);
+      setUserId(id);
+    });
     replaceQuery({ user: id, mode: null });
   }
 
   function openQuick() {
-    setQuickMode(true);
-    setQuickEditing(true);
-    setUserId(null);
+    crossfade(() => {
+      setQuickMode(true);
+      setQuickEditing(true);
+      setUserId(null);
+    });
     replaceQuery({ user: null, mode: 'quick' });
   }
 
@@ -254,6 +260,19 @@ export function App() {
       />
     </div>
   );
+}
+
+/**
+ * 사람(또는 직접 입력)을 바꿀 때 기존 결과는 사라지고 새 결과가 들어오게 (View Transitions, 200ms).
+ * 지원하지 않는 브라우저나 동작 줄이기 설정이면 바로 바꾼다.
+ */
+function crossfade(update: () => void) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+  if (typeof document.startViewTransition !== 'function' || reduced) {
+    update();
+    return;
+  }
+  document.startViewTransition(() => flushSync(update));
 }
 
 /**

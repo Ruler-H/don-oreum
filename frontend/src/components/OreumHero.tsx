@@ -48,9 +48,14 @@ export function OreumHero({ statuses }: Props) {
     <svg className="hero__art" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
       <path className="hero__back" d={BACK} />
       <path className="hero__hill" d={`${RIDGE} L${WIDTH} ${BASE} L0 ${BASE} Z`} />
-      <path className="hero__ridge" d={RIDGE} />
+      <path className="hero__ridge" d={RIDGE} pathLength={1} />
       {STOPS.map((p, i) => (
-        <g key={STEP_LABELS[i]} className="hero__stop" data-status={statuses?.[i] ?? 'done'}>
+        <g
+          key={STEP_LABELS[i]}
+          className="hero__stop"
+          data-status={statuses?.[i] ?? 'done'}
+          style={{ '--step': i } as CSSProperties}
+        >
           <circle cx={p.x} cy={p.y} r={i === STOPS.length - 1 ? 9 : 7.5} />
           <text x={p.x} y={p.y} dy="0.35em" textAnchor="middle">
             {i + 1}

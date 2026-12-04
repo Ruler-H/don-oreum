@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlanAction } from '../api/types';
 import { ActionItem } from './ActionItem';
 
@@ -26,6 +26,20 @@ describe('ActionItem', () => {
     expect(box).not.toBeChecked();
     await userEvent.click(box);
     expect(box).toBeChecked();
+  });
+
+  it('체크하고 풀 때마다 알린다 (아래 합계 상자가 몇 개 했는지 센다)', async () => {
+    const onToggle = vi.fn();
+    render(
+      <ul>
+        <ActionItem action={ACTION} onToggle={onToggle} />
+      </ul>,
+    );
+
+    const box = screen.getByRole('checkbox');
+    await userEvent.click(box);
+    await userEvent.click(box);
+    expect(onToggle.mock.calls).toEqual([[true], [false]]);
   });
 
   it('금액의 근거를 백엔드 문장 그대로 붙인다', () => {
