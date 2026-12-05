@@ -29,6 +29,7 @@ from agents.narration import won
 from agents.planner import LOCAL_CURRENCY_REF, _recommended, _saved
 from agents.schemas import (
     ActionType,
+    AmountMatch,
     CheckStatus,
     Contract,
     Eligibility,
@@ -37,6 +38,8 @@ from agents.schemas import (
     GuardrailIssue,
     GuardrailResult,
     Severity,
+    TextCheckResult,
+    TextRuleResult,
     Verdict,
 )
 from agents.tools import SMALL_AMOUNT
@@ -135,6 +138,7 @@ def check(inp: GuardrailInput, *, use_llm: bool = True) -> GuardrailResult:
         issues=issues,
         disclaimers=DISCLAIMERS,
         checks=_checks(inp, texts, issues, llm_ran=use_llm),
+        amounts=amount_matches(inp, texts),
     )
 
 
@@ -310,15 +314,35 @@ def _benefit_actions(inp: GuardrailInput) -> Iterable[GuardrailIssue]:
 # ---------------------------------------------------------------------------
 
 
+TEXT_RULES = (
+    ("TEXT_FORBIDDEN", FORBIDDEN, "오인 표현"),
+    ("TEXT_SECURITIES", SECURITIES, "투자상품·종목 언급"),
+    ("PRIVACY_PII", PII, "개인 식별 정보"),
+)
+
+
 def _text_rules(texts: list[tuple[str, str]]) -> Iterable[GuardrailIssue]:
     for path, text in texts:
-        for rule_id, pattern, what in (
-            ("TEXT_FORBIDDEN", FORBIDDEN, "오인 표현"),
-            ("TEXT_SECURITIES", SECURITIES, "투자상품·종목 언급"),
-            ("PRIVACY_PII", PII, "개인 식별 정보"),
-        ):
+        for rule_id, pattern, what in TEXT_RULES:
             if m := pattern.search(text):
                 yield _error(rule_id, path, f"{what} '{m.group(0)}'")
+
+
+def check_text(text: str) -> TextCheckResult:
+    """가드레일 체험: 한 문장을 문장 규칙(표현·투자상품·개인정보)으로 검사한다. LLM 없이 바로."""
+    labels = {rule_id: label for rule_id, _, label, _ in CHECKS}
+    rules = []
+    for rule_id, pattern, _ in TEXT_RULES:
+        m = pattern.search(text)
+        rules.append(
+            TextRuleResult(
+                rule_id=rule_id,
+                label=labels[rule_id],
+                passed=m is None,
+                found=m.group(0) if m else None,
+            )
+        )
+    return TextCheckResult(passed=all(r.passed for r in rules), rules=rules)
 
 
 def allowed_amounts(inp: GuardrailInput) -> set[int]:
@@ -352,6 +376,127 @@ def allowed_amounts(inp: GuardrailInput) -> set[int]:
         cuts,
     }
     return values
+
+
+# 금액 출처를 사람이 읽는 말로 (점검 기록의 '금액 대조'). 경로의 첫 마디 → 단계, 마지막 마디 → 항목
+SOURCE_STAGE = {
+    "spending": "지출 분석",
+    "benefits": "혜택 탐색",
+    "products": "적금 비교",
+    "housing_loan": "대출보증",
+    "goal": "목표",
+    "profile": "프로필",
+    "plan": "계획",
+}
+SOURCE_FIELD = {
+    "monthly_income": "월 수입",
+    "monthly_spending": "월 지출",
+    "savings_capacity": "저축 여력",
+    "monthly_amount": "월 지출",
+    "reducible_amount": "줄일 수 있는 돈",
+    "monthly_deposit": "월 납입액",
+    "deposit": "매달 넣을 돈",
+    "possible": "모을 수 있는 돈",
+    "reducible": "줄일 돈",
+    "needed": "목표에 필요한 월 금액",
+    "expected_maturity_amount": "만기 예상 금액",
+    "expected_after_tax_interest": "세후 이자",
+    "target_amount": "목표 금액",
+    "projected_amount": "목표 기간 끝 예상 금액",
+    "monthly_saving_target": "매달 모을 돈",
+    "monthly_impact": "할 일 금액",
+    "estimated_monthly_value": "월 혜택 금액",
+    "loan_amount": "대출 금액",
+    "own_amount": "직접 모을 돈",
+    "monthly_net_income": "월 소득",
+    "monthly_rent": "월세",
+    "extra_amount": "정부 기여금 적금으로 더 받는 돈",
+    "maturity_amount": "만기 금액",
+    "compare_maturity_amount": "비교 적금 만기 금액",
+    "government_contribution": "정부 기여금",
+    "monthly_reward": "월 적립 포인트",
+    "eligible_monthly_spending": "적립 대상 월 지출",
+    "monthly_saving": "월 적립 포인트",
+    "reduced_by_cuts": "줄이기와 겹치는 몫",
+    "monthly_payment_cap": "월 결제 한도",
+}
+# 문장용 파생값 (allowed_amounts 에서 더한 값)
+SMALL_AMOUNT_SOURCE = "규칙 기준값 · 소액 결제 기준"
+MAX_AMOUNT_MATCHES = 40
+
+
+def amount_sources(inp: GuardrailInput) -> dict[int, str]:
+    """금액 → 출처 이름.
+
+    문장용 파생값(합계·1년치)을 먼저, 그다음 앞 단계 값(지출 분석 → 적금 비교 …) 순."""
+    sources: dict[int, str] = {}
+
+    def name_of(node: dict) -> str | None:
+        for key in ("title", "product_name", "name", "label", "subcategory", "category"):
+            if isinstance(node.get(key), str) and node[key]:
+                return node[key]
+        return None
+
+    def walk(node: object, stage: str, owner: str | None, field: str | None) -> None:
+        if isinstance(node, bool):
+            return
+        if isinstance(node, int):
+            if field in SOURCE_FIELD and node not in sources:
+                head = f"{stage} · {owner} " if owner else f"{stage} · "
+                sources[node] = head + SOURCE_FIELD[field]
+        elif isinstance(node, dict):
+            owner = name_of(node) or owner
+            for key, value in node.items():
+                walk(value, stage, owner, key)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value, stage, owner, field)
+
+    s, plan = inp.planner_input.spending, inp.plan
+    top = s.top_reducible_total
+    cuts = sum(a.monthly_impact for a in plan.actions if a.action_type == ActionType.CUT_SPENDING)
+    # 같은 금액이면 뒤에 쓴 이름이 남는다 (할 일 합계 < 새는 돈 합계 순으로 일반적인 이름이 이긴다)
+    derived = {
+        cuts: "계획 · 지출 줄이기 할 일 합계",
+        top: "지출 분석 · 새는 돈 TOP 3 줄일 돈 합계",
+        top * 12: "지출 분석 · 새는 돈 TOP 3 줄일 돈 1년치",
+        s.savings_capacity + top: "지출 분석 · 저축 여력 + 줄일 돈",
+        max(0, plan.goal.target_amount - plan.projected_amount): "계획 · 목표까지 모자란 돈",
+        SMALL_AMOUNT: SMALL_AMOUNT_SOURCE,
+    }
+    derived |= {
+        leak.reducible_amount * 12: f"지출 분석 · {leak.title or leak.category} 줄일 돈 1년치"
+        for leak in s.leaks
+    }
+    # 문장용 파생값의 이름을 먼저 (같은 금액이 다른 필드에도 있으면 더 정확한 쪽)
+    sources.update(derived)
+    data = inp.model_dump()
+    planner_input = data["planner_input"]
+    for key in ("spending", "products", "benefits", "housing_loan", "goal", "profile"):
+        if planner_input.get(key) is not None:
+            walk(planner_input[key], SOURCE_STAGE[key], None, None)
+    walk(data["plan"], SOURCE_STAGE["plan"], None, None)
+
+    return sources
+
+
+def amount_matches(inp: GuardrailInput, texts: list[tuple[str, str]]) -> list[AmountMatch]:
+    """문장 속 금액마다 맞춰 본 계산값 (처음 나온 금액 하나씩, 최대 MAX_AMOUNT_MATCHES 개).
+    출처 이름을 못 붙인 금액(결과 속 다른 정수)은 '계산 결과 속 값'으로 남긴다."""
+    by_text = {won(v): label for v, label in sorted(amount_sources(inp).items())}
+    allowed = {won(v) for v in allowed_amounts(inp)}
+    matches: list[AmountMatch] = []
+    seen: set[str] = set()
+    for path, text in texts:
+        for amount in AMOUNT.findall(text):
+            if amount in seen or amount not in allowed:
+                continue
+            seen.add(amount)
+            source = by_text.get(amount, "계산 결과 속 값")
+            matches.append(AmountMatch(amount=amount, source=source, path=path))
+            if len(matches) >= MAX_AMOUNT_MATCHES:
+                return matches
+    return matches
 
 
 def _text_amounts(inp: GuardrailInput, texts: list[tuple[str, str]]) -> Iterable[GuardrailIssue]:

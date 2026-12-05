@@ -2470,6 +2470,130 @@
   font-size: var(--font-size-caption);
 }
 
+/* 가드레일: 문장 속 금액을 맞춰 본 계산값, 고친 전후 문장 */
+.guard__amounts {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+}
+
+.guard__amounts li {
+  display: grid;
+  grid-template-columns: minmax(6.5em, auto) 1fr;
+  gap: var(--space-2);
+}
+
+.guard__amounts .num {
+  font-weight: var(--font-weight-strong);
+}
+
+.guard__change {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.guard__change del {
+  color: var(--color-text-muted);
+}
+
+.guard__change ins {
+  text-decoration: none;
+  color: var(--color-text);
+}
+
+/* 가드레일 체험: 위험한 문장 넣어 보기 */
+.guard-try {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.guard-try__lead {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+}
+
+.guard-try__form {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.guard-try__input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.guard-try__result {
+  margin-top: var(--space-3);
+}
+
+.guard-try__verdict {
+  font-weight: var(--font-weight-strong);
+  color: var(--status-met);
+}
+
+.guard-try__verdict[data-passed='false'] {
+  color: var(--status-check);
+}
+
+.guard-try__text {
+  margin-block: var(--space-1) var(--space-2);
+  font-size: var(--font-size-caption);
+  overflow-wrap: anywhere;
+}
+
+.guard-try__found {
+  color: var(--color-text);
+}
+
+/* 에이전트 협업 기록: 주고받은 데이터 (접힌 목록) */
+.handoffs {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-body);
+}
+
+.handoffs summary {
+  cursor: pointer;
+  color: var(--color-info);
+}
+
+.handoffs__list {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-left: var(--space-3);
+  border-left: var(--border-strong) solid var(--color-border);
+}
+
+.handoffs__route {
+  font-weight: var(--font-weight-strong);
+}
+
+.handoffs__label {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-secondary);
+}
+
+.handoffs__fallback {
+  font-weight: var(--font-weight-regular);
+  color: var(--status-check);
+}
+
+.handoffs__detail {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
 /* 할 일 금액의 근거 한 줄 (계산 출처) */
 .actions__basis {
   margin-top: var(--space-1);
@@ -2611,6 +2735,7 @@
   /* 접기 제목·링크처럼 생긴 버튼: 밑줄 */
   .more__summary:hover,
   .whatif__reset:hover,
+  .handoffs summary:hover,
   .agents__more summary:hover,
   .local__more summary:hover,
   .guard__more summary:hover,

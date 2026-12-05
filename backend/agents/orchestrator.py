@@ -31,7 +31,7 @@ from django.core.cache import cache
 from pydantic import Field
 
 from agents import benefits as benefit_agent
-from agents import guardrail, planner, policy_savings, products, spending
+from agents import guardrail, handoffs, planner, policy_savings, products, spending
 from agents.mcp_client import DonOreumTools, ToolNotFound
 from agents.schemas import (
     TOP_LEAKS,
@@ -40,6 +40,7 @@ from agents.schemas import (
     Contract,
     GuardrailInput,
     GuardrailResult,
+    Handoff,
     HousingLoanOption,
     Leak,
     LocalCurrencySaving,
@@ -167,6 +168,9 @@ class UserPlan(Contract):
     total_seconds: float
     degraded: list[Agent] = Field(
         default_factory=list, description="대체 결과를 쓴 에이전트 (실패·시간 초과)"
+    )
+    handoffs: list[Handoff] = Field(
+        default_factory=list, description="에이전트 사이에 주고받은 데이터 (협업 기록)"
     )
     source: Literal["live", "cache", "snapshot", "demo"] = Field(
         "live",
@@ -428,6 +432,7 @@ async def build_plan(
     )
     analysis, comparison = planner_input.spending, planner_input.products
 
+    degraded = sorted({s.agent for s in timer.steps if s.fallback})
     result = UserPlan(
         profile=profile,
         goal=goal,
@@ -440,7 +445,8 @@ async def build_plan(
         steps=sorted(timer.steps, key=lambda s: s.started_at),
         tool_calls=tool_calls,
         total_seconds=timer.elapsed,
-        degraded=sorted({s.agent for s in timer.steps if s.fallback}),
+        degraded=degraded,
+        handoffs=handoffs.of(profile, analysis, benefits, comparison, plan, guard, degraded),
     )
     return result
 
@@ -590,6 +596,8 @@ async def _revise_if_needed(
         return planner_input, plan, checked, 0
 
     paths = {i.path for i in errors}
+    # 점검 기록에 고치기 전·후 문장을 남긴다 (문장 위치의 문제만)
+    before = dict(guardrail.user_texts(GuardrailInput(planner_input=planner_input, plan=plan)))
     spending_analysis = planner_input.spending
     if any(p.startswith("spending.") for p in paths):
         spending_analysis = spending.numbers_only(
@@ -626,8 +634,15 @@ async def _revise_if_needed(
         rechecked = rechecked.model_copy(update={"verdict": Verdict.BLOCK})
         _log_block(checked, rechecked)
     else:
-        # 화면의 점검 기록에 '처음 검사에서 나와 고친 문제'로 남긴다
-        rechecked = rechecked.model_copy(update={"fixed": errors})
+        # 화면의 점검 기록에 '처음 검사에서 나와 고친 문제'로 남긴다 (고치기 전·후 문장과 함께)
+        after = dict(
+            guardrail.user_texts(GuardrailInput(planner_input=final_input, plan=final_plan))
+        )
+        fixed = [
+            e.model_copy(update={"before": before.get(e.path), "after": after.get(e.path)})
+            for e in errors
+        ]
+        rechecked = rechecked.model_copy(update={"fixed": fixed})
     return planner_input.model_copy(update={"revision_feedback": []}), plan, rechecked, 1
 
 

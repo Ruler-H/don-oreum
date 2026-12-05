@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import type { Partials, QuickPlanRequest } from './api/types';
 import { AgentActivity, AgentSummary } from './components/AgentActivity';
+import { AgentHandoffs } from './components/AgentHandoffs';
 import { BenefitsSection } from './components/BenefitsSection';
 import { Disclaimer } from './components/Disclaimer';
 import { OreumSteps } from './components/OreumSteps';
@@ -235,6 +236,7 @@ export function App() {
                       toolCount={state.plan.tool_calls.length}
                     />
                   )}
+                  <AgentHandoffs handoffs={state.plan.handoffs} />
                   <SpendingSection spending={state.plan.spending} />
                   <BenefitsSection benefits={state.plan.benefits} />
                   <SavingsSection products={state.plan.products} />

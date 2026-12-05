@@ -844,6 +844,48 @@ class GuardrailIssue(Contract):
     severity: Severity
     path: str = Field(description="문제 위치 (예: plan.actions[2].monthly_impact)")
     message: str
+    before: str | None = Field(
+        default=None, description="고친 문제(fixed)일 때 고치기 전 문장 (문장 위치일 때만)"
+    )
+    after: str | None = Field(default=None, description="고친 문제(fixed)일 때 고친 뒤 문장")
+
+
+class AmountMatch(Contract):
+    """가드레일이 문장 속 금액을 어느 계산값과 맞춰 봤는지 (점검 기록에 펼쳐 보여 준다)."""
+
+    amount: str = Field(description="문장에 쓰인 금액 그대로 (예: 59만 원)")
+    source: str = Field(description="맞춰 본 계산값 (예: 적금 비교 · 월 납입액)")
+    path: str = Field(description="금액이 나온 문장 위치")
+
+
+class Handoff(Contract):
+    """에이전트 사이에 주고받은 데이터 한 줄 (결과에서 만든다, 숫자는 계산값)."""
+
+    source: Literal["data", "spending", "benefits", "products", "planner", "guardrail"]
+    target: Literal["spending", "benefits", "products", "planner", "guardrail", "response"]
+    label: str = Field(description="무엇을 넘겼는지 (예: 저축 여력·줄일 돈)")
+    detail: str = Field(
+        description="넘긴 값 (예: 저축 여력 32만 원 + 줄일 돈 27만 원 → 월 59만 원)"
+    )
+    fallback: bool = Field(default=False, description="보낸 쪽이 대체 결과를 썼는지")
+
+
+class TextCheckRequest(Contract):
+    """가드레일 체험: 사용자가 넣은 문장을 문장 규칙으로 검사한다 (LLM 없음)."""
+
+    text: str = Field(min_length=1, max_length=300)
+
+
+class TextRuleResult(Contract):
+    rule_id: str
+    label: str
+    passed: bool
+    found: str | None = Field(default=None, description="걸린 표현")
+
+
+class TextCheckResult(Contract):
+    passed: bool
+    rules: list[TextRuleResult]
 
 
 class HousingLoanOption(Contract):
@@ -1130,6 +1172,10 @@ class GuardrailResult(Contract):
     disclaimers: list[str] = Field(default_factory=list, description="응답 끝에 붙일 고지 문구")
     checks: list[GuardrailCheck] = Field(
         default_factory=list, description="규칙별 검사 기록 (모든 규칙, 통과한 것 포함)"
+    )
+    amounts: list[AmountMatch] = Field(
+        default_factory=list,
+        description="문장 속 금액과 맞춰 본 계산값 (처음 나온 금액마다 하나, 화면 펼치기용)",
     )
     fixed: list[GuardrailIssue] = Field(
         default_factory=list,

@@ -235,6 +235,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/guardrail/check-text': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Guardrail Check Text
+     * @description 가드레일 체험: 넣은 문장을 문장 규칙(오인 표현·투자상품·개인정보)으로 검사 (LLM 없음).
+     */
+    post: operations['agents_api_guardrail_check_text'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -990,6 +1010,27 @@ export interface components {
      * @enum {string}
      */
     ActionType: 'cut_spending' | 'apply_benefit' | 'open_product' | 'use_local_currency';
+    /**
+     * AmountMatch
+     * @description 가드레일이 문장 속 금액을 어느 계산값과 맞춰 봤는지 (점검 기록에 펼쳐 보여 준다).
+     */
+    AmountMatch: {
+      /**
+       * Amount
+       * @description 문장에 쓰인 금액 그대로 (예: 59만 원)
+       */
+      amount: string;
+      /**
+       * Source
+       * @description 맞춰 본 계산값 (예: 적금 비교 · 월 납입액)
+       */
+      source: string;
+      /**
+       * Path
+       * @description 금액이 나온 문장 위치
+       */
+      path: string;
+    };
     /** Benefit */
     Benefit: {
       /** Benefit Id */
@@ -1122,6 +1163,16 @@ export interface components {
       path: string;
       /** Message */
       message: string;
+      /**
+       * Before
+       * @description 고친 문제(fixed)일 때 고치기 전 문장 (문장 위치일 때만)
+       */
+      before?: string | null;
+      /**
+       * After
+       * @description 고친 문제(fixed)일 때 고친 뒤 문장
+       */
+      after?: string | null;
     };
     /** GuardrailResult */
     GuardrailResult: {
@@ -1139,10 +1190,47 @@ export interface components {
        */
       checks?: components['schemas']['GuardrailCheck'][];
       /**
+       * Amounts
+       * @description 문장 속 금액과 맞춰 본 계산값 (처음 나온 금액마다 하나, 화면 펼치기용)
+       */
+      amounts?: components['schemas']['AmountMatch'][];
+      /**
        * Fixed
        * @description 처음 검사에서 나와 고친 뒤 다시 검사해 해결된 문제 (재작성 과정)
        */
       fixed?: components['schemas']['GuardrailIssue'][];
+    };
+    /**
+     * Handoff
+     * @description 에이전트 사이에 주고받은 데이터 한 줄 (결과에서 만든다, 숫자는 계산값).
+     */
+    Handoff: {
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: 'data' | 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail';
+      /**
+       * Target
+       * @enum {string}
+       */
+      target: 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail' | 'response';
+      /**
+       * Label
+       * @description 무엇을 넘겼는지 (예: 저축 여력·줄일 돈)
+       */
+      label: string;
+      /**
+       * Detail
+       * @description 넘긴 값 (예: 저축 여력 32만 원 + 줄일 돈 27만 원 → 월 59만 원)
+       */
+      detail: string;
+      /**
+       * Fallback
+       * @description 보낸 쪽이 대체 결과를 썼는지
+       * @default false
+       */
+      fallback: boolean;
     };
     /**
      * HousingLoanOption
@@ -1356,6 +1444,11 @@ export interface components {
        * @description 대체 결과를 쓴 에이전트 (실패·시간 초과)
        */
       degraded?: ('data' | 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail')[];
+      /**
+       * Handoffs
+       * @description 에이전트 사이에 주고받은 데이터 (협업 기록)
+       */
+      handoffs?: components['schemas']['Handoff'][];
       /**
        * Source
        * @description live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 실패·지연 때 대신 보낸 저장본, demo: 데모 모드 (저장본을 진행 과정과 함께 다시 재생)
@@ -1753,6 +1846,11 @@ export interface components {
       /** @description 지출 정보를 줬을 때만 */
       guardrail?: components['schemas']['GuardrailResult'] | null;
       /**
+       * Handoffs
+       * @description 에이전트 사이에 주고받은 데이터 (지출 정보를 줬을 때만)
+       */
+      handoffs?: components['schemas']['Handoff'][];
+      /**
        * Revisions
        * @default 0
        */
@@ -1992,6 +2090,35 @@ export interface components {
        * @description 대출 비율 (%)
        */
       loan_ratio?: number | null;
+    };
+    /** TextCheckResult */
+    TextCheckResult: {
+      /** Passed */
+      passed: boolean;
+      /** Rules */
+      rules: components['schemas']['TextRuleResult'][];
+    };
+    /** TextRuleResult */
+    TextRuleResult: {
+      /** Rule Id */
+      rule_id: string;
+      /** Label */
+      label: string;
+      /** Passed */
+      passed: boolean;
+      /**
+       * Found
+       * @description 걸린 표현
+       */
+      found?: string | null;
+    };
+    /**
+     * TextCheckRequest
+     * @description 가드레일 체험: 사용자가 넣은 문장을 문장 규칙으로 검사한다 (LLM 없음).
+     */
+    TextCheckRequest: {
+      /** Text */
+      text: string;
     };
   };
   responses: never;
@@ -2291,6 +2418,30 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['WhatIfResult'];
+        };
+      };
+    };
+  };
+  agents_api_guardrail_check_text: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TextCheckRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TextCheckResult'];
         };
       };
     };

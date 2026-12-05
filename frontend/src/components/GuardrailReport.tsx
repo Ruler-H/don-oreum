@@ -1,4 +1,5 @@
-import type { GuardrailCheck, GuardrailIssue, GuardrailResult } from '../api/types';
+import type { AmountMatch, GuardrailCheck, GuardrailIssue, GuardrailResult } from '../api/types';
+import { GuardrailTry } from './GuardrailTry';
 
 type Props = { guardrail: GuardrailResult };
 
@@ -49,6 +50,7 @@ export function GuardrailReport({ guardrail }: Props) {
         </p>
       )}
       {fixed.length > 0 && <FixedIssues fixed={fixed} byRule={byRule} />}
+      <AmountMatches amounts={guardrail.amounts ?? []} />
 
       <details className="guard__more">
         <summary>규칙별 결과 보기</summary>
@@ -78,6 +80,7 @@ export function GuardrailReport({ guardrail }: Props) {
         숫자는 모두 코드가 계산하고, AI가 쓴 문장은 내보내기 전에 이 규칙으로 점검해요. 걸리면
         고쳐서 다시 점검하고, 그래도 남으면 결과 대신 안내를 보여 드려요.
       </p>
+      <GuardrailTry />
     </section>
   );
 }
@@ -96,9 +99,37 @@ function FixedIssues({
         {fixed.map((issue, i) => (
           <li key={i}>
             {where(issue.path)} · {byRule.get(issue.rule_id)?.label ?? issue.rule_id}
+            {issue.before && issue.after && issue.before !== issue.after && (
+              <span className="guard__change">
+                <span>
+                  고치기 전: <del>{issue.before}</del>
+                </span>
+                <span>
+                  고친 뒤: <ins>{issue.after}</ins>
+                </span>
+              </span>
+            )}
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** 문장 속 금액마다 맞춰 본 계산값 (가드레일이 '숫자 일치'를 실제로 무엇과 대조했는지) */
+function AmountMatches({ amounts }: { amounts: AmountMatch[] }) {
+  if (amounts.length === 0) return null; // 예전 결과
+  return (
+    <details className="guard__more">
+      <summary>문장 속 금액 {amounts.length}개를 맞춰 본 계산값 보기</summary>
+      <ul className="guard__amounts">
+        {amounts.map((a) => (
+          <li key={a.amount}>
+            <span className="num">{a.amount}</span>
+            <span className="muted">✓ {a.source}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

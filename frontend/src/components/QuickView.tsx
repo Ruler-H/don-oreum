@@ -16,6 +16,7 @@ import {
   stepStatuses,
 } from '../lib/steps';
 import { AgentActivity, AgentSummary } from './AgentActivity';
+import { AgentHandoffs } from './AgentHandoffs';
 import { BenefitsSection } from './BenefitsSection';
 import { OreumHero } from './OreumHero';
 import { OreumSteps } from './OreumSteps';
@@ -196,6 +197,7 @@ function FullResult({ quick, user, cut }: { quick: QuickPlan; user: UserPlan; cu
         totalSeconds={user.total_seconds}
         toolCount={user.tool_calls.length}
       />
+      <AgentHandoffs handoffs={quick.handoffs} />
       <Assumptions items={quick.assumptions} />
       <EnrolledInGoalList quick={quick} />
       <SpendingSection spending={user.spending} />

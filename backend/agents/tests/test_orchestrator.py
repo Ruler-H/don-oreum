@@ -324,6 +324,12 @@ def test_실행_계획_문장이_걸리면_지적을_붙여_다시_쓰고_통과
     assert [(i.rule_id, i.path) for i in result.guardrail.fixed] == [
         ("TEXT_ADVICE_LLM", "plan.summary")
     ]
+    # 고치기 전·후 문장을 함께 남긴다 (화면의 '고친 문제')
+    [fix] = result.guardrail.fixed
+    assert fix.before and fix.after
+    assert fix.after == result.plan.summary
+    # 협업 기록: 지출 분석 → 적금 비교 … → 가드레일 → 응답
+    assert result.handoffs[-1].detail.startswith("규칙 10개 통과 · 고친 문제 1건")
     assert {c.status for c in result.guardrail.checks} == {"pass"}
 
 

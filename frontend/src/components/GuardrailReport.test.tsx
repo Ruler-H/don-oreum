@@ -1,7 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GuardrailCheck, GuardrailResult } from '../api/types';
 import { GuardrailReport } from './GuardrailReport';
+
+vi.mock('../api/plan', () => ({ checkGuardrailText: vi.fn() }));
 
 const check = (
   rule_id: string,
@@ -80,5 +82,45 @@ describe('GuardrailReport', () => {
   it('점검 기록이 없던 예전 결과는 그리지 않는다', () => {
     const { container } = render(<GuardrailReport guardrail={{ ...PASSED, checks: [] }} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('문장 속 금액마다 맞춰 본 계산값을 펼쳐 보여 준다', () => {
+    render(
+      <GuardrailReport
+        guardrail={{
+          ...PASSED,
+          amounts: [
+            { amount: '59만 원', source: '적금 비교 · 월 납입액', path: 'plan.summary' },
+            { amount: '32만 7,176원', source: '지출 분석 · 저축 여력', path: 'spending.summary' },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('문장 속 금액 2개를 맞춰 본 계산값 보기')).toBeInTheDocument();
+    expect(screen.getByText('✓ 적금 비교 · 월 납입액')).toBeInTheDocument();
+  });
+
+  it('고친 문제는 고치기 전·후 문장을 함께 보여 준다', () => {
+    render(
+      <GuardrailReport
+        guardrail={{
+          ...PASSED,
+          fixed: [
+            {
+              rule_id: 'TEXT_ADVICE_LLM',
+              severity: 'error',
+              path: 'plan.summary',
+              message: '투자 권유',
+              before: '지금 바로 가입하세요.',
+              after: '가입을 고려해 보세요.',
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('지금 바로 가입하세요.').tagName).toBe('DEL');
+    expect(screen.getByText('가입을 고려해 보세요.').tagName).toBe('INS');
   });
 });

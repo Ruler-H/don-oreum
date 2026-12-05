@@ -10,6 +10,7 @@ import type {
   StatementTx,
   ToolEvent,
   UserPlan,
+  TextCheckResult,
   WhatIfRequest,
   WhatIfResult,
 } from './types';
@@ -38,6 +39,16 @@ export function simulateWhatIf(body: WhatIfRequest, signal?: AbortSignal): Promi
 }
 
 export const WHAT_IF_TIMEOUT_MS = 10_000;
+
+/** 가드레일 체험: 넣은 문장을 문장 규칙(오인 표현·투자상품·개인정보)으로 검사 (LLM 없음) */
+export function checkGuardrailText(text: string, signal?: AbortSignal): Promise<TextCheckResult> {
+  return request<TextCheckResult>('/api/guardrail/check-text', {
+    method: 'POST',
+    body: { text },
+    signal,
+    timeoutMs: WHAT_IF_TIMEOUT_MS,
+  });
+}
 
 // 진행 상황을 보여 주므로 한 번에 받는 요청(60초)보다 넉넉히 기다린다
 export const STREAM_TIMEOUT_MS = 120_000;

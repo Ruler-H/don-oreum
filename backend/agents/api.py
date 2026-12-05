@@ -4,7 +4,7 @@ from ninja.errors import HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 from pydantic import ValidationError
 
-from agents import quick, resilience, services, statement, streaming, whatif
+from agents import guardrail, quick, resilience, services, statement, streaming, whatif
 from agents.mcp_client import ToolCallError, ToolNotFound
 from agents.orchestrator import UserPlan
 from agents.quick import QuickPlan, QuickPlanRequest
@@ -12,6 +12,8 @@ from agents.schemas import (
     Statement,
     StatementPreview,
     StatementPreviewRequest,
+    TextCheckRequest,
+    TextCheckResult,
     WhatIfRequest,
     WhatIfResult,
 )
@@ -237,3 +239,11 @@ def _plan_request(request) -> PlanRequest:
 def what_if(request, body: WhatIfRequest):
     """'만약에' 시뮬레이터: 슬라이더 값으로 목표까지 걸리는 기간을 다시 계산 (LLM·BigQuery 없음)."""
     return whatif.simulate(body)
+
+
+@router.post(
+    "/guardrail/check-text", response=TextCheckResult, auth=None, url_name="guardrail-check-text"
+)
+def guardrail_check_text(request, body: TextCheckRequest):
+    """가드레일 체험: 넣은 문장을 문장 규칙(오인 표현·투자상품·개인정보)으로 검사 (LLM 없음)."""
+    return guardrail.check_text(body.text)

@@ -17,7 +17,7 @@ URL = "api-1.0.0:what-if"
 
 def snapshot(user_id: str) -> UserPlan:
     plan = UserPlan.model_validate_json((SNAPSHOTS / f"{user_id}.json").read_text("utf-8"))
-    return resilience.with_what_if(plan)
+    return resilience.backfill(plan)
 
 
 def base(**update) -> WhatIfBase:
@@ -120,7 +120,7 @@ def test_예전_스냅샷에도_계산_재료를_채운다():
     raw = UserPlan.model_validate_json((SNAPSHOTS / "u002.json").read_text("utf-8"))
     raw = raw.model_copy(update={"plan": raw.plan.model_copy(update={"what_if": None})})
 
-    filled = resilience.with_what_if(raw).plan.what_if
+    filled = resilience.backfill(raw).plan.what_if
 
     assert filled is not None
     assert filled.loan is not None  # 은별: 대출보증 시나리오
