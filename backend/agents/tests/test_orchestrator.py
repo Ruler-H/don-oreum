@@ -445,6 +445,15 @@ def test_use_cache_False_는_캐시를_읽지도_쓰지도_않는다(mocked):
     assert mocked["get_user_profile"].call_count == 2
 
 
+def test_세_사람_기본_요청은_오래_고정하고_목표를_바꾼_요청은_평소대로(mocked, settings):
+    settings.PERSONA_PLAN_CACHE_SECONDS = 43_200
+    with patch.object(orchestrator.cache, "set", wraps=orchestrator.cache.set) as cache_set:
+        asyncio.run(orchestrator.run_plan("u001"))
+        asyncio.run(orchestrator.run_plan("u001", goal_amount=5_000_000))
+
+    assert [c.args[2] for c in cache_set.call_args_list] == [43_200, orchestrator.CACHE_SECONDS]
+
+
 def test_실패한_단계는_error_이벤트를_보낸다(mocked):
     mocked["get_user_profile"].side_effect = ToolNotFound("없음")
     events = []

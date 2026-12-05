@@ -284,8 +284,16 @@ async def run_plan(
         )
     # Gemini 가 실패해 템플릿 문장이 섞인 결과는 캐시하지 않는다
     if use_cache and fully_explained(result):
-        cache.set(key, result.model_dump_json(), CACHE_SECONDS)
+        cache.set(key, result.model_dump_json(), cache_seconds(months, goal_amount, goal_months))
     return result
+
+
+def cache_seconds(months: int, goal_amount: int | None, goal_months: int | None) -> int:
+    """세 사람의 기본 요청은 오래 고정하고, 목표를 바꾼 요청은 평소 캐시 시간."""
+    default = goal_amount is None and goal_months is None and months == DEFAULT_MONTHS
+    if default:
+        return max(settings.PERSONA_PLAN_CACHE_SECONDS, CACHE_SECONDS)
+    return CACHE_SECONDS
 
 
 def fully_explained(result: UserPlan) -> bool:

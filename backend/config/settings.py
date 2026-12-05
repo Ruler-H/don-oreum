@@ -200,6 +200,9 @@ EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "gemini-embedding-001")
 YOUTH_API_KEY = os.environ.get("YOUTH_API_KEY", "")
 # 계획·분석 결과 캐시 시간(초). 시연 날에는 infra/demo-day.sh 가 12시간으로 늘린다
 PLAN_CACHE_SECONDS = int(os.environ.get("PLAN_CACHE_SECONDS", "600"))
+# 세 사람(목표를 바꾸지 않은 기본 요청) 계획은 한번 끝까지 만들어지면 이 시간 동안 고정한다.
+# 다시 열어도 바로 같은 결과·같은 문장이 나오게 (부스에서 같은 사람을 다시 눌러도). 기본 12시간
+PERSONA_PLAN_CACHE_SECONDS = int(os.environ.get("PERSONA_PLAN_CACHE_SECONDS", "43200"))
 # 금융감독원 금융상품한눈에 Open API 인증키 (적금 상품 수집)
 FSS_API_KEY = os.environ.get("FSS_API_KEY", "")
 # 쿼리 1건이 스캔할 수 있는 최대 바이트 (초과 시 실행 전에 실패, 비용 보호). 기본 1GB
