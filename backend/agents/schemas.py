@@ -959,6 +959,26 @@ class AmountMatch(Contract):
     path: str = Field(description="금액이 나온 문장 위치")
 
 
+DecisionId = Literal[
+    "spending_source", "local_currency", "loan", "policy_saving", "deposit", "revision", "fallback"
+]
+
+
+class Decision(Contract):
+    """오케스트레이터가 이번 결과에서 내린 판단 하나 (agents.decisions, 결과 값으로 만든다).
+
+    순서는 고정이지만 무엇을 켜고 끌지는 앞 단계 결과를 보고 정한다는 기록.
+    """
+
+    decision_id: DecisionId
+    agent: Literal["data", "spending", "benefits", "products", "planner", "guardrail"] | None = (
+        Field(description="판단에 따라 일이 달라진 에이전트 (None: 흐름 전체)")
+    )
+    condition: str = Field(description="본 것 (예: 목표가 전세 보증금이고 대출보증 자격이 맞음)")
+    action: str = Field(description="그래서 한 일 (예: 대출 시나리오를 켬)")
+    taken: bool = Field(description="갈래를 켰는지 (False 면 건너뛴 갈래)")
+
+
 QuestionId = Literal["why_product", "why_amount", "leaks", "policy_saving", "benefits", "check"]
 
 

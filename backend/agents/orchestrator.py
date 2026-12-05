@@ -31,13 +31,23 @@ from django.core.cache import cache
 from pydantic import Field
 
 from agents import benefits as benefit_agent
-from agents import guardrail, handoffs, planner, policy_savings, products, questions, spending
+from agents import (
+    decisions,
+    guardrail,
+    handoffs,
+    planner,
+    policy_savings,
+    products,
+    questions,
+    spending,
+)
 from agents.mcp_client import DonOreumTools, ToolNotFound
 from agents.schemas import (
     TOP_LEAKS,
     BenefitInput,
     BenefitSearchResult,
     Contract,
+    Decision,
     GuardrailInput,
     GuardrailResult,
     Handoff,
@@ -176,6 +186,10 @@ class UserPlan(Contract):
     questions: list[PlanQuestion] = Field(
         default_factory=list,
         description="질문 칩과 답 (결과 값으로만 조립, 가드레일 문장·금액 검사 통과분)",
+    )
+    decisions: list[Decision] = Field(
+        default_factory=list,
+        description="오케스트레이터가 이번 결과에서 켜고 끈 갈래 (agents.decisions)",
     )
     source: Literal["live", "cache", "snapshot", "demo"] = Field(
         "live",
@@ -463,6 +477,16 @@ async def build_plan(
         degraded=degraded,
         handoffs=handoffs.of(profile, analysis, benefits, comparison, plan, guard, degraded),
         questions=questions.of(profile, analysis, benefits, comparison, plan, guard),
+        decisions=decisions.of(
+            profile,
+            analysis,
+            benefits,
+            comparison,
+            plan,
+            guard,
+            revisions=revisions,
+            degraded=degraded,
+        ),
     )
     return result
 

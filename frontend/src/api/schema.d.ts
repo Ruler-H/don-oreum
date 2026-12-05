@@ -1163,6 +1163,46 @@ export interface components {
      */
     CheckStatus: 'pass' | 'warning' | 'error' | 'skipped';
     /**
+     * Decision
+     * @description 오케스트레이터가 이번 결과에서 내린 판단 하나 (agents.decisions, 결과 값으로 만든다).
+     *
+     *     순서는 고정이지만 무엇을 켜고 끌지는 앞 단계 결과를 보고 정한다는 기록.
+     */
+    Decision: {
+      /**
+       * Decision Id
+       * @enum {string}
+       */
+      decision_id:
+        | 'spending_source'
+        | 'local_currency'
+        | 'loan'
+        | 'policy_saving'
+        | 'deposit'
+        | 'revision'
+        | 'fallback';
+      /**
+       * Agent
+       * @description 판단에 따라 일이 달라진 에이전트 (None: 흐름 전체)
+       */
+      agent: ('data' | 'spending' | 'benefits' | 'products' | 'planner' | 'guardrail') | null;
+      /**
+       * Condition
+       * @description 본 것 (예: 목표가 전세 보증금이고 대출보증 자격이 맞음)
+       */
+      condition: string;
+      /**
+       * Action
+       * @description 그래서 한 일 (예: 대출 시나리오를 켬)
+       */
+      action: string;
+      /**
+       * Taken
+       * @description 갈래를 켰는지 (False 면 건너뛴 갈래)
+       */
+      taken: boolean;
+    };
+    /**
      * Eligibility
      * @enum {string}
      */
@@ -1533,6 +1573,11 @@ export interface components {
        * @description 질문 칩과 답 (결과 값으로만 조립, 가드레일 문장·금액 검사 통과분)
        */
       questions?: components['schemas']['PlanQuestion'][];
+      /**
+       * Decisions
+       * @description 오케스트레이터가 이번 결과에서 켜고 끈 갈래 (agents.decisions)
+       */
+      decisions?: components['schemas']['Decision'][];
       /**
        * Source
        * @description live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 실패·지연 때 대신 보낸 저장본, demo: 데모 모드 (저장본을 진행 과정과 함께 다시 재생)
@@ -2039,6 +2084,11 @@ export interface components {
        * @description 질문 칩과 답 (UserPlan.questions 와 같다)
        */
       questions?: components['schemas']['PlanQuestion'][];
+      /**
+       * Decisions
+       * @description 오케스트레이터 판단 기록 (UserPlan.decisions 와 같다)
+       */
+      decisions?: components['schemas']['Decision'][];
       /**
        * Revisions
        * @default 0

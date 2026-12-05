@@ -17,6 +17,7 @@ import { EnrolledInGoalList } from './EnrolledInGoalList';
 import { GuardrailReport } from './GuardrailReport';
 import { PendingSection } from './PendingSection';
 import { PlanNotice } from './PlanNotice';
+import { OrchestratorDecisions } from './OrchestratorDecisions';
 import { PlanQuestions } from './PlanQuestions';
 import { PlanSection } from './PlanSection';
 import { QuickForm } from './QuickForm';
@@ -166,6 +167,7 @@ function FullResult({ quick, user, cut }: { quick: QuickPlan; user: UserPlan; cu
         toolCount={user.tool_calls.length}
       />
       <AgentHandoffs handoffs={quick.handoffs} />
+      <OrchestratorDecisions decisions={quick.decisions} />
       <Assumptions items={quick.assumptions} />
       <EnrolledInGoalList quick={quick} />
       <SpendingSection spending={user.spending} />

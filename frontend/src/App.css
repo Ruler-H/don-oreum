@@ -2704,6 +2704,29 @@
   color: var(--color-text-secondary);
 }
 
+/* 오케스트레이터 판단 기록: 켠 갈래는 초록, 건너뛴 갈래는 흐리게 */
+.decisions {
+  margin-top: var(--space-2);
+}
+
+.decisions__count,
+.decisions__lead {
+  color: var(--color-text-secondary);
+}
+
+.decisions__lead {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+}
+
+.decisions__mark {
+  color: var(--color-primary-strong);
+}
+
+.decisions__item[data-taken='false'] .decisions__mark {
+  color: var(--color-text-muted);
+}
+
 /* 계획을 행동으로: 캘린더 추가 링크·.ics·PDF */
 .actions__calendar {
   display: inline-block;
@@ -3196,6 +3219,7 @@
   .guard-try,
   .qa,
   .handoffs,
+  .decisions,
   .agents-summary,
   .export__buttons,
   .export__lead,

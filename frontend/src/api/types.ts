@@ -32,6 +32,7 @@ export type StatementTx = Schemas['StatementTx'];
 export type SetAsideTx = Schemas['SetAsideTx'];
 export type SavingCandidate = Schemas['SavingCandidate'];
 export type PlanQuestion = Schemas['PlanQuestion'];
+export type Decision = Schemas['Decision'];
 export type StatementPreview = Schemas['StatementPreview'];
 export type CategoryInput = Schemas['CategoryInput'];
 export type FixedCostInput = Schemas['FixedCostInput'];

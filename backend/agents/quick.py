@@ -38,6 +38,7 @@ from agents.schemas import (
     CategoryInput,
     CategorySpending,
     Contract,
+    Decision,
     EnrolledInGoal,
     EnrolledSaving,
     FixedCostInput,
@@ -178,6 +179,9 @@ class QuickPlan(Contract):
     )
     questions: list[PlanQuestion] = Field(
         default_factory=list, description="질문 칩과 답 (UserPlan.questions 와 같다)"
+    )
+    decisions: list[Decision] = Field(
+        default_factory=list, description="오케스트레이터 판단 기록 (UserPlan.decisions 와 같다)"
     )
     revisions: int = Field(0, ge=0, le=1)
     enrolled_in_goal: list[EnrolledInGoal] = Field(
@@ -482,6 +486,7 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
         revisions=plan.revisions,
         handoffs=plan.handoffs,
         questions=plan.questions,
+        decisions=plan.decisions,
     )
 
 

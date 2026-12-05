@@ -13,6 +13,7 @@ import { PendingSection } from './components/PendingSection';
 import { PlanNotice } from './components/PlanNotice';
 import { OreumHero } from './components/OreumHero';
 import { PersonaPicker } from './components/PersonaPicker';
+import { OrchestratorDecisions } from './components/OrchestratorDecisions';
 import { PlanQuestions } from './components/PlanQuestions';
 import { PlanSection } from './components/PlanSection';
 import { QuickView } from './components/QuickView';
@@ -238,6 +239,7 @@ export function App() {
                     />
                   )}
                   <AgentHandoffs handoffs={state.plan.handoffs} />
+                  <OrchestratorDecisions decisions={state.plan.decisions} />
                   <SpendingSection spending={state.plan.spending} />
                   <BenefitsSection benefits={state.plan.benefits} />
                   <SavingsSection products={state.plan.products} />
