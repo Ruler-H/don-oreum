@@ -36,3 +36,15 @@ export function productLabel(bank: string, product: string): string {
 export function productOnly(bank: string, product: string): string {
   return product.startsWith(bank) ? product.slice(bank.length).trim() || product : product;
 }
+
+/** 금감원 공시월 '202611' → '금감원 공시 2026년 11월 기준' (모르면 null) */
+export function disclosureLabel(month: string | null | undefined): string | null {
+  const m = month?.match(/^(\d{4})(\d{2})$/);
+  return m ? `금감원 공시 ${m[1]}년 ${Number(m[2])}월 기준` : null;
+}
+
+/** '2026-11-05' → '2026.11.5' */
+export function formatDay(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return `${y}.${m}.${d}`;
+}

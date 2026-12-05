@@ -231,6 +231,7 @@ def _candidate(
         join_way=offer.join_way,
         online_signup=any(w in offer.join_way for w in ONLINE_WAYS) if offer.join_way else None,
         bank_kind=_bank_kind(offer.bank_name),
+        disclosure_month=offer.disclosure_month,
     )
 
 

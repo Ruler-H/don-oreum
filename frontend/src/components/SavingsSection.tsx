@@ -1,5 +1,5 @@
 import type { DepositBasis, ProductCandidate, ProductComparison } from '../api/types';
-import { formatRate, formatWon, productLabel, productOnly } from '../lib/format';
+import { disclosureLabel, formatRate, formatWon, productLabel, productOnly } from '../lib/format';
 import { PolicySavingsCompare } from './PolicySavingsCompare';
 import { CountUpWon } from './CountUp';
 
@@ -26,6 +26,10 @@ export function SavingsSection({ products, title = '3. 적금 시작', cut = '�
   const recommended = products.candidates.find(
     (c) => c.product_code === products.recommended_product_code,
   );
+  // 금리의 기준 (조회는 늘 최신 공시월 하나라 비교한 적금이 모두 같다)
+  const disclosure = disclosureLabel(
+    recommended?.disclosure_month ?? products.candidates[0]?.disclosure_month,
+  );
   return (
     <section id="savings" className="section" aria-labelledby="savings-title">
       <h2 id="savings-title" className="section-title">
@@ -46,6 +50,11 @@ export function SavingsSection({ products, title = '3. 적금 시작', cut = '�
           <p className="savings__name">
             {productLabel(recommended.bank_name, recommended.product_name)}
           </p>
+          {disclosure && (
+            <p className="source-line">
+              <span className="badge badge--source">{disclosure}</span>
+            </p>
+          )}
           <p className="savings__maturity-label">
             <span className="num">{recommended.save_term_months}</span>개월 뒤 만기에 받는 돈
           </p>
@@ -93,7 +102,10 @@ export function SavingsSection({ products, title = '3. 적금 시작', cut = '�
 
       {products.candidates.length > 0 && (
         <>
-          <h3 className="subsection-title">비교한 적금</h3>
+          <h3 className="subsection-title">
+            비교한 적금
+            {disclosure && <span className="badge badge--source">{disclosure}</span>}
+          </h3>
           {/* 모바일에서 읽기 편하게 표 대신 카드 목록. 추천 상품은 강조 */}
           <ul className="offers" aria-label="비교한 적금">
             {/* 큰 화면에서만 보이는 표 머리글 (모바일은 카드마다 라벨) */}

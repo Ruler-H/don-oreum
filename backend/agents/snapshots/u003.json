@@ -93,8 +93,8 @@
         "monthly_amount": 521600,
         "monthly_count": 6.0,
         "reducible_amount": 260000,
-        "reason": "밤늦게 온라인 쇼핑으로 6회 동안 52만 1,600원을 지출했습니다.",
-        "tip": "장바구니에 담은 뒤 하루 동안 고민하고 결제하면 26만 원을 아낄 수 있습니다.",
+        "reason": "밤늦은 시간대 온라인 쇼핑으로 52만 1,600원이 지출되었어요.",
+        "tip": "장바구니에 담은 뒤 하루 동안 고민해 보세요. 26만 원을 아낄 수 있어요.",
         "evidence_tx_ids": [
           "u003-0209",
           "u003-0206",
@@ -124,8 +124,8 @@
         "monthly_amount": 62033,
         "monthly_count": 11.3,
         "reducible_amount": 18000,
-        "reason": "카페에서 소액 결제가 잦아 11회 동안 6만 2,033원이 나갔습니다.",
-        "tip": "텀블러를 들고 다니며 방문 횟수를 줄이면 1만 8,000원을 아낄 수 있습니다.",
+        "reason": "카페에서 잦은 소액 결제로 6만 2,033원이 나갔어요.",
+        "tip": "텀블러를 사용하고 방문 횟수를 줄여보세요. 1만 8,000원을 아낄 수 있어요.",
         "evidence_tx_ids": [
           "u003-0204",
           "u003-0191",
@@ -197,7 +197,7 @@
     },
     "transactions_known": true,
     "capacity_assumption": null,
-    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력이 있습니다. 새는 돈 두 가지를 줄이면 매달 27만 8,000원을 더 모을 수 있습니다. 작은 습관부터 가볍게 바꿔봐요!",
+    "summary": "최근 3개월 동안 수입 180만 원 중에서 133만 3,083원을 쓰고 46만 6,917원의 저축 여력을 기록하셨군요. 새는 돈 두 가지를 줄이면 매달 27만 8,000원을 더 모을 수 있어요. 바다님의 알찬 저축 생활을 응원해요.",
     "ai_explained": true
   },
   "benefits": {
@@ -219,6 +219,8 @@
         ],
         "unmet_conditions": [],
         "apply_url": "https://fill4young.kinfa.or.kr/yfs/main",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260605005400113228",
+        "source_updated_at": "2026-06-22",
         "source": "온통청년 정책 20260605005400113228 (전국)",
         "application_note": "지금은 신청 기간이 아니에요. 2차 모집(2026년 10월 7~16일)이 끝났고, 3차 모집은 2027년 정부 예산이 확정된 뒤 공고될 예정이에요."
       },
@@ -242,6 +244,8 @@
           "가구 기준 중위소득 60% 이하 (현재 약 100%)"
         ],
         "apply_url": "https://www.jeju.go.kr/city/welfare/monthlyrent.htm",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260421005400212801",
+        "source_updated_at": "2026-04-21",
         "source": "온통청년 정책 20260421005400212801 (제주)",
         "application_note": null
       },
@@ -261,6 +265,8 @@
           "2025년 12월 31일 신규 가입 종료 (후속 상품: 청년미래적금)"
         ],
         "apply_url": "https://ylaccount.kinfa.or.kr/main",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20250618005400111001",
+        "source_updated_at": "2025-12-29",
         "source": "온통청년 정책 20250618005400111001 (전국)",
         "application_note": null
       },
@@ -283,6 +289,8 @@
           "가구 기준 중위소득 50% 이하 (현재 약 100%)"
         ],
         "apply_url": "https://www.bokjiro.go.kr/",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260421005400212780",
+        "source_updated_at": "2026-04-21",
         "source": "온통청년 정책 20260421005400212780 (제주)",
         "application_note": null
       },
@@ -301,6 +309,8 @@
           "나이 조건(만 35~39세) 밖"
         ],
         "apply_url": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2130316&bnefType=all&svcId=650000001119",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260422005400212846",
+        "source_updated_at": "2026-04-22",
         "source": "온통청년 정책 20260422005400212846 (제주, 사업 종료 2026-12-31)",
         "application_note": null
       },
@@ -322,6 +332,8 @@
           "정규직 대상 (현재 계약직)"
         ],
         "apply_url": "https://www.jeju.go.kr/news/news/law/jeju2.htm#A_67211",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260421005400212785",
+        "source_updated_at": "2026-07-29",
         "source": "온통청년 정책 20260421005400212785 (제주, 사업 종료 2026-12-31)",
         "application_note": null
       },
@@ -343,6 +355,8 @@
           "중소기업 재직자 대상 (현재 공공기관)"
         ],
         "apply_url": "https://www.jeju.go.kr/jejusupport/index.htm",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260421005400212786",
+        "source_updated_at": "2026-04-21",
         "source": "온통청년 정책 20260421005400212786 (제주, 사업 종료 2026-12-31)",
         "application_note": null
       },
@@ -366,13 +380,16 @@
           "공공임대주택 입주자 대상 (현재 본가 거주)"
         ],
         "apply_url": "https://plus.gov.kr/portal/benefitV2/benefitTotalSrvcList/benefitSrvcDtl?svcSeq=2143516&bnefType=all&svcId=650000001121",
+        "detail_url": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260422005400212848",
+        "source_updated_at": "2026-06-05",
         "source": "온통청년 정책 20260422005400212848 (제주, 사업 종료 2026-12-31)",
         "application_note": null
       }
     ],
     "query": "제주 제주시 아라동 거주 24세 계약직 공공기관 청년 인턴 (계약직) 청년, 월 소득 180만 원, 본가 거주 / 청년 첫 적금 시작 (월 30만 원) 지원 (주거비·보증금·대출 이자) / 제주 청년 자산형성 적금 저축 정부 매칭 지원 (재형저축, 도약계좌, 내일저축계좌)",
     "income_basis": "가구 소득 판정 기준: 본가 거주 4인 가구, 부모 소득을 합친 가구 월 소득 650만 원(가정) ÷ 2026년 4인 기준 중위소득 649만 4,738원 = 약 100%. 가정한 가구 소득이라 실제 판정과 다를 수 있어요.",
-    "ai_explained": true
+    "ai_explained": true,
+    "collected_at": "2026-12-02"
   },
   "products": {
     "monthly_deposit": 300000,
@@ -429,6 +446,7 @@
         ],
         "join_way": "영업점,인터넷,스마트폰",
         "online_signup": true,
+        "disclosure_month": "202611",
         "bank_kind": "jeju"
       },
       {
@@ -466,6 +484,7 @@
         ],
         "join_way": "스마트폰",
         "online_signup": true,
+        "disclosure_month": "202611",
         "bank_kind": "internet"
       },
       {
@@ -527,6 +546,7 @@
         ],
         "join_way": "영업점,인터넷,스마트폰",
         "online_signup": true,
+        "disclosure_month": "202611",
         "bank_kind": "national"
       },
       {
@@ -556,6 +576,7 @@
         ],
         "join_way": "스마트폰",
         "online_signup": true,
+        "disclosure_month": "202611",
         "bank_kind": "internet"
       },
       {
@@ -593,11 +614,12 @@
         ],
         "join_way": "스마트폰",
         "online_signup": true,
+        "disclosure_month": "202611",
         "bank_kind": "national"
       }
     ],
     "recommended_product_code": "10-01-30-355-0009",
-    "recommendation_reason": "매월 저축 조건과 목표금액 유지 조건을 모두 채워 연 5%의 금리를 기대할 수 있어, 12개월 동안 30만 원씩 모아 만기에 368만 2,490원을 마련하기에 좋습니다. 놓치는 우대 조건 없이 계획대로 납입하면 우대금리를 챙길 수 있어 청년 인턴 기간 동안 목돈을 모으기 유리합니다.",
+    "recommendation_reason": "매달 계획대로 꾸준히 납입하고 목표 금액을 유지하면 우대금리를 모두 챙길 수 있어 청년 인턴 기간 동안 목돈을 모으기에 좋습니다. 12개월 동안 매월 30만 원씩 저축하면 연 5%의 금리를 적용받아 만기에 368만 2,490원을 수령할 수 있습니다.",
     "deposit_basis": {
       "capacity_label": "저축 여력",
       "savings_capacity": 466917,
@@ -655,7 +677,7 @@
         "order": 1,
         "action_type": "open_product",
         "title": "카카오뱅크 AI 목표적금 가입하기",
-        "detail": "매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하세요. 만기 전월까지 매월 한 번 이상 납입하고 만기일에 목표금액 이상을 유지하면 우대금리를 받을 수 있습니다.",
+        "detail": "매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하세요. 만기 전월까지 매월 빠짐없이 납입하고 만기일에 목표 금액 이상을 유지하면 우대금리를 적용받아 368만 2,490원이 모일 것으로 예상돼요.",
         "monthly_impact": 300000,
         "ref_id": "10-01-30-355-0009",
         "conditional": false,
@@ -664,8 +686,8 @@
       {
         "order": 2,
         "action_type": "apply_benefit",
-        "title": "청년미래적금 공고 확인하기",
-        "detail": "지금은 신청 기간이 아니므로 이번 달에는 일반 적금으로 저축을 시작하고, 다음 모집 공고가 나오면 자격을 확인하고 신청하세요. 만기를 채우면 일반 적금보다 77만 6,200원을 더 모을 것으로 예상됩니다.",
+        "title": "다음 청년미래적금 모집 기다리기",
+        "detail": "지금은 신청 기간이 아니므로 이번 달에는 카카오뱅크 AI 목표적금으로 저축을 시작하고, 다음 모집 공고가 나오면 청년미래적금을 신청하세요. 만기를 채우면 정부 기여금 덕분에 일반 적금보다 77만 6,200원을 더 모을 것으로 예상돼요.",
         "monthly_impact": 0,
         "ref_id": "20260605005400113228",
         "conditional": false,
@@ -674,8 +696,8 @@
       {
         "order": 3,
         "action_type": "use_local_currency",
-        "title": "연매출 10억 원 이하 가맹점에서 지역화폐 사용하기",
-        "detail": "지역화폐 가맹점인 연매출 10억 원 이하 가맹점에서 결제하면 결제액의 10%를 포인트로 적립받아 현금처럼 쓸 수 있습니다. 이번 달에는 1만 6,070원의 포인트를 적립하는 것을 목표로 삼아보세요.",
+        "title": "연매출 10억 원 이하 가맹점에서 탐나는전 결제하기",
+        "detail": "제주 지역화폐 가맹점 중 연매출 10억 원 이하 가맹점에서 결제하면 10%를 포인트로 적립받을 수 있어요. 이번 달에 카드를 사용하면 1만 6,070원을 포인트로 돌려받아 가맹점에서 현금처럼 쓸 수 있어요.",
         "monthly_impact": 16070,
         "ref_id": "tamnajeon",
         "conditional": false,
@@ -685,7 +707,7 @@
         "order": 4,
         "action_type": "cut_spending",
         "title": "심야 온라인 쇼핑 줄이기",
-        "detail": "밤늦게 물건을 살 때는 장바구니에 먼저 담아두고 하루 동안 고민하는 습관을 들여보세요. 충동구매를 줄이는 것만으로도 이번 달에 26만 원을 아낄 수 있습니다.",
+        "detail": "밤늦게 물건을 사고 싶을 때는 장바구니에 담아두고 하루 동안 고민하는 습관을 가져보세요. 충동구매를 줄이는 것만으로도 이번 달에 26만 원을 아낄 수 있어요.",
         "monthly_impact": 260000,
         "ref_id": "late_night",
         "conditional": false,
@@ -695,7 +717,7 @@
         "order": 5,
         "action_type": "cut_spending",
         "title": "카페 방문 횟수 줄이기",
-        "detail": "외출할 때 개인 텀블러를 챙겨 다니며 습관적으로 들르는 카페 방문 횟수를 줄여보세요. 소액 결제를 줄여 이번 달에 1만 8,000원을 저축하는 자금으로 보탤 수 있습니다.",
+        "detail": "자주 가던 카페 방문 횟수를 조금만 줄이고 외출할 때 개인 텀블러를 챙겨보세요. 소소하게 지출하던 습관을 바꾸면 이번 달에 1만 8,000원을 추가로 저축할 수 있어요.",
         "monthly_impact": 18000,
         "ref_id": "small_frequent",
         "conditional": false,
@@ -708,9 +730,47 @@
     "current_monthly_saving": 466917,
     "monthly_gain": 294070,
     "current_pace_months": 8,
-    "summary": "이번 달부터 매달 30만 원을 모아 목표 기간 동안 368만 2,490원이 모일 것으로 예상돼요. 새는 돈을 찾아내어 매달 27만 8,000원을 아끼는 계획을 실천하면, 총 12개월이 걸려 목표를 달성할 수 있습니다.",
+    "summary": "바다님의 목표인 첫 적금을 시작하기 위해 매달 30만 원을 꾸준히 저축하는 계획을 세웠어요. 계획대로 실천하면 만기 시점에 368만 2,490원이 모일 것으로 예상돼요. 목표를 달성하기까지 총 12개월이 걸려요.",
     "ai_explained": true,
-    "loan_option": null
+    "loan_option": null,
+    "what_if": {
+      "goal_amount": 3600000,
+      "deadline_months": 12,
+      "savings_capacity": 466917,
+      "leak_total": 583633,
+      "planned_cut": 278000,
+      "planned_cut_percent": 48,
+      "planned_deposit": 300000,
+      "planned_max_deposit": 740000,
+      "rate": 5.0,
+      "rate_type": "단리",
+      "term_months": 12,
+      "monthly_limit": 1000000,
+      "loan": null
+    },
+    "calendar": [
+      {
+        "action_order": 1,
+        "title": "적금 넣는 날: 카카오뱅크 AI 목표적금",
+        "description": "카카오뱅크 AI 목표적금 가입하기\n매달 월급이 들어오는 12월 20일에 맞춰 30만 원을 자동으로 이체하도록 설정하세요. 만기 전월까지 매월 빠짐없이 납입하고 만기일에 목표 금액 이상을 유지하면 우대금리를 적용받아 368만 2,490원이 모일 것으로 예상돼요.\n근거: 목표에 필요한 월 30만 원, 모을 수 있는 돈 월 74만 4,917원(저축 여력 46만 6,917원 + 줄일 돈 27만 8,000원) 안이라 30만 원 · 12개월 연 5% → 만기 예상 368만 2,490원",
+        "date": "2026-12-20",
+        "repeat_months": 12
+      },
+      {
+        "action_order": 2,
+        "title": "청년미래적금 모집 공고 확인하기",
+        "description": "다음 청년미래적금 모집 기다리기\n지금은 신청 기간이 아니므로 이번 달에는 카카오뱅크 AI 목표적금으로 저축을 시작하고, 다음 모집 공고가 나오면 청년미래적금을 신청하세요. 만기를 채우면 정부 기여금 덕분에 일반 적금보다 77만 6,200원을 더 모을 것으로 예상돼요.\n근거: 같은 월 30만 원 × 36개월: 정부 기여금 64만 8,000원 포함 만기 1,228만 500원 vs 카카오뱅크 AI 목표적금 1,150만 4,300원\n지금은 신청 기간이 아니에요. 지금은 신청 기간이 아니에요. 2차 모집(2026년 10월 7~16일)이 끝났고, 3차 모집은 2027년 정부 예산이 확정된 뒤 공고될 예정이에요.\n공고: https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260605005400113228\n신청 사이트: https://fill4young.kinfa.or.kr/yfs/main",
+        "date": "2026-12-12",
+        "repeat_months": null
+      },
+      {
+        "action_order": null,
+        "title": "돈오름 지난 한 달 실천 점검",
+        "description": "- 연매출 10억 원 이하 가맹점에서 탐나는전 결제하기\n- 심야 온라인 쇼핑 줄이기\n- 카페 방문 횟수 줄이기",
+        "date": "2027-01-04",
+        "repeat_months": null
+      }
+    ]
   },
   "guardrail": {
     "verdict": "pass",
@@ -805,6 +865,103 @@
         "status": "pass"
       }
     ],
+    "amounts": [
+      {
+        "amount": "180만 원",
+        "source": "지출 분석 · 월 수입",
+        "path": "spending.summary"
+      },
+      {
+        "amount": "133만 3,083원",
+        "source": "지출 분석 · 월 지출",
+        "path": "spending.summary"
+      },
+      {
+        "amount": "46만 6,917원",
+        "source": "지출 분석 · 저축 여력",
+        "path": "spending.summary"
+      },
+      {
+        "amount": "27만 8,000원",
+        "source": "지출 분석 · 새는 돈 TOP 3 줄일 돈 합계",
+        "path": "spending.summary"
+      },
+      {
+        "amount": "52만 1,600원",
+        "source": "지출 분석 · 쇼핑 월 지출",
+        "path": "spending.leaks[0].reason"
+      },
+      {
+        "amount": "26만 원",
+        "source": "지출 분석 · 심야 온라인 쇼핑 줄일 수 있는 돈",
+        "path": "spending.leaks[0].tip"
+      },
+      {
+        "amount": "6만 2,033원",
+        "source": "지출 분석 · 카페 월 지출",
+        "path": "spending.leaks[1].reason"
+      },
+      {
+        "amount": "1만 8,000원",
+        "source": "지출 분석 · 잦은 카페 소액 결제 줄일 수 있는 돈",
+        "path": "spending.leaks[1].tip"
+      },
+      {
+        "amount": "30만 원",
+        "source": "적금 비교 · 월 납입액",
+        "path": "products.recommendation_reason"
+      },
+      {
+        "amount": "368만 2,490원",
+        "source": "적금 비교 · 카카오뱅크 AI 목표적금 만기 예상 금액",
+        "path": "products.recommendation_reason"
+      },
+      {
+        "amount": "74만 4,917원",
+        "source": "지출 분석 · 저축 여력 + 줄일 돈",
+        "path": "plan.actions[0].basis"
+      },
+      {
+        "amount": "77만 6,200원",
+        "source": "적금 비교 · 청년미래적금 정부 기여금 적금으로 더 받는 돈",
+        "path": "plan.actions[1].detail"
+      },
+      {
+        "amount": "64만 8,000원",
+        "source": "적금 비교 · 청년미래적금 정부 기여금",
+        "path": "plan.actions[1].basis"
+      },
+      {
+        "amount": "1,228만 500원",
+        "source": "적금 비교 · 청년미래적금 만기 금액",
+        "path": "plan.actions[1].basis"
+      },
+      {
+        "amount": "1,150만 4,300원",
+        "source": "적금 비교 · 청년미래적금 비교 적금 만기 금액",
+        "path": "plan.actions[1].basis"
+      },
+      {
+        "amount": "1만 6,070원",
+        "source": "지출 분석 · 탐나는전 월 적립 포인트",
+        "path": "plan.actions[2].detail"
+      },
+      {
+        "amount": "11만 6,667원",
+        "source": "지출 분석 · 외식 월 지출",
+        "path": "plan.actions[2].basis"
+      },
+      {
+        "amount": "4만 4,033원",
+        "source": "지출 분석 · 커피 월 지출",
+        "path": "plan.actions[2].basis"
+      },
+      {
+        "amount": "16만 700원",
+        "source": "지출 분석 · 탐나는전 적립 대상 월 지출",
+        "path": "plan.actions[2].basis"
+      }
+    ],
     "fixed": []
   },
   "revisions": 0,
@@ -813,42 +970,42 @@
       "agent": "data",
       "step": "데이터 조회 (MCP 5개 병렬)",
       "started_at": 0.0,
-      "seconds": 1.35,
+      "seconds": 1.26,
       "fallback": false
     },
     {
       "agent": "spending",
       "step": "지출 분석",
-      "started_at": 1.35,
-      "seconds": 1.7,
+      "started_at": 1.26,
+      "seconds": 1.77,
       "fallback": false
     },
     {
       "agent": "benefits",
       "step": "혜택 탐색",
-      "started_at": 1.36,
-      "seconds": 2.83,
+      "started_at": 1.26,
+      "seconds": 3.11,
       "fallback": false
     },
     {
       "agent": "products",
       "step": "상품 비교",
-      "started_at": 1.36,
-      "seconds": 6.63,
+      "started_at": 1.26,
+      "seconds": 4.91,
       "fallback": false
     },
     {
       "agent": "planner",
       "step": "플래너",
-      "started_at": 7.99,
-      "seconds": 11.32,
+      "started_at": 6.17,
+      "seconds": 3.49,
       "fallback": false
     },
     {
       "agent": "guardrail",
       "step": "가드레일",
-      "started_at": 19.3,
-      "seconds": 0.91,
+      "started_at": 9.66,
+      "seconds": 0.93,
       "fallback": false
     }
   ],
@@ -865,7 +1022,65 @@
     "search_policies",
     "get_saving_conditions"
   ],
-  "total_seconds": 20.21,
+  "total_seconds": 10.58,
   "degraded": [],
+  "handoffs": [
+    {
+      "source": "data",
+      "target": "spending",
+      "label": "거래 내역 집계",
+      "detail": "2026년 9월~11월 거래 → 월 수입 180만 원 · 월 지출 133만 3,083원",
+      "fallback": false
+    },
+    {
+      "source": "data",
+      "target": "benefits",
+      "label": "프로필",
+      "detail": "만 24세 · 제주시 아라동 · 본가 거주 · 월 소득 180만 원",
+      "fallback": false
+    },
+    {
+      "source": "spending",
+      "target": "products",
+      "label": "저축 여력·줄일 돈",
+      "detail": "저축 여력 46만 6,917원 + 줄일 돈 27만 8,000원 → 매달 넣을 돈 30만 원",
+      "fallback": false
+    },
+    {
+      "source": "spending",
+      "target": "planner",
+      "label": "새는 돈 TOP 3",
+      "detail": "심야 온라인 쇼핑 26만 원 · 잦은 카페 소액 결제 1만 8,000원",
+      "fallback": false
+    },
+    {
+      "source": "benefits",
+      "target": "planner",
+      "label": "혜택 자격 판정",
+      "detail": "받을 수 있음 1개 · 해당 없음 7개",
+      "fallback": false
+    },
+    {
+      "source": "products",
+      "target": "planner",
+      "label": "추천 적금",
+      "detail": "카카오뱅크 AI 목표적금 연 5% · 12개월 만기 368만 2,490원 · 청년미래적금과 비교하면 77만 6,200원 더",
+      "fallback": false
+    },
+    {
+      "source": "planner",
+      "target": "guardrail",
+      "label": "계획 (검사할 문장·금액)",
+      "detail": "문장 22개 · 금액 36개 · 할 일 5건 · 매달 30만 원",
+      "fallback": false
+    },
+    {
+      "source": "guardrail",
+      "target": "response",
+      "label": "점검 결과",
+      "detail": "규칙 10개 통과",
+      "fallback": false
+    }
+  ],
   "source": "live"
 }

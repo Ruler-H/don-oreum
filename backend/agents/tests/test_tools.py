@@ -585,3 +585,13 @@ def test_search_policies_는_분야_조건을_SQL_에_넣는다():
     assert params["finance_category"] == tools.FINANCE_CATEGORY
     assert params["finance_subcategory"] == tools.FINANCE_SUBCATEGORY
     assert params["search_k"] == 30 and params["top_k"] == 6
+
+
+def test_적금마다_금감원_공시월을_넘긴다():
+    [offer] = tools.filter_savings(
+        [{**option("A", 7.0), "disclosure_month": "202611"}], 500_000, age=26, limit=10
+    )
+    [old] = tools.filter_savings([option("B", 7.0)], 500_000, age=26, limit=10)
+
+    assert offer.disclosure_month == "202611"
+    assert old.disclosure_month is None  # 예전 행·저장 결과에는 없다

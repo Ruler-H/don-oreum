@@ -25,7 +25,8 @@ def list_savings_by_term(months: int) -> list[dict[str, Any]]:
             o.intr_rate_type_nm AS rate_type,
             o.rsrv_type_nm AS reserve_type,
             o.intr_rate AS base_rate,
-            o.intr_rate2 AS max_rate
+            o.intr_rate2 AS max_rate,
+            p.dcls_month AS disclosure_month
         FROM `{products}` AS p
         JOIN `{options}` AS o
             ON o.fin_co_no = p.fin_co_no

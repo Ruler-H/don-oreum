@@ -1,5 +1,5 @@
 import type { Benefit, BenefitSearchResult } from '../api/types';
-import { formatWon } from '../lib/format';
+import { formatDay, formatWon } from '../lib/format';
 
 type Group = 'eligible' | 'waiting' | 'loan' | 'needs_check' | 'ineligible';
 
@@ -46,6 +46,13 @@ export function BenefitsSection({ benefits, title = '2. 혜택 찾기' }: Props)
       <h2 id="benefits-title" className="section-title">
         {title}
       </h2>
+      {benefits.collected_at && benefits.benefits.length > 0 && (
+        <p className="source-line">
+          <span className="badge badge--source">
+            온통청년 정책 정보 {formatDay(benefits.collected_at)} 수집
+          </span>
+        </p>
+      )}
       {benefits.benefits.length === 0 && <p className="muted">찾은 청년 정책이 없어요.</p>}
       {benefits.income_basis && <p className="info-box">{benefits.income_basis}</p>}
       {GROUPS.map(({ group, title, note }) => {
@@ -105,7 +112,14 @@ function BenefitItem({ benefit: b, group }: { benefit: Benefit; group: Group }) 
           </span>
         )}
       </p>
-      <p className="muted">{b.provider}</p>
+      <p className="muted">
+        {b.provider}
+        {b.source_updated_at && (
+          <span className="badge badge--source">
+            온통청년 {formatDay(b.source_updated_at)} 수정
+          </span>
+        )}
+      </p>
       {b.application_note && <p className="benefits__closed">{b.application_note}</p>}
       {(b.unmet_conditions ?? []).length > 0 && (
         <ul className="benefits__unmet">

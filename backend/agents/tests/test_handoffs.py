@@ -151,8 +151,19 @@ def test_POST_guardrail_check_text(client):
 
 
 def test_예전_저장_결과에도_온통청년_상세_링크를_채운다():
-    raw = UserPlan.model_validate_json((SNAPSHOTS / "u001.json").read_text("utf-8"))
-    assert all(b.detail_url is None for b in raw.benefits.benefits)
+    saved = UserPlan.model_validate_json((SNAPSHOTS / "u001.json").read_text("utf-8"))
+    # 예전 저장 결과 모양: 상세 링크가 없다
+    raw = saved.model_copy(
+        update={
+            "benefits": saved.benefits.model_copy(
+                update={
+                    "benefits": [
+                        b.model_copy(update={"detail_url": None}) for b in saved.benefits.benefits
+                    ]
+                }
+            )
+        }
+    )
 
     filled = resilience.backfill(raw)
 

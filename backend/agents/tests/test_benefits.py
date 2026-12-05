@@ -326,3 +326,23 @@ def test_온통청년_정책은_정책번호로_상세_공고_링크를_붙인�
 def test_정책번호가_아니면_상세_링크를_만들지_않는다():
     assert benefits.detail_url("p1") is None
     assert benefits.detail_url("2026042100540021278") is None  # 19자리
+
+
+def test_정책마다_온통청년_수정일과_수집한_날을_넘긴다():
+    from datetime import UTC, datetime
+
+    fresh = doc("p1", "청년 월세 지원").model_copy(
+        update={
+            "updated_at": "2026-11-05 17:16:25",
+            # 서울 기준으로는 12월 3일 오전 1시
+            "ingested_at": datetime(2026, 12, 2, 16, 0, tzinfo=UTC),
+        }
+    )
+    unknown = doc("p2", "청년 교통비 지원").model_copy(update={"updated_at": "수정일 없음"})
+
+    result = benefits.judge(INPUT, [fresh, unknown])
+
+    days = {b.benefit_id: b.source_updated_at for b in result.benefits}
+    assert days == {"p1": date(2026, 11, 5), "p2": None}
+    assert result.collected_at == date(2026, 12, 3)
+    assert benefits.judge(INPUT, [unknown]).collected_at is None

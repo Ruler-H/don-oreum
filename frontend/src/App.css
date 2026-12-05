@@ -1346,6 +1346,20 @@
   vertical-align: middle;
 }
 
+/* 데이터 기준일 (금감원 공시월·온통청년 수정일·수집일) */
+.badge--source {
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+}
+
+.source-line {
+  margin: 0;
+}
+
+.source-line .badge {
+  margin-left: 0;
+}
+
 .badge--jeju {
   color: var(--color-primary-strong);
   border-color: var(--color-primary);

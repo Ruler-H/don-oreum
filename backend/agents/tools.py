@@ -571,6 +571,7 @@ def filter_savings(
                 join_member=r.get("join_member"),
                 special_condition=r.get("special_condition"),
                 join_way=r.get("join_way"),
+                disclosure_month=r.get("disclosure_month"),
                 after_tax_interest_at_base=after_tax(
                     savings_interest(monthly_amount, term, r["base_rate"], rate_type)
                 ),
@@ -618,7 +619,7 @@ POLICY_BASE_COLUMNS = """
     p.policy_id, p.name, p.scope, p.category, p.subcategory, p.supervising_org,
     p.min_age, p.max_age, p.income_condition, p.description, p.support,
     p.extra_qualification, p.excluded_target, p.apply_period, p.apply_url,
-    p.ref_url, p.biz_end
+    p.ref_url, p.biz_end, p.updated_at, p.ingested_at
 """
 _POLICY_COLUMNS = POLICY_BASE_COLUMNS + ", r.requirements AS requirements_json"
 # 미리 구조화한 자격 조건 (없으면 판정 때 구조화한다)

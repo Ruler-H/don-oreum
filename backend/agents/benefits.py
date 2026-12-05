@@ -12,7 +12,8 @@
 
 import logging
 import re
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from pydantic import HttpUrl, TypeAdapter, ValidationError
 
@@ -29,6 +30,8 @@ from agents.schemas import (
     PolicyRequirements,
     UserProfile,
 )
+
+SEOUL = ZoneInfo("Asia/Seoul")
 
 logger = logging.getLogger(__name__)
 
@@ -176,7 +179,23 @@ def judge(
         query=query,
         income_basis=income_basis(inp.profile),
         ai_explained=all(d.policy_id in requirements for d in to_judge),
+        collected_at=collected_at(docs),
     )
+
+
+def collected_at(docs: list[PolicyDoc]) -> date | None:
+    """정책 정보를 수집한 날 (가장 최근 수집, 서울 기준)."""
+    times = [d.ingested_at for d in docs if d.ingested_at]
+    return max(times).astimezone(SEOUL).date() if times else None
+
+
+def _day(text: str | None) -> date | None:
+    """온통청년 수정 시각 원문('2026-11-05 17:16:25', '20261105') → 날짜. 못 읽으면 None."""
+    digits = re.sub(r"\D", "", text or "")[:8]
+    try:
+        return datetime.strptime(digits, "%Y%m%d").date() if len(digits) == 8 else None
+    except ValueError:
+        return None
 
 
 def _judged(
@@ -388,6 +407,7 @@ def _benefit(
         # 신청 URL 이 없으면 참고 사이트 (예: 청년 전월세 대출보증 → 주택금융공사)
         apply_url=_url(doc.apply_url) or _url(_with_scheme(doc.ref_url)),
         detail_url=detail_url(doc.policy_id),
+        source_updated_at=_day(doc.updated_at),
         source=f"온통청년 정책 {doc.policy_id} ({'제주' if doc.scope == 'jeju' else '전국'}"
         + (f", 사업 종료 {doc.biz_end}" if doc.biz_end else "")
         + ")",

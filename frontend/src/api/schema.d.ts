@@ -784,6 +784,11 @@ export interface components {
        */
       online_signup?: boolean | null;
       /**
+       * Disclosure Month
+       * @description 금감원 공시월 (YYYYMM, 금리의 기준. 예전 결과에는 없다)
+       */
+      disclosure_month?: string | null;
+      /**
        * Bank Kind
        * @description 제주 지역은행 / 다른 지방은행 / 인터넷은행 / 시중은행
        * @default national
@@ -1075,6 +1080,11 @@ export interface components {
        */
       detail_url?: string | null;
       /**
+       * Source Updated At
+       * @description 온통청년에서 이 정책을 마지막으로 고친 날 (없으면 None)
+       */
+      source_updated_at?: string | null;
+      /**
        * Source
        * @description 출처 문서와 기준일 (RAG 검색 결과, 가드레일이 원문 대조에 사용)
        */
@@ -1111,6 +1121,11 @@ export interface components {
        * @default false
        */
       ai_explained: boolean;
+      /**
+       * Collected At
+       * @description 정책 정보를 온통청년에서 수집한 날 (서울 기준, 예전 결과에는 없다)
+       */
+      collected_at?: string | null;
     };
     /**
      * BenefitType

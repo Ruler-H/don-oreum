@@ -32,3 +32,22 @@ describe('BenefitsSection 링크', () => {
     expect(screen.queryByRole('link', { name: /온통청년/ })).toBeNull();
   });
 });
+
+describe('BenefitsSection 데이터 기준일', () => {
+  it('정책마다 온통청년 수정일, 위에 수집한 날을 보여 준다', () => {
+    const benefits = {
+      ...withBenefit({ source_updated_at: '2026-11-05' }),
+      collected_at: '2026-12-02',
+    };
+    render(<BenefitsSection benefits={benefits} />);
+
+    expect(screen.getByText('온통청년 정책 정보 2026.12.2 수집')).toBeInTheDocument();
+    expect(screen.getByText('온통청년 2026.11.5 수정')).toBeInTheDocument();
+  });
+
+  it('날짜가 없는 예전 결과는 배지를 생략한다', () => {
+    render(<BenefitsSection benefits={withBenefit({ source_updated_at: null })} />);
+
+    expect(screen.queryByText(/수집$|수정$/)).toBeNull();
+  });
+});

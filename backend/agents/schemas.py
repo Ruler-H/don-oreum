@@ -584,6 +584,8 @@ class PolicyDoc(Contract):
         default=None, description="참고 사이트 (신청 URL 이 없을 때 링크로)"
     )
     biz_end: date | None = None
+    updated_at: str | None = Field(default=None, description="온통청년 최종 수정 시각 원문")
+    ingested_at: datetime | None = Field(default=None, description="우리가 수집한 시각")
     distance: float = Field(description="쿼리와의 코사인 거리 (작을수록 가깝다)")
     requirements: PolicyRequirements | None = Field(
         default=None, description="미리 구조화한 자격 조건 (없으면 판정 때 추출)"
@@ -619,6 +621,9 @@ class Benefit(Contract):
     detail_url: HttpUrl | None = Field(
         default=None, description="온통청년 정책 상세 페이지 (정책번호로 만든다, 늘 그 사업 공고)"
     )
+    source_updated_at: date | None = Field(
+        default=None, description="온통청년에서 이 정책을 마지막으로 고친 날 (없으면 None)"
+    )
     source: str = Field(
         description="출처 문서와 기준일 (RAG 검색 결과, 가드레일이 원문 대조에 사용)"
     )
@@ -643,6 +648,10 @@ class BenefitSearchResult(Contract):
         description="가구 소득 비율(중위소득 약 N%)을 구한 근거와 가정 한 줄 (모르면 None)",
     )
     ai_explained: bool = Field(default=False, description="자격 판정을 Gemini 가 했는지")
+    collected_at: date | None = Field(
+        default=None,
+        description="정책 정보를 온통청년에서 수집한 날 (서울 기준, 예전 결과에는 없다)",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -682,6 +691,11 @@ class SavingsOffer(Contract):
     after_tax_interest_at_base: NonNegWon = Field(description="기본 금리만 받을 때 만기 세후 이자")
     after_tax_interest_at_max: NonNegWon = Field(
         description="우대 조건을 모두 채울 때 만기 세후 이자"
+    )
+    disclosure_month: str | None = Field(
+        default=None,
+        pattern=r"^\d{6}$",
+        description="금감원 공시월 (YYYYMM, 금리의 기준. 예전 결과에는 없다)",
     )
 
 
@@ -773,6 +787,11 @@ class ProductCandidate(Contract):
     join_way: str | None = Field(default=None, description="가입 방법 원문")
     online_signup: bool | None = Field(
         default=None, description="인터넷·스마트폰으로 가입할 수 있는지 (모르면 None)"
+    )
+    disclosure_month: str | None = Field(
+        default=None,
+        pattern=r"^\d{6}$",
+        description="금감원 공시월 (YYYYMM, 금리의 기준. 예전 결과에는 없다)",
     )
     bank_kind: Literal["jeju", "regional", "internet", "national"] = Field(
         default="national", description="제주 지역은행 / 다른 지방은행 / 인터넷은행 / 시중은행"
