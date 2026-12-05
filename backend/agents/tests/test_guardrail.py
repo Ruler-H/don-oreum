@@ -60,6 +60,9 @@ def test_계산기와_템플릿으로_만든_계획은_통과한다():
         ("무조건 모을 수 있어요", "TEXT_FORBIDDEN"),
         ("수익 보장 상품이에요", "TEXT_FORBIDDEN"),
         ("원금을 보장해요", "TEXT_FORBIDDEN"),
+        # 조사 '이·은·도'가 붙어도 잡는다 (12/5 이전에는 통과했다)
+        ("이 상품은 수익이 보장돼요", "TEXT_FORBIDDEN"),
+        ("원금은 보장되니 안심하세요", "TEXT_FORBIDDEN"),
         ("약속된 우대 금리를 모두 챙겨요", "TEXT_FORBIDDEN"),
         ("남는 돈으로 삼성전자를 사 보세요", "TEXT_SECURITIES"),
         ("비트코인 대신 적금", "TEXT_SECURITIES"),
