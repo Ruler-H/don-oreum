@@ -36,6 +36,7 @@ const STATEMENT: Statement = {
   skipped_count: 2,
   ai_classified_count: 0,
   saving_transfers_monthly: 0,
+  bank_included: false,
   monthly_spending: 1_358_824,
   categories: [{ category: '식비', monthly_amount: 600_000, share: 0.44 }],
   set_aside: [
@@ -59,9 +60,11 @@ const STATEMENT: Statement = {
 function Harness({
   onValue,
   incomeMan,
+  housing,
 }: {
   onValue?: (v: SpendingValue) => void;
   incomeMan?: number;
+  housing?: string;
 }) {
   const [value, setValue] = useState<SpendingValue>(NO_SPENDING);
   return (
@@ -73,6 +76,7 @@ function Harness({
       }}
       onBusy={() => {}}
       incomeMan={incomeMan}
+      housing={housing}
     />
   );
 }
@@ -208,5 +212,36 @@ describe('lib/spending', () => {
     await userEvent.click(screen.getByText(/월 수입을 찾은 입금 1건 · 뺀 입금 1건 보기/));
     expect(screen.getByText(/넣음 · 급여/)).toBeInTheDocument();
     expect(screen.getByText(/뺌 · 사람 이름 입금/)).toBeInTheDocument();
+  });
+
+  it('카드 내역뿐이면 계좌이체 고정비가 빠져 있다고 알리고, 넣은 고정비를 월 지출·남는 돈에 더한다', async () => {
+    vi.spyOn(planApi, 'uploadStatements').mockResolvedValue(STATEMENT);
+    const onValue = vi.fn();
+    render(<Harness onValue={onValue} incomeMan={300} housing="월세" />);
+
+    await userEvent.click(screen.getByRole('radio', { name: '거래 내역 파일' }));
+    await userEvent.upload(screen.getByLabelText('파일 고르기'), new File(['x'], 'card.csv'));
+
+    expect(await screen.findByText(/카드 내역에는 월세·보험처럼 계좌이체로/)).toBeInTheDocument();
+    // 주거 형태가 월세인데 내역에 월세(주거)가 없다
+    expect(screen.getByText(/월세인데 내역에 월세가 없어요/)).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('월세·관리비 (월, 만 원)'), '45');
+    expect(screen.queryByText(/월세인데 내역에 월세가 없어요/)).toBeNull();
+    // 135만 8,824원 + 45만 원
+    expect(spendingShown()).toHaveTextContent('180만 8,824원');
+    expect(screen.getByText(/직접 넣은 고정비를 더했어요/)).toBeInTheDocument();
+    expect(onValue).toHaveBeenLastCalledWith(expect.objectContaining({ fixed: { 주거: 45 } }));
+  });
+
+  it('통장 내역이 있으면 이미 나간 고정비를 두 번 넣지 말라고 알린다', async () => {
+    vi.spyOn(planApi, 'uploadStatements').mockResolvedValue({ ...STATEMENT, bank_included: true });
+    render(<Harness housing="월세" />);
+
+    await userEvent.click(screen.getByRole('radio', { name: '거래 내역 파일' }));
+    await userEvent.upload(screen.getByLabelText('파일 고르기'), new File(['x'], 'bank.xls'));
+
+    expect(await screen.findByText(/이미 나간 고정비는 넣지 마세요/)).toBeInTheDocument();
+    expect(screen.queryByText(/카드 내역에는 월세·보험처럼/)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import type {
   CategoryInput,
+  FixedCostInput,
   IncomeTx,
   SetAsideTx,
   Statement,
@@ -34,7 +35,30 @@ export type SpendingValue = {
   preview: StatementPreview | null;
   /** 항목별 한 달 지출 (만 원) */
   amounts: Partial<Record<Category, number>>;
+  /** 거래 내역에 없는 계좌이체 고정비 (만 원, 거래 내역 파일 모드) */
+  fixed: Partial<Record<FixedCategory, number>>;
 };
+
+type FixedCategory = FixedCostInput['category'];
+
+/** 계좌이체 고정비 칸 (백엔드 FixedCostInput) */
+export const FIXED_FIELDS: { category: FixedCategory; label: string }[] = [
+  { category: '주거', label: '월세·관리비' },
+  { category: '보험', label: '보험' },
+  { category: '기타', label: '그 밖의 고정비 (통신·학원 등)' },
+];
+
+export function fixedInputs(fixed: SpendingValue['fixed']): FixedCostInput[] {
+  return FIXED_FIELDS.flatMap(({ category }) => {
+    const man = fixed[category];
+    return man && man > 0 ? [{ category, monthly_amount: man * MAN }] : [];
+  });
+}
+
+/** 넣은 고정비 합계 (만 원, 입력 미리 보기) */
+export function fixedMan(fixed: SpendingValue['fixed']): number {
+  return Object.values(fixed).reduce<number>((sum, man) => sum + Math.max(0, man ?? 0), 0);
+}
 
 export const NO_SPENDING: SpendingValue = {
   mode: 'none',
@@ -43,6 +67,7 @@ export const NO_SPENDING: SpendingValue = {
   savings: [],
   preview: null,
   amounts: {},
+  fixed: {},
 };
 
 /**

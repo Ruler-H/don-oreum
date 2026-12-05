@@ -723,6 +723,7 @@ describe('App', () => {
         period_start: null,
         period_end: null,
         category_spending: null,
+        fixed_costs: [],
         enrolled_savings: [],
         other_savings_monthly: 0,
       },
@@ -842,6 +843,7 @@ describe('App', () => {
       monthly_spending: 9_000,
       categories: [{ category: '식비', monthly_amount: 9_000, share: 1 }],
       saving_transfers_monthly: 300_000,
+      bank_included: true,
       detected_savings: [],
       set_aside: [],
     });

@@ -104,6 +104,7 @@ describe('QuickForm 거래 내역으로 월 소득 채우기', () => {
       monthly_spending: 9_000,
       categories: [],
       saving_transfers_monthly: 0,
+      bank_included: true,
       detected_savings: [],
       set_aside: [],
       monthly_income: 3_687_590,
@@ -152,6 +153,7 @@ describe('QuickForm 거래 내역으로 월 소득 채우기', () => {
       monthly_spending: 9_000,
       categories: [],
       saving_transfers_monthly: 100_000, // 이름으로 찾은 적금 이체
+      bank_included: true,
       detected_savings: [],
       set_aside: [],
       monthly_income: null,
@@ -196,7 +198,13 @@ describe('QuickForm 거래 내역으로 월 소득 채우기', () => {
     await user.click(screen.getByRole('checkbox', { name: /110222333444/ }));
     expect(other).toHaveValue(20);
 
+    // 통장 밖에서 내는 고정비 (만 원 → 원)
+    await user.type(screen.getByLabelText('보험 (월, 만 원)'), '8');
+
     await user.click(screen.getByRole('button', { name: '지출 점검부터 계획까지 만들기' }));
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({ other_savings_monthly: 200_000 });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      other_savings_monthly: 200_000,
+      fixed_costs: [{ category: '보험', monthly_amount: 80_000 }],
+    });
   });
 });

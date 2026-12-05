@@ -542,3 +542,46 @@ def test_제주_밖이면_탐나는전_추정을_하지_않는다(mocked):  # no
     )
 
     assert asyncio.run(quick.run_quick(req)).spending.local_currency is None
+
+
+def test_카드_내역에_없는_계좌이체_고정비를_넣으면_지출에_더하고_월세로도_쓴다(mocked):  # noqa: F811
+    from agents.schemas import FixedCostInput
+
+    card_only = [t for t in _statement_txs() if t.subcategory != "월세"]
+    base = WITH_STATEMENT.model_copy(update={"transactions": card_only})
+    req = base.model_copy(
+        update={
+            "fixed_costs": [
+                FixedCostInput(category="주거", monthly_amount=450_000),
+                FixedCostInput(category="보험", monthly_amount=80_000),
+            ]
+        }
+    )
+
+    before = asyncio.run(quick.run_quick(base))
+    after = asyncio.run(quick.run_quick(req))
+
+    assert after.spending.monthly_spending == before.spending.monthly_spending + 530_000
+    assert after.spending.savings_capacity == before.spending.savings_capacity - 530_000
+    by_category = {c.category: c.monthly_amount for c in after.spending.category_breakdown}
+    assert (by_category["주거"], by_category["보험"]) == (450_000, 80_000)
+    # 카드 내역에 월세가 없으면 직접 넣은 월세·관리비를 월세 금액으로 (혜택 판정)
+    assert (before.profile.monthly_rent, after.profile.monthly_rent) == (0, 450_000)
+    assert any(
+        "계좌이체 고정비 월 53만 원(월세·관리비 45만 원 · 보험 8만 원, 직접 입력)" in a
+        for a in after.assumptions
+    )
+
+
+def test_고정비는_거래_내역과_함께만_항목은_한_번씩():
+    import pydantic
+
+    from agents.schemas import FixedCostInput
+
+    rent = FixedCostInput(category="주거", monthly_amount=450_000)
+    with pytest.raises(pydantic.ValidationError, match="거래 내역 파일과 함께만"):
+        QuickPlanRequest.model_validate({**REQ.model_dump(), "fixed_costs": [rent.model_dump()]})
+    with pytest.raises(pydantic.ValidationError, match="겹칩니다"):
+        WITH_STATEMENT.model_validate(
+            {**WITH_STATEMENT.model_dump(), "fixed_costs": [rent.model_dump(), rent.model_dump()]}
+        )

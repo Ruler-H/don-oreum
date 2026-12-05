@@ -615,6 +615,9 @@ def test_카드_내역뿐이면_월_수입은_찾지_않는다():
     result = read(("카드.csv", card_csv(month_of_card())))
 
     assert (result.monthly_income, result.incomes) == (None, [])
+    # 카드 내역뿐이라 월세·보험 같은 계좌이체 고정비가 빠져 있다고 화면이 알린다
+    assert result.bank_included is False
+    assert read(("bank.csv", bank_statement(INCOME_ROWS))).bank_included is True
 
 
 def test_적금일_수_있는_이체는_받는_곳_금액별로_묶어_월평균을_알려_준다():

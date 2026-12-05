@@ -30,6 +30,7 @@ from agents.schemas import (
     MAX_STATEMENT_TRANSACTIONS,
     CategoryInput,
     CategorySpending,
+    FixedCostInput,
     IncomeTx,
     Leak,
     LeakType,
@@ -239,6 +240,8 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
         categories=shown.categories if shown else [],
         set_aside=set_aside[:200],
         saving_candidates=saving_candidates(maybe_saving, months)[:20],
+        # 은행 내역은 적요(거래 종류) 열이나 입금 줄이 있다. 카드 내역뿐이면 월세 등 이체가 없다
+        bank_included=bool(deposits) or any(r.memo for r in recent),
         monthly_income=monthly_income,
         incomes=sorted(incomes, key=lambda i: -i.amount)[:300],
         detected_savings=detected,
@@ -812,6 +815,31 @@ def local_saving(
 
 
 COMMITTED_CATEGORY = "가입 중인 적금"
+
+
+def with_fixed(summary: SpendingSummary, items: list[FixedCostInput]) -> SpendingSummary:
+    """카드 내역에 없는 계좌이체 고정비(직접 입력)를 그 항목 지출로 더한다."""
+    amounts = {c.category: c.monthly_amount for c in summary.categories}
+    added = 0
+    for item in items:
+        if item.monthly_amount > 0:
+            amounts[item.category] = amounts.get(item.category, 0) + item.monthly_amount
+            added += item.monthly_amount
+    if added == 0:
+        return summary
+    spending = summary.monthly_spending + added
+    return summary.model_copy(
+        update={
+            "monthly_spending": spending,
+            "savings_capacity": summary.monthly_income - spending,
+            "categories": [
+                CategorySpending(
+                    category=cat, monthly_amount=amount, share=round(amount / spending, 4)
+                )
+                for cat, amount in sorted(amounts.items(), key=lambda kv: -kv[1])
+            ],
+        }
+    )
 
 
 def with_committed(summary: SpendingSummary, monthly: int) -> SpendingSummary:

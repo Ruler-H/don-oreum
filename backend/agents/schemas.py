@@ -479,12 +479,26 @@ class Statement(Contract):
         max_length=200,
         description="대출 상환·보증금·큰 일회성 출금 (지출에서 뺌. 넣으려면 transactions 에)",
     )
+    bank_included: bool = Field(
+        default=False,
+        description="통장 내역이 들어 있는지 (없으면 카드 내역뿐이라 계좌이체 고정비가 빠져 있다)",
+    )
     saving_candidates: list[SavingCandidate] = Field(
         default_factory=list,
         max_length=20,
         description="적금·저축일 수 있는 이체 (지출에서 뺌, set_aside 와 겹치지 않음). "
         "사용자가 고르면 그 밖의 적금·저축에 더한다",
     )
+
+
+FixedCostCategory = Literal["주거", "보험", "기타"]
+
+
+class FixedCostInput(Contract):
+    """카드 내역에 없는, 계좌이체로 나가는 고정비 (월세·관리비, 보험, 그 밖의 고정비)."""
+
+    category: FixedCostCategory = Field(description="주거(월세·관리비) / 보험 / 기타(통신·학원 등)")
+    monthly_amount: int = Field(ge=0, le=20_000_000)
 
 
 class CategoryInput(Contract):

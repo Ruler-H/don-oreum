@@ -6,6 +6,8 @@ import { formatWon } from '../lib/format';
 import {
   CATEGORY_FIELDS,
   chosenTransactions,
+  FIXED_FIELDS,
+  fixedMan,
   periodLabel,
   INCOME_KINDS,
   SET_ASIDE_REASONS,
@@ -40,12 +42,21 @@ type Props = {
   /** 입력한 월 소득과 넣고 있는 적금 (만 원): 항목별 입력의 남는 돈 미리 보기용 */
   incomeMan?: number;
   committedMan?: number;
+  /** 고른 주거 형태 (월세인데 내역에 월세가 없으면 알린다) */
+  housing?: string;
   /** 파일을 읽는 중인지 (읽는 동안 제출을 막는다) */
   onBusy: (busy: boolean) => void;
 };
 
 /** 직접 입력 모드의 지출 정보: 넣지 않음 / 거래 내역 파일 / 항목별 한 달 지출 */
-export function SpendingInput({ value, onChange, onBusy, incomeMan = 0, committedMan = 0 }: Props) {
+export function SpendingInput({
+  value,
+  onChange,
+  onBusy,
+  incomeMan = 0,
+  committedMan = 0,
+  housing,
+}: Props) {
   const hint = MODES.find((m) => m.mode === value.mode)?.hint;
   return (
     <fieldset className="spend">
@@ -73,6 +84,7 @@ export function SpendingInput({ value, onChange, onBusy, incomeMan = 0, committe
           onBusy={onBusy}
           incomeMan={incomeMan}
           committedMan={committedMan}
+          housing={housing}
         />
       )}
 
@@ -118,12 +130,14 @@ function StatementPicker({
   onBusy,
   incomeMan,
   committedMan,
+  housing,
 }: {
   value: SpendingValue;
   onChange: (patch: Partial<SpendingValue>) => void;
   onBusy: (busy: boolean) => void;
   incomeMan: number;
   committedMan: number;
+  housing?: string;
 }) {
   const { statement } = value;
   const [busy, setBusy] = useState<'upload' | 'preview' | null>(null);
@@ -240,8 +254,10 @@ function StatementPicker({
             recalculating={busy === 'preview'}
             onToggle={toggle}
             onSaving={chooseSaving}
+            onFixed={(fixed) => onChange({ fixed })}
             incomeMan={incomeMan}
             committedMan={committedMan}
+            housing={housing}
           />
         )}
       </div>
@@ -256,16 +272,20 @@ function StatementSummary({
   recalculating,
   onToggle,
   onSaving,
+  onFixed,
   incomeMan,
   committedMan,
+  housing,
 }: {
   value: SpendingValue;
   statement: Statement;
   recalculating: boolean;
   onToggle: (txId: string, include: boolean) => void;
   onSaving: (key: string, saving: boolean) => void;
+  onFixed: (fixed: SpendingValue['fixed']) => void;
   incomeMan: number;
   committedMan: number;
+  housing?: string;
 }) {
   const shown = value.preview ?? statement;
   const top = shown.categories.slice(0, 3);
@@ -278,9 +298,16 @@ function StatementSummary({
       <p>
         {periodLabel(statement)} · 지출 {count}건
       </p>
+      <FixedCosts
+        statement={statement}
+        fixed={value.fixed}
+        onChange={onFixed}
+        rentMissing={housing === '월세' && !shown.categories.some((c) => c.category === '주거')}
+      />
       <MoneyFlow
         statement={statement}
         spending={shown.monthly_spending}
+        fixedMan={fixedMan(value.fixed)}
         incomeMan={incomeMan}
         committedMan={committedMan}
         recalculating={recalculating}
@@ -330,6 +357,60 @@ function StatementSummary({
         </fieldset>
       )}
     </div>
+  );
+}
+
+/**
+ * 카드 내역에 없는 계좌이체 고정비 (월세·관리비, 보험, 그 밖). 넣은 금액은 그 항목 지출로 더한다.
+ * 카드 내역뿐이면 꼭 넣어 달라고, 통장 내역이 있으면 두 번 빼지 않게 알린다.
+ */
+function FixedCosts({
+  statement,
+  fixed,
+  onChange,
+  rentMissing,
+}: {
+  statement: Statement;
+  fixed: SpendingValue['fixed'];
+  onChange: (fixed: SpendingValue['fixed']) => void;
+  rentMissing: boolean;
+}) {
+  const bank = statement.bank_included ?? false;
+  return (
+    <fieldset className="aside-tx fixed-costs">
+      <legend className="aside-tx__title">계좌이체로 나가는 고정비</legend>
+      <p className="statement__note" data-warn={!bank}>
+        {bank
+          ? '통장 내역에서 이미 나간 고정비는 넣지 마세요 (두 번 빠져요). 통장 밖에서 내는 것만 넣어 주세요.'
+          : '카드 내역에는 월세·보험처럼 계좌이체로 나가는 돈이 빠져 있어요. 넣지 않으면 남는 돈이 실제보다 많게 나와요.'}
+      </p>
+      {rentMissing && !fixed['주거'] && (
+        <p className="statement__error" role="status">
+          주거 형태가 월세인데 내역에 월세가 없어요. 월세·관리비를 넣어 주세요.
+        </p>
+      )}
+      <div className="spend__grid">
+        {FIXED_FIELDS.map(({ category, label }) => (
+          <label key={category} className="quick__field">
+            <span>{label} (월, 만 원)</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={2000}
+              placeholder="0"
+              value={fixed[category] ?? ''}
+              onChange={(e) =>
+                onChange({
+                  ...fixed,
+                  [category]: e.target.value === '' ? undefined : Number(e.target.value),
+                })
+              }
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -418,18 +499,22 @@ function CategoryTotal({
  */
 function MoneyFlow({
   statement,
-  spending,
+  spending: fromFile,
+  fixedMan,
   incomeMan,
   committedMan,
   recalculating,
 }: {
   statement: Statement;
   spending: number;
+  /** 직접 넣은 계좌이체 고정비 (만 원) */
+  fixedMan: number;
   incomeMan: number;
   committedMan: number;
   recalculating: boolean;
 }) {
   const incomes = statement.incomes ?? [];
+  const spending = fromFile + fixedMan * MAN;
   const left = incomeMan * MAN - spending - committedMan * MAN;
   return (
     <div className="statement__flow">
@@ -449,8 +534,11 @@ function MoneyFlow({
           </dd>
         </div>
       </dl>
-      {committedMan > 0 && (
-        <p className="statement__note">남는 돈은 넣고 있는 적금을 뺀 금액이에요.</p>
+      {(committedMan > 0 || fixedMan > 0) && (
+        <p className="statement__note">
+          {fixedMan > 0 && '월 지출에 직접 넣은 고정비를 더했어요. '}
+          {committedMan > 0 && '남는 돈은 넣고 있는 적금을 뺀 금액이에요.'}
+        </p>
       )}
       {incomes.length > 0 && (
         <details className="statement__incomes">

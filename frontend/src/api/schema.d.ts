@@ -1827,6 +1827,12 @@ export interface components {
        */
       set_aside?: components['schemas']['SetAsideTx'][];
       /**
+       * Bank Included
+       * @description 통장 내역이 들어 있는지 (없으면 카드 내역뿐이라 계좌이체 고정비가 빠져 있다)
+       * @default false
+       */
+      bank_included: boolean;
+      /**
        * Saving Candidates
        * @description 적금·저축일 수 있는 이체 (지출에서 뺌, set_aside 와 겹치지 않음). 사용자가 고르면 그 밖의 적금·저축에 더한다
        */
@@ -2103,6 +2109,20 @@ export interface components {
        */
       include_in_goal: boolean;
     };
+    /**
+     * FixedCostInput
+     * @description 카드 내역에 없는, 계좌이체로 나가는 고정비 (월세·관리비, 보험, 그 밖의 고정비).
+     */
+    FixedCostInput: {
+      /**
+       * Category
+       * @description 주거(월세·관리비) / 보험 / 기타(통신·학원 등)
+       * @enum {string}
+       */
+      category: '주거' | '보험' | '기타';
+      /** Monthly Amount */
+      monthly_amount: number;
+    };
     /** QuickPlanRequest */
     QuickPlanRequest: {
       /**
@@ -2192,6 +2212,11 @@ export interface components {
        * @default 0
        */
       other_savings_monthly: number;
+      /**
+       * Fixed Costs
+       * @description 거래 내역에 없는 계좌이체 고정비 (월세·관리비, 보험, 그 밖). transactions 와 함께만. 그 항목 지출로 더한다
+       */
+      fixed_costs?: components['schemas']['FixedCostInput'][];
       /**
        * Category Spending
        * @description 항목별 한 달 지출. 주면 지출 분석·계획까지 (새는 돈은 모름)

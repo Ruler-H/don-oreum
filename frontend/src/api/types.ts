@@ -34,6 +34,7 @@ export type SavingCandidate = Schemas['SavingCandidate'];
 export type PlanQuestion = Schemas['PlanQuestion'];
 export type StatementPreview = Schemas['StatementPreview'];
 export type CategoryInput = Schemas['CategoryInput'];
+export type FixedCostInput = Schemas['FixedCostInput'];
 export type EnrolledSaving = Schemas['EnrolledSaving'];
 export type WhatIfBase = Schemas['WhatIfBase'];
 export type WhatIfRequest = Schemas['WhatIfRequest'];

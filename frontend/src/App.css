@@ -1088,6 +1088,12 @@
   color: var(--color-text-secondary);
 }
 
+/* 카드 내역뿐일 때 계좌이체 고정비 안내 (빠지면 남는 돈이 부풀려진다) */
+.statement__note[data-warn='true'] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-strong);
+}
+
 .statement__error {
   font-size: var(--font-size-caption);
   color: var(--color-danger);

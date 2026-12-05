@@ -3,6 +3,7 @@ import type { QuickPlanRequest } from '../api/types';
 import {
   categoryInputs,
   chosenTransactions,
+  fixedInputs,
   NO_SPENDING,
   statementSavingsMonthly,
   type SpendingValue,
@@ -157,6 +158,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
           spending.mode === 'statement' ? (spending.statement?.period_start ?? null) : null,
         period_end: spending.mode === 'statement' ? (spending.statement?.period_end ?? null) : null,
         category_spending: spending.mode === 'categories' ? categories : null,
+        fixed_costs: spending.mode === 'statement' ? fixedInputs(spending.fixed) : [],
         enrolled_savings: toEnrolled(enrolled),
         other_savings_monthly: Math.max(0, otherMan ?? 0) * MAN,
       },
@@ -344,6 +346,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
             onBusy={setReading}
             incomeMan={Number(form.incomeMan)}
             committedMan={committedMan}
+            housing={form.housing}
           />
 
           <EnrolledSavingsInput

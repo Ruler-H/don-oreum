@@ -40,6 +40,7 @@ from agents.schemas import (
     Contract,
     EnrolledInGoal,
     EnrolledSaving,
+    FixedCostInput,
     GuardrailResult,
     Handoff,
     Leak,
@@ -104,6 +105,12 @@ class QuickPlanRequest(Contract):
         le=20_000_000,
         description="정책 적금 말고 이미 넣고 있는 적금·저축 월 합계(원). 저축 여력에서 뺀다",
     )
+    fixed_costs: list[FixedCostInput] = Field(
+        default_factory=list,
+        max_length=3,
+        description="거래 내역에 없는 계좌이체 고정비 (월세·관리비, 보험, 그 밖). "
+        "transactions 와 함께만. 그 항목 지출로 더한다",
+    )
     category_spending: list[CategoryInput] | None = Field(
         None,
         max_length=20,
@@ -114,7 +121,15 @@ class QuickPlanRequest(Contract):
     def _one_spending_source(self) -> Self:
         if self.transactions and self.category_spending:
             raise ValueError("거래 내역과 항목별 지출 중 하나만 보낼 수 있습니다")
+        if self.fixed_costs and not self.transactions:
+            raise ValueError("계좌이체 고정비는 거래 내역 파일과 함께만 보낼 수 있습니다")
+        if len({f.category for f in self.fixed_costs}) != len(self.fixed_costs):
+            raise ValueError("고정비 항목이 겹칩니다")
         return self
+
+    @property
+    def fixed_total(self) -> int:
+        return sum(f.monthly_amount for f in self.fixed_costs)
 
     @property
     def committed(self) -> int:
@@ -198,11 +213,14 @@ def profile_of(req: QuickPlanRequest) -> UserProfile:
 
 
 def _monthly_rent(req: QuickPlanRequest) -> int:
+    """월세 월평균: 거래 내역의 월세, 없으면 직접 넣은 월세·관리비 (카드 내역에는 월세가 없다)."""
     if req.housing != "월세" or not req.transactions:
         return 0
     _, _, months = statement.period(req.transactions, req.bounds)
     rent = sum(t.amount for t in req.transactions if t.subcategory == "월세")
-    return round(rent / months)
+    if rent:
+        return round(rent / months)
+    return next((f.monthly_amount for f in req.fixed_costs if f.category == "주거"), 0)
 
 
 def check_spending(req: QuickPlanRequest) -> None:
@@ -253,6 +271,7 @@ def goal_notes(req: QuickPlanRequest, items: list[EnrolledInGoal]) -> list[str]:
 
 
 ASSUMED_CATEGORY = "생활비 (가정)"
+FIXED_LABELS = {"주거": "월세·관리비", "보험": "보험", "기타": "그 밖의 고정비"}
 
 
 def assumption_of(req: QuickPlanRequest) -> str:
@@ -331,7 +350,7 @@ def spending_data(req: QuickPlanRequest) -> Data:
             txs, monthly_income=req.monthly_income, user_id=GUEST_ID, bounds=req.bounds
         )
         return (
-            statement.with_committed(summary, req.committed),
+            statement.with_committed(statement.with_fixed(summary, req.fixed_costs), req.committed),
             statement.leaks(txs, req.bounds),
             (
                 statement.local_saving(txs, bounds=req.bounds)
@@ -399,6 +418,16 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
             f"수입은 월 소득 칸의 {won(req.monthly_income)}을 썼어요 "
             "(통장 내역이면 급여·회사 입금으로 찾은 값을 미리 채워요).",
         ]
+        if req.fixed_total:
+            items = " · ".join(
+                f"{FIXED_LABELS[f.category]} {won(f.monthly_amount)}"
+                for f in req.fixed_costs
+                if f.monthly_amount
+            )
+            basis.append(
+                f"거래 내역에 없는 계좌이체 고정비 월 {won(req.fixed_total)}({items}, 직접 입력)을 "
+                "지출에 더했어요."
+            )
         if req.transactions and not all(t.time_known for t in req.transactions):
             basis.append("결제 시각이 없는 거래는 심야 배달·쇼핑을 판정하지 않았어요.")
     elif req.spending_source == "none":
