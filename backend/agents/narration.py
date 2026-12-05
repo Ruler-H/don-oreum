@@ -9,6 +9,9 @@ from collections.abc import Mapping
 from string import Formatter
 
 _DIGIT = re.compile(r"\d")
+# 계산값이 아닌 기간 단위 표현은 숫자를 써도 된다 ('1년이면 {yearly_saving}', '1주일에 한 번').
+# 금액·개월 수·횟수처럼 계산값은 여전히 자리표시자만 쓴다
+_UNIT_PERIOD = re.compile(r"(?<!\d)1\s*(?:년|주일|주)(?![\d만천백])")
 
 
 class NarrationError(ValueError):
@@ -26,7 +29,7 @@ def check_template(text: str, allowed: set[str], required: set[str] = frozenset(
     if missing := required - set(fields):
         raise NarrationError(f"필수 자리표시자 {sorted(missing)} 가 없습니다: {text!r}")
     literal = "".join(part for part, *_ in Formatter().parse(text))
-    if _DIGIT.search(literal):
+    if _DIGIT.search(_UNIT_PERIOD.sub("", literal)):
         raise NarrationError(f"숫자를 직접 썼습니다 (자리표시자를 써야 함): {text!r}")
 
 

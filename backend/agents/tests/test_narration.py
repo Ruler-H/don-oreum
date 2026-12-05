@@ -32,6 +32,9 @@ def test_자리표시자에_값을_채운다():
     [
         "매달 30000원을 아껴요",  # 숫자 직접 사용
         "밤 9시 이후 배달",  # 시간도 숫자 금지
+        "12개월이면 {saving}",  # 개월 수도 계산값이라 자리표시자
+        "1년에 2번 {saving}",  # 기간 단위 말고 다른 숫자는 그대로 금지
+        "11년이면 {saving}",
         "{unknown} 아껴요",  # 모르는 자리표시자
         "{saving 아껴요",  # 중괄호 짝
     ],
@@ -39,6 +42,19 @@ def test_자리표시자에_값을_채운다():
 def test_규칙을_어긴_문장은_거부한다(text):
     with pytest.raises(NarrationError):
         check_template(text, {"saving"})
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # 오늘 새벽 정기 갱신 로그에서 거부되던 문장 (Gemini 문장이 템플릿으로 대체됨)
+        "야식 주문을 줄이면 매달 {saving}을 아낄 수 있고 1년이면 {yearly_saving}이 됩니다.",
+        "1주일에 한 번만 배달을 시켜 보세요.",
+        "한 해 동안 모으면 {yearly_saving}이에요.",
+    ],
+)
+def test_기간_단위_1년_1주일은_숫자를_써도_된다(text):
+    check_template(text, {"saving", "yearly_saving"})
 
 
 def test_필수_자리표시자가_없으면_거부한다():
