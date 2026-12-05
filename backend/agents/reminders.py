@@ -49,7 +49,9 @@ def events_of(
                 )
             )
         elif a.action_type == ActionType.APPLY_BENEFIT and (b := benefits.get(a.ref_id or "")):
-            link = f"\n신청·안내: {b.apply_url}" if b.apply_url else ""
+            link = (f"\n공고: {b.detail_url}" if b.detail_url else "") + (
+                f"\n신청 사이트: {b.apply_url}" if b.apply_url else ""
+            )
             if b.application_note:
                 title, when = f"{b.name} 모집 공고 확인하기", today + timedelta(CHECK_NOTICE_DAYS)
                 note = f"\n지금은 신청 기간이 아니에요. {b.application_note}"

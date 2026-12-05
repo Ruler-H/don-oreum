@@ -19,7 +19,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from agents import guardrail, handoffs, orchestrator, reminders, whatif
+from agents import benefits, guardrail, handoffs, orchestrator, reminders, whatif
 from agents.mcp_client import ToolNotFound
 from agents.orchestrator import OnEvent, UserPlan
 from agents.schemas import GuardrailInput, PlannerInput, Verdict
@@ -54,6 +54,16 @@ def backfill(plan: UserPlan) -> UserPlan:
     if plan.plan.what_if is None:
         base = whatif.base_of(plan.spending, plan.products, plan.plan.goal, plan.plan.loan_option)
         plan = plan.model_copy(update={"plan": plan.plan.model_copy(update={"what_if": base})})
+    if any(
+        b.detail_url is None and benefits.detail_url(b.benefit_id) for b in plan.benefits.benefits
+    ):
+        items = [
+            b.model_copy(update={"detail_url": b.detail_url or benefits.detail_url(b.benefit_id)})
+            for b in plan.benefits.benefits
+        ]
+        plan = plan.model_copy(
+            update={"benefits": plan.benefits.model_copy(update={"benefits": items})}
+        )
     # 캘린더 날짜는 오늘 기준이라 저장 결과는 늘 다시 만든다
     planner_input = PlannerInput(
         profile=plan.profile,

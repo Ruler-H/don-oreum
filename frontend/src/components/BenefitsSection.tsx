@@ -114,10 +114,20 @@ function BenefitItem({ benefit: b, group }: { benefit: Benefit; group: Group }) 
           ))}
         </ul>
       )}
-      {b.apply_url && (
-        <a href={b.apply_url} target="_blank" rel="noreferrer">
-          신청 안내 보기
-        </a>
+      {/* 온통청년 상세는 정책번호로 만든 그 사업 공고. 원본 신청 URL 은 기관 메인 페이지일 때가 많다 */}
+      {(b.detail_url || b.apply_url) && (
+        <p className="benefits__links">
+          {b.detail_url && (
+            <a href={b.detail_url} target="_blank" rel="noreferrer">
+              공고 자세히 보기 (온통청년)
+            </a>
+          )}
+          {b.apply_url && (
+            <a href={b.apply_url} target="_blank" rel="noreferrer">
+              {b.detail_url ? '신청 사이트' : '신청 안내 보기'}
+            </a>
+          )}
+        </p>
       )}
     </li>
   );

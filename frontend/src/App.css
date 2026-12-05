@@ -1653,6 +1653,12 @@
   font-size: var(--font-size-caption);
 }
 
+.benefits__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
 .benefits__closed {
   margin-top: var(--space-1);
   font-size: var(--font-size-body);

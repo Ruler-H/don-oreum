@@ -1064,8 +1064,16 @@ export interface components {
        * @description 충족 못 했거나 확인 필요한 조건
        */
       unmet_conditions?: string[];
-      /** Apply Url */
+      /**
+       * Apply Url
+       * @description 원본 데이터의 신청 URL (기관 메인 페이지일 때도 있다)
+       */
       apply_url?: string | null;
+      /**
+       * Detail Url
+       * @description 온통청년 정책 상세 페이지 (정책번호로 만든다, 늘 그 사업 공고)
+       */
+      detail_url?: string | null;
       /**
        * Source
        * @description 출처 문서와 기준일 (RAG 검색 결과, 가드레일이 원문 대조에 사용)

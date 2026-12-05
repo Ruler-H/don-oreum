@@ -41,6 +41,16 @@ CORE_POLICY_IDS = {
 MAX_MONTHLY_VALUE = 1_000_000
 ORDER = {Eligibility.ELIGIBLE: 0, Eligibility.NEEDS_CHECK: 1, Eligibility.INELIGIBLE: 2}
 _URL = TypeAdapter(HttpUrl)
+# 온통청년 정책 상세 페이지. 원본의 신청 URL 은 307개 중 75개가 기관 메인 페이지라(12/5 확인)
+# 그 사업의 공고를 바로 보려면 정책번호로 이 주소를 만든다
+YOUTHCENTER_DETAIL = "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/{}"
+_POLICY_NO = re.compile(r"\d{20}")
+
+
+def detail_url(benefit_id: str) -> HttpUrl | None:
+    """온통청년 정책번호(숫자 20자리)면 상세 페이지 주소. 직접 만든 혜택이면 None."""
+    return _url(YOUTHCENTER_DETAIL.format(benefit_id)) if _POLICY_NO.fullmatch(benefit_id) else None
+
 
 ASSET_QUERY = "제주 청년 자산형성 적금 저축 정부 매칭 지원 (재형저축, 도약계좌, 내일저축계좌)"
 
@@ -377,6 +387,7 @@ def _benefit(
         unmet_conditions=unmet,
         # 신청 URL 이 없으면 참고 사이트 (예: 청년 전월세 대출보증 → 주택금융공사)
         apply_url=_url(doc.apply_url) or _url(_with_scheme(doc.ref_url)),
+        detail_url=detail_url(doc.policy_id),
         source=f"온통청년 정책 {doc.policy_id} ({'제주' if doc.scope == 'jeju' else '전국'}"
         + (f", 사업 종료 {doc.biz_end}" if doc.biz_end else "")
         + ")",

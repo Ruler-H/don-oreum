@@ -555,7 +555,12 @@ class Benefit(Contract):
     unmet_conditions: list[str] = Field(
         default_factory=list, description="충족 못 했거나 확인 필요한 조건"
     )
-    apply_url: HttpUrl | None = None
+    apply_url: HttpUrl | None = Field(
+        default=None, description="원본 데이터의 신청 URL (기관 메인 페이지일 때도 있다)"
+    )
+    detail_url: HttpUrl | None = Field(
+        default=None, description="온통청년 정책 상세 페이지 (정책번호로 만든다, 늘 그 사업 공고)"
+    )
     source: str = Field(
         description="출처 문서와 기준일 (RAG 검색 결과, 가드레일이 원문 대조에 사용)"
     )

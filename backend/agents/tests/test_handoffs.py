@@ -148,3 +148,15 @@ def test_POST_guardrail_check_text(client):
     assert ok.status_code == 200
     assert ok.json()["passed"] is False
     assert (too_long.status_code, empty.status_code) == (422, 422)
+
+
+def test_예전_저장_결과에도_온통청년_상세_링크를_채운다():
+    raw = UserPlan.model_validate_json((SNAPSHOTS / "u001.json").read_text("utf-8"))
+    assert all(b.detail_url is None for b in raw.benefits.benefits)
+
+    filled = resilience.backfill(raw)
+
+    assert all(
+        str(b.detail_url).startswith("https://www.youthcenter.go.kr/")
+        for b in filled.benefits.benefits
+    )

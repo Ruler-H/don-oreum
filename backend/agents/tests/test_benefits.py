@@ -310,3 +310,19 @@ def test_만_35세는_나이_칸이_비어_있는_청년_대출도_해당_없음
         (Eligibility.INELIGIBLE, ["나이 조건(만 19~34세) 밖"]),
         (Eligibility.INELIGIBLE, ["나이 조건(만 19~34세) 밖"]),
     ]
+
+
+def test_온통청년_정책은_정책번호로_상세_공고_링크를_붙인다():
+    # 원본 신청 URL 이 기관 메인 페이지여도 상세 링크는 그 사업의 공고 (12/5)
+    home = "https://www.jeju.go.kr/jejusupport/index.htm"
+    pid = "20260421005400212786"
+    with patch.object(policy_rules, "generate_json", side_effect=LLMError("x")):
+        [b] = benefits.judge(INPUT, [doc(pid, "일하는 청년 보금자리 지원 사업", url=home)]).benefits
+
+    assert str(b.apply_url) == home
+    assert str(b.detail_url) == benefits.YOUTHCENTER_DETAIL.format(pid)
+
+
+def test_정책번호가_아니면_상세_링크를_만들지_않는다():
+    assert benefits.detail_url("p1") is None
+    assert benefits.detail_url("2026042100540021278") is None  # 19자리
