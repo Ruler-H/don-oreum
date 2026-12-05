@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { PlanAction } from '../api/types';
+import type { CalendarEvent, PlanAction } from '../api/types';
+import { calendarDate, googleCalendarUrl } from '../lib/calendar';
 import { formatWon } from '../lib/format';
 
 const LABEL: Record<PlanAction['action_type'], string> = {
@@ -28,9 +29,12 @@ const LONG_DETAIL = 60;
 /** 이번 달 할 일 한 줄: 체크박스 · 유형 아이콘 · 제목 · 오른쪽 금액, 아래 설명(두 줄, 펼치기) */
 export function ActionItem({
   action: a,
+  event,
   onToggle,
 }: {
   action: PlanAction;
+  /** 이 할 일의 캘린더 일정 (백엔드가 날짜를 정한다) */
+  event?: CalendarEvent;
   /** 체크할 때마다 (아래 합계 상자가 몇 개 했는지 보여 준다) */
   onToggle?: (done: boolean) => void;
 }) {
@@ -91,6 +95,16 @@ export function ActionItem({
           <p className="actions__basis num">
             <span className="actions__basis-label">근거</span> {a.basis}
           </p>
+        )}
+        {event && (
+          <a
+            className="actions__calendar"
+            href={googleCalendarUrl(event)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            구글 캘린더에 추가 <span className="muted num">({calendarDate(event)})</span>
+          </a>
         )}
       </div>
     </li>

@@ -19,7 +19,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from agents import guardrail, handoffs, orchestrator, whatif
+from agents import guardrail, handoffs, orchestrator, reminders, whatif
 from agents.mcp_client import ToolNotFound
 from agents.orchestrator import OnEvent, UserPlan
 from agents.schemas import GuardrailInput, PlannerInput, Verdict
@@ -50,22 +50,23 @@ def load_snapshot(user_id: str) -> UserPlan | None:
 
 
 def backfill(plan: UserPlan) -> UserPlan:
-    """예전 저장 결과에 없던 값('만약에' 계산 재료, 협업 기록)을 저장 결과의 값으로 채운다."""
+    """예전 저장 결과에 없던 값('만약에' 계산 재료, 캘린더, 협업 기록)을 저장 결과로 채운다."""
     if plan.plan.what_if is None:
         base = whatif.base_of(plan.spending, plan.products, plan.plan.goal, plan.plan.loan_option)
         plan = plan.model_copy(update={"plan": plan.plan.model_copy(update={"what_if": base})})
+    # 캘린더 날짜는 오늘 기준이라 저장 결과는 늘 다시 만든다
+    planner_input = PlannerInput(
+        profile=plan.profile,
+        goal=plan.plan.goal,
+        spending=plan.spending,
+        benefits=plan.benefits,
+        products=plan.products,
+        housing_loan=plan.plan.loan_option,
+    )
+    calendar = reminders.events_of(planner_input, plan.plan.actions)
+    plan = plan.model_copy(update={"plan": plan.plan.model_copy(update={"calendar": calendar})})
     if not plan.guardrail.amounts and plan.guardrail.checks:
-        inp = GuardrailInput(
-            planner_input=PlannerInput(
-                profile=plan.profile,
-                goal=plan.plan.goal,
-                spending=plan.spending,
-                benefits=plan.benefits,
-                products=plan.products,
-                housing_loan=plan.plan.loan_option,
-            ),
-            plan=plan.plan,
-        )
+        inp = GuardrailInput(planner_input=planner_input, plan=plan.plan)
         amounts = guardrail.amount_matches(inp, guardrail.user_texts(inp))
         plan = plan.model_copy(
             update={"guardrail": plan.guardrail.model_copy(update={"amounts": amounts})}

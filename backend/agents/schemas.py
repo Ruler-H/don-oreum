@@ -1068,6 +1068,20 @@ class WhatIfResult(Contract):
     projected_amount: NonNegWon = Field(description="목표 기간 끝에 모인 돈 (세후 이자 포함)")
 
 
+class CalendarEvent(Contract):
+    """할 일 → 캘린더 일정 (구글 캘린더 추가 링크·.ics). 하루 종일 일정, 날짜는 백엔드가 정한다."""
+
+    action_order: int | None = Field(
+        default=None, description="연결된 할 일 순서 (없으면 여러 할 일 묶음)"
+    )
+    title: str
+    description: str
+    date: date
+    repeat_months: int | None = Field(
+        default=None, ge=2, le=60, description="매달 같은 날 반복하는 횟수 (적금 넣는 날)"
+    )
+
+
 class SavingsPlan(Contract):
     user_id: str
     goal: SavingsGoal
@@ -1106,6 +1120,9 @@ class SavingsPlan(Contract):
     )
     what_if: WhatIfBase | None = Field(
         default=None, description="'만약에' 시뮬레이터 계산 재료 (예전 저장 결과에는 없다)"
+    )
+    calendar: list[CalendarEvent] = Field(
+        default_factory=list, description="할 일을 캘린더에 넣을 일정 (날짜는 만든 날 기준)"
     )
 
     @model_validator(mode="before")

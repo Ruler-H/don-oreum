@@ -36,6 +36,7 @@ export type WhatIfBase = Schemas['WhatIfBase'];
 export type WhatIfRequest = Schemas['WhatIfRequest'];
 export type WhatIfResult = Schemas['WhatIfResult'];
 export type Handoff = Schemas['Handoff'];
+export type CalendarEvent = Schemas['CalendarEvent'];
 export type AmountMatch = Schemas['AmountMatch'];
 export type TextCheckResult = Schemas['TextCheckResult'];
 export type Agent = StepTiming['agent'];

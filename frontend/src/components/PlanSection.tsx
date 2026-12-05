@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SavingsPlan } from '../api/types';
 import { formatWon } from '../lib/format';
 import { ActionItem } from './ActionItem';
+import { PlanExport } from './PlanExport';
 
 type Props = { plan: SavingsPlan };
 
@@ -51,6 +52,7 @@ export function PlanSection({ plan }: Props) {
           <ActionItem
             key={a.order}
             action={a}
+            event={plan.calendar?.find((e) => e.action_order === a.order)}
             onToggle={(done) => setDoneCount((n) => n + (done ? 1 : -1))}
           />
         ))}
@@ -74,6 +76,7 @@ export function PlanSection({ plan }: Props) {
           </span>
         </p>
       )}
+      <PlanExport events={plan.calendar ?? []} />
     </section>
   );
 }

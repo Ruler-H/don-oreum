@@ -2594,6 +2594,38 @@
   color: var(--color-text-secondary);
 }
 
+/* 계획을 행동으로: 캘린더 추가 링크·.ics·PDF */
+.actions__calendar {
+  display: inline-block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-info);
+}
+
+.export {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  font-size: var(--font-size-body);
+}
+
+.export__lead {
+  margin-block: var(--space-1) var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.export__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.export__note {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+}
+
 /* 할 일 금액의 근거 한 줄 (계산 출처) */
 .actions__basis {
   margin-top: var(--space-1);
@@ -3036,4 +3068,82 @@
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--duration-open);
+}
+
+/*
+ * 계획 PDF로 저장(인쇄, 12/5): 요약·지출·혜택·적금·계획·점검 기록과 고지만 한 줄로.
+ * 조작하는 것(사람 고르기·단계 탭·슬라이더·체험·버튼·캘린더 링크)과 움직임·그림자는 뺀다.
+ */
+@media print {
+  body {
+    background: var(--color-surface);
+  }
+
+  .chips,
+  .personas,
+  .steps,
+  .hero,
+  .whatif,
+  .guard-try,
+  .handoffs,
+  .agents-summary,
+  .export__buttons,
+  .export__lead,
+  .export__note,
+  .actions__calendar,
+  .actions__more,
+  .actions__check,
+  .header__tagline,
+  .early-note,
+  .headline__assume summary {
+    display: none !important;
+  }
+
+  /* 종이 폭을 다 쓴다 (화면의 모바일 한 줄 폭 30rem 이면 쪽 수가 두 배) */
+  .page {
+    max-width: none;
+  }
+
+  .result {
+    display: block;
+  }
+
+  .result__aside[data-sticky='true'] {
+    position: static;
+  }
+
+  .actions__detail[data-clamped='true'] {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: none;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+  }
+
+  /* 구획 전체를 한 쪽에 두려 하면 빈 쪽이 생긴다. 카드·할 일 한 개 단위로만 나누지 않는다 */
+  .headline,
+  .actions__item,
+  .offers__item,
+  .leaks__item,
+  .benefits__item {
+    break-inside: avoid;
+  }
+
+  .section-title,
+  .subsection-title {
+    break-after: avoid;
+  }
+
+  a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
 }

@@ -1110,6 +1110,31 @@ export interface components {
      */
     BenefitType: 'cash' | 'transport' | 'housing' | 'asset_matching' | 'loan' | 'tax' | 'other';
     /**
+     * CalendarEvent
+     * @description 할 일 → 캘린더 일정 (구글 캘린더 추가 링크·.ics). 하루 종일 일정, 날짜는 백엔드가 정한다.
+     */
+    CalendarEvent: {
+      /**
+       * Action Order
+       * @description 연결된 할 일 순서 (없으면 여러 할 일 묶음)
+       */
+      action_order?: number | null;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /**
+       * Repeat Months
+       * @description 매달 같은 날 반복하는 횟수 (적금 넣는 날)
+       */
+      repeat_months?: number | null;
+    };
+    /**
      * CheckStatus
      * @enum {string}
      */
@@ -1377,6 +1402,11 @@ export interface components {
       loan_option?: components['schemas']['HousingLoanOption'] | null;
       /** @description '만약에' 시뮬레이터 계산 재료 (예전 저장 결과에는 없다) */
       what_if?: components['schemas']['WhatIfBase'] | null;
+      /**
+       * Calendar
+       * @description 할 일을 캘린더에 넣을 일정 (날짜는 만든 날 기준)
+       */
+      calendar?: components['schemas']['CalendarEvent'][];
     };
     /**
      * Severity

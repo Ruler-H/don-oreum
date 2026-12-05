@@ -14,7 +14,7 @@ from datetime import date
 
 from pydantic import Field
 
-from agents import whatif
+from agents import reminders, whatif
 from agents.calculator import after_tax, savings_interest
 from agents.llm import LLMError, generate_json
 from agents.narration import (
@@ -231,6 +231,7 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
         ai_explained=narrative is not None,
         loan_option=loan,
         what_if=whatif.base_of(inp.spending, inp.products, goal, loan),
+        calendar=reminders.events_of(inp, actions),
     )
 
 

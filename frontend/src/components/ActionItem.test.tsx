@@ -64,4 +64,25 @@ describe('ActionItem', () => {
 
     expect(screen.queryByText('근거')).not.toBeInTheDocument();
   });
+
+  it('일정이 있으면 날짜가 채워진 구글 캘린더 추가 링크를 붙인다', () => {
+    render(
+      <ul>
+        <ActionItem
+          action={ACTION}
+          event={{
+            action_order: 1,
+            title: '적금 넣는 날',
+            description: '자동이체',
+            date: '2026-12-25',
+            repeat_months: 12,
+          }}
+        />
+      </ul>,
+    );
+
+    const link = screen.getByRole('link', { name: /구글 캘린더에 추가/ });
+    expect(link).toHaveTextContent('12월 25일부터 매달 12번');
+    expect(link.getAttribute('href')).toContain('dates=20261225%2F20261226');
+  });
 });
