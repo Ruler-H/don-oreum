@@ -46,7 +46,8 @@ describe('BenefitsSection 데이터 기준일', () => {
   });
 
   it('날짜가 없는 예전 결과는 배지를 생략한다', () => {
-    render(<BenefitsSection benefits={withBenefit({ source_updated_at: null })} />);
+    const benefits = { ...withBenefit({ source_updated_at: null }), collected_at: null };
+    render(<BenefitsSection benefits={benefits} />);
 
     expect(screen.queryByText(/수집$|수정$/)).toBeNull();
   });
