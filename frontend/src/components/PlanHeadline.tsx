@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 import type { HousingLoanOption, PolicySavingsOption, SavingsPlan } from '../api/types';
 import { formatWon, productLabel } from '../lib/format';
 import { emphasizeNumbers } from '../lib/emphasize';
-import { CountUpWon } from './CountUp';
 import { MaturityBars } from './PolicySavingsCompare';
 import { withJosa } from '../lib/josa';
 
@@ -78,11 +77,8 @@ export function PolicyHighlight({ policy }: { policy: PolicySavingsOption }) {
         {withJosa(policy.name, '과')} 비교하면
       </p>
       <p className="headline__policy-extra">
-        정부가 보태 주니{' '}
-        <em className="headline__num num">
-          <CountUpWon value={policy.extra_amount} />
-        </em>{' '}
-        더 많아요
+        정부가 보태 주니 <em className="headline__num num">{formatWon(policy.extra_amount)}</em> 더
+        많아요
       </p>
       {policy.preferred_applied && (
         <p className="headline__policy-lead num">

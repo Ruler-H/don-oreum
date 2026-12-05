@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { SavingsPlan } from '../api/types';
 import { formatWon } from '../lib/format';
 import { ActionItem } from './ActionItem';
-import { CountUpWon } from './CountUp';
 
 type Props = { plan: SavingsPlan };
 
@@ -67,11 +66,8 @@ export function PlanSection({ plan }: Props) {
               할 일 {plan.actions.length}개 중 {doneCount}개 했어요
             </span>
           )}
-          이번 달 실천하면 매달{' '}
-          <strong>
-            <CountUpWon value={plan.monthly_gain!} />
-          </strong>
-          을 아끼거나 돌려받아요
+          이번 달 실천하면 매달 <strong>{formatWon(plan.monthly_gain!)}</strong>을 아끼거나
+          돌려받아요
           {/* 탐나는전 포인트는 현금 저축이 아니라 '돌려받는' 돈이라 '모여요'라고 쓰지 않는다 */}
           <span className="actions__total-note">
             지출 줄이기·확정된 혜택으로 아끼는 돈과 탐나는전으로 돌려받는 포인트를 더한 금액

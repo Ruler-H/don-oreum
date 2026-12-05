@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emphasizeNumbers } from './emphasize';
 
@@ -20,19 +20,14 @@ describe('emphasizeNumbers', () => {
     ]);
   });
 
-  it('개월은 0에서 올라가고, 화면 읽기 프로그램에는 처음부터 최종 값을 알린다', () => {
+  it('움직임을 허용해도 문장 속 숫자는 처음부터 최종 값이다 (0개월로 보이지 않게)', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn(() => ({ matches: false }) as unknown as MediaQueryList),
     );
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
-    render(<h2>{emphasizeNumbers('목표까지 17개월')}</h2>);
+    render(<h2>{emphasizeNumbers('직접 모을 600만 원은 12개월이면 모여요')}</h2>);
 
-    const num = screen.getByRole('heading').querySelector('em')!;
-    expect(num.querySelector('[aria-label="17"]')).not.toBeNull();
-    expect(num).toHaveTextContent('0개월');
-
-    act(() => vi.advanceTimersByTime(1_000));
-    expect(num).toHaveTextContent('17개월');
+    expect(screen.getByRole('heading')).toHaveTextContent('직접 모을 600만 원은 12개월이면 모여요');
   });
 });
