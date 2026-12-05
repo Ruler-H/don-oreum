@@ -556,6 +556,11 @@ class PolicyRequirements(Contract):
     other_conditions: list[str] = Field(
         default_factory=list, description="프로필로 판단할 수 없는 조건 (확인 필요로 보여 줌)"
     )
+    employer_conditions: list[str] = Field(
+        default_factory=list,
+        description="신청자가 아니라 회사·사업주가 갖추거나 해 줘야 하는 조건 (숙소 제공, "
+        "주거지원비 지급, 회사의 사업 참여 등). 사용자 정보로 알 수 없어 늘 '확인 필요'",
+    )
     exclusions: list[str] = Field(
         default_factory=list,
         description="참여 제한 대상 (연체자·중복 수혜 등). 해당하지 않는다고 보고 판정에 쓰지 않음",

@@ -261,3 +261,30 @@ def test_구조화는_정책_원문만_보내고_번호로_정책을_찾는다()
     prompt = llm.call_args_list[0].args[0]
     assert "정책0" in prompt and "나이" in prompt and "혼인" not in prompt  # 사용자 정보 없음
     assert llm.call_args_list[0].kwargs["temperature"] == 0
+
+
+def test_회사가_해_줘야_하는_조건은_재직_조건을_채워도_확인_필요():
+    """일하는 청년 보금자리: 회사가 숙소를 주거나 주거지원비를 줘야 한다 (사용자 정보로 모름)."""
+    housing = WORK_HOME.model_copy(
+        update={"employer_conditions": ["회사가 숙소를 제공하거나 주거지원비를 지급"]}
+    )
+
+    assert evaluate(housing, EUNBYEOL, 90) == (
+        Eligibility.NEEDS_CHECK,
+        ["회사가 숙소를 제공하거나 주거지원비를 지급 확인 필요"],
+    )
+    # 재직 조건이 안 맞으면 그대로 해당 없음
+    assert evaluate(housing, BADA, 90)[0] == Eligibility.INELIGIBLE
+
+
+def test_회사_쪽_조건이라도_회사_규모_소재지로_알_수_있으면_판정한다():
+    sme = req(employer_conditions=["고용보험 피보험자수 1인 이상 도내 중소기업"])
+    small = req(employer_conditions=["5인 미만 중소기업"])
+
+    assert evaluate(sme, EUNBYEOL, 90) == (Eligibility.ELIGIBLE, [])
+    assert evaluate(sme, BADA, 90)[0] == Eligibility.INELIGIBLE  # 공공기관
+    # 인원 상한은 회사 규모로 알 수 없다
+    assert evaluate(small, EUNBYEOL, 90) == (
+        Eligibility.NEEDS_CHECK,
+        ["5인 미만 중소기업 확인 필요"],
+    )

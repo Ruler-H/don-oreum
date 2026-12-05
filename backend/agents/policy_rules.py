@@ -9,7 +9,8 @@
 - evaluate: PolicyRequirements + 프로필 → (자격, 미충족·확인 필요 조건). 같은 입력이면 늘 같은 결과.
   혼인·주거(부모와 따로 사는지·무주택)·고용·지역·소득(가구 중위소득, 본인 연 소득)은 코드가 정하고,
   남은 조건(other_conditions) 중 직장 조건(중소기업 재직·도내 회사·고용보험)은 회사 규모·소재지로
-  판정한다. 그래도 프로필로 알 수 없는 조건이 남으면 '확인 필요'.
+  판정한다. 그래도 프로필로 알 수 없는 조건이 남으면 '확인 필요'. 회사가 해 줘야 하는 조건
+  (employer_conditions: 숙소 제공·주거지원비 지급 등)은 늘 '확인 필요'.
 """
 
 import json
@@ -68,6 +69,11 @@ SYSTEM = f"""너는 청년정책 공고를 구조화하는 분석가다. 원문�
     소상공인'에서 소상공인 쪽). 근로자 경로를 기준으로 구조화한다
   - 신청자가 아니라 고를 주택·계약의 기준 (임차 주택 면적, 보증금·월세 상한, 주택 가격).
     이런 기준은 conditions 요약에만 쓴다
+- employer_conditions: 신청자 본인이 아니라 다니는 회사·사업주가 갖추거나 해 줘야 받을 수 있는
+  조건 (예: 회사가 숙소를 임차해 제공하거나 급여에 주거지원비를 포함해 지급,
+  회사가 사업에 참여 신청, 회사가 청년을 새로 채용해 정규직으로 전환).
+  지원금을 회사에 주는 사업이면 반드시 적는다.
+  짧게 쓰고, '중소기업 재직'처럼 신청자의 재직 조건은 other_conditions 에 둔다
 - exclusions: '…는 제외'처럼 참여 제한 대상 (연체자, 다른 사업 중복 수혜자, 외국인,
   금융소득종합과세 대상자 등). 공공임대주택 입주자 제외는 public_rental 로 쓰고 여기 넣지 않는다."""
 
@@ -152,6 +158,14 @@ def evaluate(
         elif ok is None:
             unsure.append(reason)
     for condition in remaining_conditions(req):
+        ok, reasons = _employer(condition, profile)
+        if ok is False:
+            failed += reasons
+        elif ok is None:
+            unsure.append(f"{condition} 확인 필요")
+    # 회사가 해 줘야 하는 조건 (숙소 제공·주거지원비 지급 등)은 사용자 정보로 알 수 없다.
+    # '도내 중소기업'처럼 회사 규모·소재지로 알 수 있는 것만 위와 같이 판정한다
+    for condition in req.employer_conditions:
         ok, reasons = _employer(condition, profile)
         if ok is False:
             failed += reasons
@@ -253,7 +267,9 @@ _SME = re.compile(r"중소\s*기업")
 _IN_JEJU = re.compile(r"도내|제주")
 _INSURANCE = re.compile(r"고용\s*보험")
 # 기간·인원처럼 프로필로 알 수 없는 내용이 함께 있으면 충족으로 보지 않는다 (미충족만 판정)
-_UNKNOWABLE = re.compile(r"\d+\s*(?:개월|년|일)|이상\s*근무|근속|매출|업종")
+_UNKNOWABLE = re.compile(
+    r"\d+\s*(?:개월|년|일)|\d+\s*인\s*(?:미만|이하)|이상\s*근무|근속|매출|업종"
+)
 # 근로자는 고용보험 의무 가입이라, 회사에 다니는 정규직·계약직이면 피보험자가 1명 이상이다
 INSURED_EMPLOYMENT = ("정규직", "계약직")
 NOT_WORKING = ("미취업", "구직 중", "무직", "학생", "대학생")
