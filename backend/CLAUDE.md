@@ -49,7 +49,7 @@ core/                    공통 앱: BigQuery 클라이언트, health API
 - 값은 SQL 에 `@name` 으로 쓰고 `params` 로 넘긴다. 리스트는 `IN UNNEST(@name)` 으로 받는다. f-string 에는 `table_id()` 만 넣는다.
 - `SELECT *` 대신 필요한 컬럼만 조회한다. 스캔량이 비용이다. `BQ_MAX_BYTES_BILLED`(기본 1GB)를 넘는 쿼리는 실행 전에 실패한다.
 - 설정: `GCP_PROJECT_ID`, `BQ_DATASET`(기본 `don_oreum`), `BQ_MAX_BYTES_BILLED`, `VERTEX_LOCATION`(기본 `global`), `VERTEX_MODEL`(기본 `gemini-3.5-flash`), `GOOGLE_APPLICATION_CREDENTIALS`(선택).
-- 인증: 키 경로가 비어 있으면 gcloud ADC(사용자 로그인)를 쓴다. 만료되면 사용자가 `gcloud auth application-default login`을 직접 실행해야 한다.
+- 인증: 로컬은 개발 전용 서비스 계정 `don-oreum-local`(Vertex AI 사용자·BigQuery 작업 실행·데이터셋 쓰기)의 키를 `GOOGLE_APPLICATION_CREDENTIALS=backend/credentials/don-oreum-local.json` 으로 쓴다 (만료 없음). 운영은 Cloud Run 에 붙은 계정(`don-oreum-run`·`don-oreum-refresh`)이라 키가 없다. 운영 계정의 키는 만들지 않는다. 키 경로가 비어 있으면 gcloud ADC(사용자 로그인)를 쓰고, 만료되면 사용자가 `gcloud auth application-default login`을 직접 실행해야 한다.
 - 서비스 계정 키는 `backend/credentials/`에 두고 경로로만 참조한다. 키 파일은 읽거나 출력하지 않는다(훅으로 차단됨).
 - 테스트에서는 실제 BigQuery나 Vertex AI를 호출하지 않는다. 클라이언트를 mock 한다.
 - BigQuery와 Vertex AI 호출은 동기 블로킹이다. `async def` 엔드포인트에서 부를 때는 `asgiref.sync.sync_to_async`로 감싼다.
