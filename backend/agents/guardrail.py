@@ -328,6 +328,11 @@ def _text_rules(texts: list[tuple[str, str]]) -> Iterable[GuardrailIssue]:
                 yield _error(rule_id, path, f"{what} '{m.group(0)}'")
 
 
+def answer_issues(inp: GuardrailInput, texts: list[tuple[str, str]]) -> list[GuardrailIssue]:
+    """계획 밖 문장(질문 칩의 답)을 계획 문장과 같은 규칙으로: 표현·투자상품·개인정보·금액."""
+    return [*_text_rules(texts), *_text_amounts(inp, texts)]
+
+
 def check_text(text: str) -> TextCheckResult:
     """가드레일 체험: 한 문장을 문장 규칙(표현·투자상품·개인정보)으로 검사한다. LLM 없이 바로."""
     labels = {rule_id: label for rule_id, _, label, _ in CHECKS}

@@ -1369,6 +1369,32 @@ export interface components {
        */
       basis: string;
     };
+    /**
+     * PlanQuestion
+     * @description 결과 화면의 질문 칩 하나와 답 (agents.questions).
+     *
+     *     자유 대화 대신 정해진 질문만 둔다. 답은 계획 결과의 값으로만 조립하고(LLM 없음),
+     *     가드레일 문장 규칙과 '계산값에 없는 금액' 검사를 통과한 것만 싣는다.
+     */
+    PlanQuestion: {
+      /**
+       * Question Id
+       * @enum {string}
+       */
+      question_id: 'why_product' | 'why_amount' | 'leaks' | 'policy_saving' | 'benefits' | 'check';
+      /** Question */
+      question: string;
+      /**
+       * Answer
+       * @description 답 문장 (한 줄씩)
+       */
+      answer: string[];
+      /**
+       * Basis
+       * @description 답에 쓴 결과 (예: 적금 비교 · 월 납입액 근거)
+       */
+      basis: string;
+    };
     /** SavingsPlan */
     SavingsPlan: {
       /** User Id */
@@ -1502,6 +1528,11 @@ export interface components {
        * @description 에이전트 사이에 주고받은 데이터 (협업 기록)
        */
       handoffs?: components['schemas']['Handoff'][];
+      /**
+       * Questions
+       * @description 질문 칩과 답 (결과 값으로만 조립, 가드레일 문장·금액 검사 통과분)
+       */
+      questions?: components['schemas']['PlanQuestion'][];
       /**
        * Source
        * @description live: 이번 요청에서 만듦, cache: 최근 결과, snapshot: 실패·지연 때 대신 보낸 저장본, demo: 데모 모드 (저장본을 진행 과정과 함께 다시 재생)
@@ -1997,6 +2028,11 @@ export interface components {
        * @description 에이전트 사이에 주고받은 데이터
        */
       handoffs?: components['schemas']['Handoff'][];
+      /**
+       * Questions
+       * @description 질문 칩과 답 (UserPlan.questions 와 같다)
+       */
+      questions?: components['schemas']['PlanQuestion'][];
       /**
        * Revisions
        * @default 0

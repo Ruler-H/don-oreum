@@ -19,7 +19,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from agents import benefits, guardrail, handoffs, orchestrator, reminders, whatif
+from agents import benefits, guardrail, handoffs, orchestrator, questions, reminders, whatif
 from agents.mcp_client import ToolNotFound
 from agents.orchestrator import OnEvent, UserPlan
 from agents.schemas import GuardrailInput, PlannerInput, Verdict
@@ -92,6 +92,11 @@ def backfill(plan: UserPlan) -> UserPlan:
             plan.degraded,
         )
         plan = plan.model_copy(update={"handoffs": items})
+    if not plan.questions:
+        asked = questions.of(
+            plan.profile, plan.spending, plan.benefits, plan.products, plan.plan, plan.guardrail
+        )
+        plan = plan.model_copy(update={"questions": asked})
     return plan
 
 

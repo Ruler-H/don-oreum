@@ -44,6 +44,7 @@ from agents.schemas import (
     Handoff,
     Leak,
     LocalCurrencySaving,
+    PlanQuestion,
     ProductComparison,
     SavingsGoal,
     SavingsPlan,
@@ -159,6 +160,9 @@ class QuickPlan(Contract):
     guardrail: GuardrailResult | None = Field(None, description="늘 채운다 (null 은 예전 응답)")
     handoffs: list[Handoff] = Field(
         default_factory=list, description="에이전트 사이에 주고받은 데이터"
+    )
+    questions: list[PlanQuestion] = Field(
+        default_factory=list, description="질문 칩과 답 (UserPlan.questions 와 같다)"
     )
     revisions: int = Field(0, ge=0, le=1)
     enrolled_in_goal: list[EnrolledInGoal] = Field(
@@ -448,6 +452,7 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
         guardrail=plan.guardrail,
         revisions=plan.revisions,
         handoffs=plan.handoffs,
+        questions=plan.questions,
     )
 
 

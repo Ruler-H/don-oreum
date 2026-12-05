@@ -940,6 +940,22 @@ class AmountMatch(Contract):
     path: str = Field(description="금액이 나온 문장 위치")
 
 
+QuestionId = Literal["why_product", "why_amount", "leaks", "policy_saving", "benefits", "check"]
+
+
+class PlanQuestion(Contract):
+    """결과 화면의 질문 칩 하나와 답 (agents.questions).
+
+    자유 대화 대신 정해진 질문만 둔다. 답은 계획 결과의 값으로만 조립하고(LLM 없음),
+    가드레일 문장 규칙과 '계산값에 없는 금액' 검사를 통과한 것만 싣는다.
+    """
+
+    question_id: QuestionId
+    question: str
+    answer: list[str] = Field(min_length=1, max_length=6, description="답 문장 (한 줄씩)")
+    basis: str = Field(description="답에 쓴 결과 (예: 적금 비교 · 월 납입액 근거)")
+
+
 class Handoff(Contract):
     """에이전트 사이에 주고받은 데이터 한 줄 (결과에서 만든다, 숫자는 계산값)."""
 

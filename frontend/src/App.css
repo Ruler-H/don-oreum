@@ -2566,6 +2566,45 @@
 }
 
 /* 가드레일 체험: 위험한 문장 넣어 보기 */
+/* 질문 칩: 정해진 질문과 결과 값으로 만든 답 */
+.qa__lead {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+}
+
+.qa__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.qa__answer:not(:empty) {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.qa__question {
+  margin: 0;
+  font-weight: var(--font-weight-strong);
+}
+
+.qa__lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+.qa__basis {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
 .guard-try {
   margin-top: var(--space-5);
   padding-top: var(--space-4);
@@ -3147,6 +3186,7 @@
   .hero,
   .whatif,
   .guard-try,
+  .qa,
   .handoffs,
   .agents-summary,
   .export__buttons,

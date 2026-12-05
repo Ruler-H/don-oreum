@@ -17,6 +17,7 @@ import { EnrolledInGoalList } from './EnrolledInGoalList';
 import { GuardrailReport } from './GuardrailReport';
 import { PendingSection } from './PendingSection';
 import { PlanNotice } from './PlanNotice';
+import { PlanQuestions } from './PlanQuestions';
 import { PlanSection } from './PlanSection';
 import { QuickForm } from './QuickForm';
 import { SavingsSection } from './SavingsSection';
@@ -171,6 +172,7 @@ function FullResult({ quick, user, cut }: { quick: QuickPlan; user: UserPlan; cu
       <BenefitsSection benefits={user.benefits} />
       <SavingsSection products={user.products} cut={cut} />
       <PlanSection plan={user.plan} />
+      <PlanQuestions questions={quick.questions ?? []} />
       <GuardrailReport guardrail={user.guardrail} />
     </>
   );

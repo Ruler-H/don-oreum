@@ -33,6 +33,9 @@ def test_지출_정보가_없어도_페르소나와_같은_전체_흐름(mocked)
     assert result.spending_source == "none"
     assert result.spending and result.plan and result.guardrail
     assert result.plan.actions  # 이번 달 할 일까지
+    # 질문 칩도 페르소나와 같이 (지출 정보가 없으면 새는 돈은 찾지 않았다고 답한다)
+    leaks = next(q for q in result.questions if q.question_id == "leaks")
+    assert leaks.answer[0] == "지출 정보가 없어 새는 돈은 찾지 않았어요."
     # 저축 여력은 소득의 절반으로 가정하고, 분석 문장도 가정이라고 쓴다
     assert result.spending.savings_capacity == 1_200_000
     assert result.spending.capacity_assumption == "월 소득의 절반 (가정)"

@@ -13,6 +13,7 @@ import { PendingSection } from './components/PendingSection';
 import { PlanNotice } from './components/PlanNotice';
 import { OreumHero } from './components/OreumHero';
 import { PersonaPicker } from './components/PersonaPicker';
+import { PlanQuestions } from './components/PlanQuestions';
 import { PlanSection } from './components/PlanSection';
 import { QuickView } from './components/QuickView';
 import { SavingsSection } from './components/SavingsSection';
@@ -241,6 +242,7 @@ export function App() {
                   <BenefitsSection benefits={state.plan.benefits} />
                   <SavingsSection products={state.plan.products} />
                   <PlanSection plan={state.plan.plan} />
+                  <PlanQuestions questions={state.plan.questions ?? []} />
                   <GuardrailReport guardrail={state.plan.guardrail} />
                 </>
               )}
