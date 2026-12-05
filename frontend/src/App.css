@@ -118,11 +118,14 @@
 
 /* 오름 단계: 오른쪽으로 갈수록 한 칸씩 높아진다. 맡은 에이전트가 끝나면 그 칸의 발판이 채워진다 */
 .steps__list {
+  /* 맨 위 발판(4단계)에 꽂힌 깃발이 목록 위로 삐져나가 위 카드를 덮지 않게, 깃발 높이만큼 비운다 */
+  --flag-height: 1.25rem;
+  --steps-top: calc(var(--flag-height) + var(--border-strong) + var(--space-1));
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   align-items: start;
   gap: var(--space-1);
-  padding: var(--space-4) 0;
+  padding: var(--steps-top) 0 var(--space-4);
   border-top: var(--border-width) solid var(--color-border);
 }
 
@@ -2930,7 +2933,6 @@
  */
 .steps__list {
   position: relative;
-  --flag-height: 1.25rem;
 }
 
 .steps__tab {
@@ -2972,7 +2974,7 @@
   /* 칸 너비 = (전체 - 칸 사이 3개) / 4. 보고 있는 칸의 왼쪽 위 발판에 꽂는다 */
   left: calc(var(--active) * ((100% - 3 * var(--space-1)) / 4 + var(--space-1)));
   top: calc(
-    var(--space-4) + (3 - var(--active)) * var(--space-3) - var(--flag-height) -
+    var(--steps-top) + (3 - var(--active)) * var(--space-3) - var(--flag-height) -
       var(--border-strong)
   );
   inline-size: calc(var(--flag-height) * 0.8);
