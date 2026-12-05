@@ -215,6 +215,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/what-if': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * What If
+     * @description '만약에' 시뮬레이터: 슬라이더 값으로 목표까지 걸리는 기간을 다시 계산 (LLM·BigQuery 없음).
+     */
+    post: operations['agents_api_what_if'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1267,6 +1287,8 @@ export interface components {
       ai_explained: boolean;
       /** @description 대출보증 시나리오 (있으면 이 계획의 goal 은 '직접 모을 돈') */
       loan_option?: components['schemas']['HousingLoanOption'] | null;
+      /** @description '만약에' 시뮬레이터 계산 재료 (예전 저장 결과에는 없다) */
+      what_if?: components['schemas']['WhatIfBase'] | null;
     };
     /**
      * Severity
@@ -1347,6 +1369,87 @@ export interface components {
      * @enum {string}
      */
     Verdict: 'pass' | 'revise' | 'block';
+    /**
+     * WhatIfBase
+     * @description '만약에' 시뮬레이터의 계산 재료 (계획을 만들 때 같이 만든다, 숫자는 모두 백엔드 값).
+     *
+     *     슬라이더를 움직이면 이 재료와 슬라이더 값을 POST /api/what-if 로 보내 개월을 다시 계산한다.
+     */
+    WhatIfBase: {
+      /**
+       * Goal Amount
+       * @description 목표 금액 (대출 시나리오면 보증금 전체)
+       */
+      goal_amount: number;
+      /**
+       * Deadline Months
+       * @description 목표 기간 (대출 시나리오면 보증금 목표 기간)
+       */
+      deadline_months: number;
+      /**
+       * Savings Capacity
+       * @description 지금 매달 남는 돈 (지출 분석의 저축 여력)
+       */
+      savings_capacity: number;
+      /**
+       * Leak Total
+       * @description 새는 돈 TOP 3 의 월 지출 합
+       */
+      leak_total: number;
+      /**
+       * Planned Cut
+       * @description 계획이 줄이자고 한 월 금액 (TOP 3 의 줄일 수 있는 돈 합)
+       */
+      planned_cut: number;
+      /**
+       * Planned Cut Percent
+       * @description planned_cut / leak_total (반올림 %)
+       */
+      planned_cut_percent: number;
+      /**
+       * Planned Deposit
+       * @description 계획의 매달 적금액
+       */
+      planned_deposit: number;
+      /**
+       * Planned Max Deposit
+       * @description 계획대로 줄일 때 매달 넣을 수 있는 최대 금액 (저축 여력 + 줄일 돈, 만 원 단위)
+       */
+      planned_max_deposit: number;
+      /**
+       * Rate
+       * @description 추천 적금의 예상 금리 (없으면 0)
+       */
+      rate: number;
+      /** Rate Type */
+      rate_type?: string | null;
+      /**
+       * Term Months
+       * @description 추천 적금 기간
+       */
+      term_months?: number | null;
+      /**
+       * Monthly Limit
+       * @description 추천 적금 월 한도
+       */
+      monthly_limit?: number | null;
+      loan?: components['schemas']['WhatIfLoan'] | null;
+    };
+    /**
+     * WhatIfLoan
+     * @description '만약에'의 대출 비율 슬라이더 범위 (대출보증 시나리오가 있을 때만).
+     */
+    WhatIfLoan: {
+      /**
+       * Ratio
+       * @description 계획에 쓴 대출 비율 (%)
+       */
+      ratio: number;
+      /** Min Ratio */
+      min_ratio: number;
+      /** Max Ratio */
+      max_ratio: number;
+    };
     /** PlanStreamQuery */
     PlanStreamQuery: {
       /**
@@ -1814,6 +1917,82 @@ export interface components {
        */
       category_spending?: components['schemas']['CategoryInput'][] | null;
     };
+    /**
+     * WhatIfResult
+     * @description POST /api/what-if 응답: 슬라이더 값으로 다시 계산한 목표까지 걸리는 기간.
+     */
+    WhatIfResult: {
+      /** Cut Percent */
+      cut_percent: number;
+      /**
+       * Cut Amount
+       * @description 새는 돈에서 매달 줄이는 돈
+       */
+      cut_amount: number;
+      /**
+       * Max Deposit
+       * @description 매달 넣을 수 있는 최대 금액 (저축 여력 + 줄인 돈, 만 원 단위)
+       */
+      max_deposit: number;
+      /**
+       * Monthly Deposit
+       * @description 계산에 쓴 매달 적금액
+       */
+      monthly_deposit: number;
+      /** Loan Ratio */
+      loan_ratio?: number | null;
+      /**
+       * Loan Amount
+       * @description 대출로 마련하는 돈 (시나리오가 없으면 0)
+       * @default 0
+       */
+      loan_amount: number;
+      /**
+       * Target Amount
+       * @description 직접 모을 돈 (목표 금액 − 대출)
+       */
+      target_amount: number;
+      /**
+       * Months
+       * @description 목표까지 걸리는 개월. 10년 안에 못 닿으면 None
+       */
+      months: number | null;
+      /** Deadline Months */
+      deadline_months: number;
+      /**
+       * Within
+       * @description 목표 기간 안에 닿는지
+       */
+      within: boolean;
+      /**
+       * Projected Amount
+       * @description 목표 기간 끝에 모인 돈 (세후 이자 포함)
+       */
+      projected_amount: number;
+    };
+    /**
+     * WhatIfRequest
+     * @description 슬라이더 값. cut_percent None 은 계획 그대로. monthly_deposit None 은 자동:
+     *     계획 적금액 + 계획보다 더 줄인 돈 (넣을 수 있는 최대까지).
+     */
+    WhatIfRequest: {
+      base: components['schemas']['WhatIfBase'];
+      /**
+       * Cut Percent
+       * @description 새는 돈 TOP 3 를 줄이는 비율 (%)
+       */
+      cut_percent?: number | null;
+      /**
+       * Monthly Deposit
+       * @description 매달 적금액 (최대보다 크면 최대로). None 이면 계획 적금액 + 더 줄인 돈
+       */
+      monthly_deposit?: number | null;
+      /**
+       * Loan Ratio
+       * @description 대출 비율 (%)
+       */
+      loan_ratio?: number | null;
+    };
   };
   responses: never;
   parameters: never;
@@ -2088,6 +2267,30 @@ export interface operations {
         };
         content: {
           'text/event-stream': string;
+        };
+      };
+    };
+  };
+  agents_api_what_if: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WhatIfRequest'];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WhatIfResult'];
         };
       };
     };

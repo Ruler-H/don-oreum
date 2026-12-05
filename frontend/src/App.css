@@ -1674,6 +1674,84 @@
   font-size: var(--font-size-caption);
 }
 
+/* '만약에': 요약 카드 안에서 슬라이더로 기간을 다시 계산 (숫자는 백엔드 POST /api/what-if) */
+.whatif {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  font-size: var(--font-size-body);
+}
+
+.whatif__title {
+  font-weight: var(--font-weight-bold);
+}
+
+.whatif__field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.whatif__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.whatif__label output {
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
+.whatif input[type='range'] {
+  inline-size: 100%;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.whatif input[type='range']:disabled {
+  cursor: not-allowed;
+}
+
+.whatif input[type='range']:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.whatif__hint {
+  font-size: var(--font-size-caption);
+  color: var(--color-primary-strong);
+}
+
+.whatif__outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--font-weight-strong);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+
+.whatif__reset {
+  padding: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-info);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.whatif__note {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
 /* 목표 기간과의 차이 */
 .headline__gap {
   margin-top: var(--space-3);
@@ -2532,6 +2610,7 @@
 
   /* 접기 제목·링크처럼 생긴 버튼: 밑줄 */
   .more__summary:hover,
+  .whatif__reset:hover,
   .agents__more summary:hover,
   .local__more summary:hover,
   .guard__more summary:hover,

@@ -14,6 +14,7 @@ from datetime import date
 
 from pydantic import Field
 
+from agents import whatif
 from agents.calculator import after_tax, savings_interest
 from agents.llm import LLMError, generate_json
 from agents.narration import (
@@ -229,6 +230,7 @@ def make_plan(inp: PlannerInput, *, use_llm: bool = True) -> SavingsPlan:
         summary=summary,
         ai_explained=narrative is not None,
         loan_option=loan,
+        what_if=whatif.base_of(inp.spending, inp.products, goal, loan),
     )
 
 
@@ -243,27 +245,39 @@ def _recommended(inp: PlannerInput) -> ProductCandidate | None:
 
 
 def _saved(
-    monthly: int, months: int, rate: float, rate_type: str | None, term: int | None = None
+    monthly: int,
+    months: int,
+    rate: float,
+    rate_type: str | None,
+    term: int | None = None,
+    limit: int | None = None,
 ) -> int:
     """매달 monthly 원을 months 개월 넣었을 때 모이는 돈 (세후 이자 포함).
 
     이자는 term 개월짜리 적금의 만기를 채웠을 때 한 번만 받는다고 본다 (보수적 가정):
     만기 전에는 원금만, 만기 뒤에 더 모으는 돈은 이자 없이 원금만 센다.
     중도해지 이자와 재가입은 계산하지 않는다. term 이 없으면 months 개월짜리 적금으로 본다.
+    limit(적금 월 한도)를 넘는 돈은 이자 없이 원금만 센다 ('만약에'에서 적금액을 올릴 때).
     """
     term = term or months
-    interest = after_tax(savings_interest(monthly, term, rate, rate_type)) if months >= term else 0
+    deposit = monthly if limit is None else min(monthly, limit)
+    interest = after_tax(savings_interest(deposit, term, rate, rate_type)) if months >= term else 0
     return monthly * months + interest
 
 
 def _months_to(
-    target: int, monthly: int, rate: float, rate_type: str | None, term: int | None = None
+    target: int,
+    monthly: int,
+    rate: float,
+    rate_type: str | None,
+    term: int | None = None,
+    limit: int | None = None,
 ) -> int | None:
     """목표 금액까지 걸리는 개월. MAX_MONTHS 안에 못 닿으면 None."""
     if monthly <= 0:
         return None
     for n in range(1, MAX_MONTHS + 1):
-        if _saved(monthly, n, rate, rate_type, term) >= target:
+        if _saved(monthly, n, rate, rate_type, term, limit) >= target:
             return n
     return None
 

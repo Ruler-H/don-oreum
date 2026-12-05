@@ -10,6 +10,8 @@ import type {
   StatementTx,
   ToolEvent,
   UserPlan,
+  WhatIfRequest,
+  WhatIfResult,
 } from './types';
 
 /** 이번 달 실행 계획 (지출 분석·혜택·적금·계획). 진행 상황 없이 결과만. */
@@ -24,6 +26,18 @@ export function fetchPlan(userId: string, signal?: AbortSignal): Promise<UserPla
 export function fetchSnapshot(userId: string, signal?: AbortSignal): Promise<UserPlan> {
   return request<UserPlan>(`/api/users/${encodeURIComponent(userId)}/plan/snapshot`, { signal });
 }
+
+/** '만약에' 시뮬레이터: 슬라이더 값으로 목표까지 걸리는 기간을 다시 계산 (LLM 없음, 빠름) */
+export function simulateWhatIf(body: WhatIfRequest, signal?: AbortSignal): Promise<WhatIfResult> {
+  return request<WhatIfResult>('/api/what-if', {
+    method: 'POST',
+    body,
+    signal,
+    timeoutMs: WHAT_IF_TIMEOUT_MS,
+  });
+}
+
+export const WHAT_IF_TIMEOUT_MS = 10_000;
 
 // 진행 상황을 보여 주므로 한 번에 받는 요청(60초)보다 넉넉히 기다린다
 export const STREAM_TIMEOUT_MS = 120_000;

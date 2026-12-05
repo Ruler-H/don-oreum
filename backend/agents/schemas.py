@@ -933,6 +933,99 @@ def monthly_gain(actions: list[PlanAction]) -> int:
     )
 
 
+class WhatIfLoan(Contract):
+    """'만약에'의 대출 비율 슬라이더 범위 (대출보증 시나리오가 있을 때만)."""
+
+    ratio: float = Field(gt=0, lt=100, description="계획에 쓴 대출 비율 (%)")
+    min_ratio: float = Field(gt=0, lt=100)
+    max_ratio: float = Field(gt=0, lt=100)
+
+
+class WhatIfBase(Contract):
+    """'만약에' 시뮬레이터의 계산 재료 (계획을 만들 때 같이 만든다, 숫자는 모두 백엔드 값).
+
+    슬라이더를 움직이면 이 재료와 슬라이더 값을 POST /api/what-if 로 보내 개월을 다시 계산한다.
+    """
+
+    goal_amount: NonNegWon = Field(description="목표 금액 (대출 시나리오면 보증금 전체)")
+    deadline_months: int = Field(
+        ge=1, le=120, description="목표 기간 (대출 시나리오면 보증금 목표 기간)"
+    )
+    savings_capacity: Won = Field(description="지금 매달 남는 돈 (지출 분석의 저축 여력)")
+    leak_total: NonNegWon = Field(description="새는 돈 TOP 3 의 월 지출 합")
+    planned_cut: NonNegWon = Field(
+        description="계획이 줄이자고 한 월 금액 (TOP 3 의 줄일 수 있는 돈 합)"
+    )
+    planned_cut_percent: int = Field(
+        ge=0, le=100, description="planned_cut / leak_total (반올림 %)"
+    )
+    planned_deposit: NonNegWon = Field(description="계획의 매달 적금액")
+    planned_max_deposit: NonNegWon = Field(
+        description="계획대로 줄일 때 매달 넣을 수 있는 최대 금액 (저축 여력 + 줄일 돈, 만 원 단위)"
+    )
+    rate: Rate = Field(description="추천 적금의 예상 금리 (없으면 0)")
+    rate_type: str | None = None
+    term_months: int | None = Field(default=None, ge=1, description="추천 적금 기간")
+    monthly_limit: NonNegWon | None = Field(default=None, description="추천 적금 월 한도")
+    loan: WhatIfLoan | None = None
+
+    @model_validator(mode="after")
+    def _sane(self) -> Self:
+        if self.goal_amount > 10_000_000_000 or self.leak_total > 100_000_000:
+            raise ValueError("금액이 너무 큽니다")
+        if self.planned_cut > self.leak_total:
+            raise ValueError("planned_cut 은 leak_total 을 넘을 수 없습니다")
+        return self
+
+
+class WhatIfRequest(Contract):
+    """슬라이더 값. cut_percent None 은 계획 그대로. monthly_deposit None 은 자동:
+    계획 적금액 + 계획보다 더 줄인 돈 (넣을 수 있는 최대까지)."""
+
+    base: WhatIfBase
+    cut_percent: int | None = Field(
+        default=None, ge=0, le=100, description="새는 돈 TOP 3 를 줄이는 비율 (%)"
+    )
+    monthly_deposit: NonNegWon | None = Field(
+        default=None,
+        le=100_000_000,
+        description="매달 적금액 (최대보다 크면 최대로). None 이면 계획 적금액 + 더 줄인 돈",
+    )
+    loan_ratio: float | None = Field(default=None, description="대출 비율 (%)")
+
+    @model_validator(mode="after")
+    def _loan(self) -> Self:
+        loan = self.base.loan
+        if self.loan_ratio is not None:
+            if loan is None:
+                raise ValueError("대출보증 시나리오가 없어 대출 비율을 바꿀 수 없습니다")
+            if not loan.min_ratio <= self.loan_ratio <= loan.max_ratio:
+                raise ValueError(
+                    f"대출 비율은 {loan.min_ratio:g}~{loan.max_ratio:g}% 안이어야 합니다"
+                )
+        return self
+
+
+class WhatIfResult(Contract):
+    """POST /api/what-if 응답: 슬라이더 값으로 다시 계산한 목표까지 걸리는 기간."""
+
+    cut_percent: int = Field(ge=0, le=100)
+    cut_amount: NonNegWon = Field(description="새는 돈에서 매달 줄이는 돈")
+    max_deposit: NonNegWon = Field(
+        description="매달 넣을 수 있는 최대 금액 (저축 여력 + 줄인 돈, 만 원 단위)"
+    )
+    monthly_deposit: NonNegWon = Field(description="계산에 쓴 매달 적금액")
+    loan_ratio: float | None = None
+    loan_amount: NonNegWon = Field(
+        default=0, description="대출로 마련하는 돈 (시나리오가 없으면 0)"
+    )
+    target_amount: NonNegWon = Field(description="직접 모을 돈 (목표 금액 − 대출)")
+    months: int | None = Field(description="목표까지 걸리는 개월. 10년 안에 못 닿으면 None")
+    deadline_months: int = Field(ge=1)
+    within: bool = Field(description="목표 기간 안에 닿는지")
+    projected_amount: NonNegWon = Field(description="목표 기간 끝에 모인 돈 (세후 이자 포함)")
+
+
 class SavingsPlan(Contract):
     user_id: str
     goal: SavingsGoal
@@ -968,6 +1061,9 @@ class SavingsPlan(Contract):
     loan_option: HousingLoanOption | None = Field(
         default=None,
         description="대출보증 시나리오 (있으면 이 계획의 goal 은 '직접 모을 돈')",
+    )
+    what_if: WhatIfBase | None = Field(
+        default=None, description="'만약에' 시뮬레이터 계산 재료 (예전 저장 결과에는 없다)"
     )
 
     @model_validator(mode="before")

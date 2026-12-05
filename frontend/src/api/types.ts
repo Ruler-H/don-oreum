@@ -32,6 +32,9 @@ export type SetAsideTx = Schemas['SetAsideTx'];
 export type StatementPreview = Schemas['StatementPreview'];
 export type CategoryInput = Schemas['CategoryInput'];
 export type EnrolledSaving = Schemas['EnrolledSaving'];
+export type WhatIfBase = Schemas['WhatIfBase'];
+export type WhatIfRequest = Schemas['WhatIfRequest'];
+export type WhatIfResult = Schemas['WhatIfResult'];
 export type Agent = StepTiming['agent'];
 
 /**

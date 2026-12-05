@@ -19,7 +19,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from agents import orchestrator
+from agents import orchestrator, whatif
 from agents.mcp_client import ToolNotFound
 from agents.orchestrator import OnEvent, UserPlan
 from agents.schemas import Verdict
@@ -46,7 +46,15 @@ def load_snapshot(user_id: str) -> UserPlan | None:
     except ValueError:
         logger.exception("스냅샷을 읽지 못했습니다: %s", path)
         return None
-    return plan.model_copy(update={"source": "snapshot"})
+    return with_what_if(plan).model_copy(update={"source": "snapshot"})
+
+
+def with_what_if(plan: UserPlan) -> UserPlan:
+    """'만약에' 계산 재료가 없는 예전 저장 결과에 채운다 (저장 결과의 지출·적금·계획으로 만든다)."""
+    if plan.plan.what_if is not None:
+        return plan
+    base = whatif.base_of(plan.spending, plan.products, plan.plan.goal, plan.plan.loan_option)
+    return plan.model_copy(update={"plan": plan.plan.model_copy(update={"what_if": base})})
 
 
 def save_snapshot(plan: UserPlan) -> Path:

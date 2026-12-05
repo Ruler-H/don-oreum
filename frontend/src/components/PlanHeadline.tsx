@@ -4,6 +4,8 @@ import { formatWon, productLabel } from '../lib/format';
 import { emphasizeNumbers } from '../lib/emphasize';
 import { MaturityBars } from './PolicySavingsCompare';
 import { withJosa } from '../lib/josa';
+import { useWhatIf } from '../hooks/useWhatIf';
+import { WhatIfPanel } from './WhatIfPanel';
 
 /** name 이 없으면(직접 입력) 'OO님,' 없이 시작한다 */
 type Props = {
@@ -23,7 +25,13 @@ const OVER_TEN_YEARS_MONTHS = 120;
  * 숫자는 모두 백엔드 계산값 (current_pace_months·months_to_goal·loan_option). 높이만 화면에서 비율로 그린다.
  */
 export function PlanHeadline({ name, plan, policy, cut = '새는 돈' }: Props) {
-  if (plan.loan_option) return <LoanHeadline name={name} plan={plan} loan={plan.loan_option} />;
+  if (plan.loan_option) {
+    return <LoanHeadline name={name} plan={plan} loan={plan.loan_option} cut={cut} />;
+  }
+  return <GoalHeadline name={name} plan={plan} policy={policy} cut={cut} />;
+}
+
+function GoalHeadline({ name, plan, policy, cut }: Props & { cut: string }) {
   const goal = plan.goal;
   const planMonths = plan.achieves_goal ? goal.months : plan.months_to_goal;
   const known = plan.current_monthly_saving !== undefined; // 예전 저장 결과에는 없다
@@ -32,6 +40,14 @@ export function PlanHeadline({ name, plan, policy, cut = '새는 돈' }: Props) 
   const compare =
     known && planMonths != null && (current === null || current > planMonths) ? current : undefined;
   const gap = goalGap(plan);
+  // '만약에'를 움직이면 계획 오름 대신 바꿔 본 오름을 그린다 (숫자는 백엔드 값)
+  const whatIf = useWhatIf(plan.what_if);
+  const sim = whatIf.result;
+  const pace = {
+    label: '지금 속도',
+    sub: `매달 ${formatWon(Math.max(0, plan.current_monthly_saving ?? 0))}`,
+    months: compare ?? null,
+  };
 
   return (
     <section className="headline" aria-labelledby="headline-title">
@@ -42,28 +58,41 @@ export function PlanHeadline({ name, plan, policy, cut = '새는 돈' }: Props) 
         {emphasizeNumbers(headlineText(name, plan, planMonths, compare, cut))}
       </h2>
 
-      {compare !== undefined && planMonths != null && (
+      {sim ? (
         <PaceHills
           goalMonths={goal.months}
           rows={[
+            ...(compare !== undefined ? [pace] : []),
             {
-              label: '지금 속도',
-              sub: `매달 ${formatWon(Math.max(0, plan.current_monthly_saving ?? 0))}`,
-              months: compare,
-            },
-            {
-              label: '계획대로',
-              sub: `매달 ${formatWon(plan.monthly_saving_target)}`,
-              months: planMonths,
+              label: '바꿔 보면',
+              sub: `매달 ${formatWon(sim.monthly_deposit)}`,
+              months: sim.months,
             },
           ]}
         />
+      ) : (
+        compare !== undefined &&
+        planMonths != null && (
+          <PaceHills
+            goalMonths={goal.months}
+            rows={[
+              pace,
+              {
+                label: '계획대로',
+                sub: `매달 ${formatWon(plan.monthly_saving_target)}`,
+                months: planMonths,
+              },
+            ]}
+          />
+        )
       )}
-      {gap && <p className="headline__gap num">{gap}</p>}
+      {/* 바꿔 보는 동안에는 계획 기준 차이 대신 아래 '만약에' 결과를 본다 */}
+      {gap && !sim && <p className="headline__gap num">{gap}</p>}
       {/* 비교할 오름이 없으면(지금 속도로도 기간 안) 정부 기여금 적금 비교를 요약에 올린다 (바다) */}
       {compare === undefined && policy && policy.extra_amount > 0 && (
         <PolicyHighlight policy={policy} />
       )}
+      {plan.what_if && <WhatIfPanel base={plan.what_if} whatIf={whatIf} cut={cut} />}
     </section>
   );
 }
@@ -210,13 +239,17 @@ function LoanHeadline({
   name,
   plan,
   loan,
+  cut,
 }: {
   name: string | undefined;
   plan: SavingsPlan;
   loan: HousingLoanOption;
+  cut: string;
 }) {
   const house = loan.house_goal;
   const gap = gapText('대출보증 없이 적금만 하면', house.months, loan.months_without_loan);
+  const whatIf = useWhatIf(plan.what_if);
+  const sim = whatIf.result;
   return (
     <section className="headline" aria-labelledby="headline-title">
       <p className="headline__goal">
@@ -240,11 +273,17 @@ function LoanHeadline({
             sub: `보증금 ${formatWon(house.target_amount)}`,
             months: loan.months_without_loan ?? null,
           },
-          {
-            label: '대출보증 + 적금',
-            sub: `직접 모을 돈 ${formatWon(loan.own_amount)} · 매달 ${formatWon(plan.monthly_saving_target)}`,
-            months: loan.months_to_own,
-          },
+          sim
+            ? {
+                label: '바꿔 보면',
+                sub: `직접 모을 돈 ${formatWon(sim.target_amount)} · 매달 ${formatWon(sim.monthly_deposit)}`,
+                months: sim.months,
+              }
+            : {
+                label: '대출보증 + 적금',
+                sub: `직접 모을 돈 ${formatWon(loan.own_amount)} · 매달 ${formatWon(plan.monthly_saving_target)}`,
+                months: loan.months_to_own,
+              },
         ]}
       />
       {gap && <p className="headline__gap num">{gap}</p>}
@@ -264,6 +303,14 @@ function LoanHeadline({
           </ul>
         </details>
       </div>
+      {plan.what_if && (
+        <WhatIfPanel
+          base={plan.what_if}
+          whatIf={whatIf}
+          cut={cut}
+          plannedLoanAmount={loan.loan_amount}
+        />
+      )}
     </section>
   );
 }

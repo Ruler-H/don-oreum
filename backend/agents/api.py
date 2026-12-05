@@ -4,11 +4,17 @@ from ninja.errors import HttpError
 from ninja.errors import ValidationError as NinjaValidationError
 from pydantic import ValidationError
 
-from agents import quick, resilience, services, statement, streaming
+from agents import quick, resilience, services, statement, streaming, whatif
 from agents.mcp_client import ToolCallError, ToolNotFound
 from agents.orchestrator import UserPlan
 from agents.quick import QuickPlan, QuickPlanRequest
-from agents.schemas import Statement, StatementPreview, StatementPreviewRequest
+from agents.schemas import (
+    Statement,
+    StatementPreview,
+    StatementPreviewRequest,
+    WhatIfRequest,
+    WhatIfResult,
+)
 from agents.services import UserAnalysis
 
 router = Router(tags=["agents"])
@@ -225,3 +231,9 @@ def _plan_request(request) -> PlanRequest:
     except ValidationError as exc:
         errors = exc.errors(include_url=False, include_context=False, include_input=False)
         raise NinjaValidationError(errors) from exc
+
+
+@router.post("/what-if", response=WhatIfResult, auth=None, url_name="what-if")
+def what_if(request, body: WhatIfRequest):
+    """'만약에' 시뮬레이터: 슬라이더 값으로 목표까지 걸리는 기간을 다시 계산 (LLM·BigQuery 없음)."""
+    return whatif.simulate(body)
