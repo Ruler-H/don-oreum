@@ -171,10 +171,11 @@ def evaluate(
             failed += reasons
         elif ok is None:
             unsure.append(f"{condition} 확인 필요")
+    # 같은 조건이 기존 조건과 회사 쪽 조건에 겹쳐 오면 이유를 한 번만
     if failed:
-        return Eligibility.INELIGIBLE, failed
+        return Eligibility.INELIGIBLE, list(dict.fromkeys(failed))
     if unsure:
-        return Eligibility.NEEDS_CHECK, unsure
+        return Eligibility.NEEDS_CHECK, list(dict.fromkeys(unsure))
     return Eligibility.ELIGIBLE, []
 
 

@@ -283,6 +283,12 @@ def test_회사_쪽_조건이라도_회사_규모_소재지로_알_수_있으면
 
     assert evaluate(sme, EUNBYEOL, 90) == (Eligibility.ELIGIBLE, [])
     assert evaluate(sme, BADA, 90)[0] == Eligibility.INELIGIBLE  # 공공기관
+    # 기존 조건과 회사 쪽 조건에 같은 조건이 겹쳐도 이유는 한 번만
+    both = WORK_HOME.model_copy(update={"employer_conditions": ["도내 중소기업"]})
+    assert evaluate(both, BADA, 90) == (
+        Eligibility.INELIGIBLE,
+        ["중소기업 재직자 대상 (현재 공공기관)"],
+    )
     # 인원 상한은 회사 규모로 알 수 없다
     assert evaluate(small, EUNBYEOL, 90) == (
         Eligibility.NEEDS_CHECK,
