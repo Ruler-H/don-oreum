@@ -2704,6 +2704,64 @@
   color: var(--color-text-secondary);
 }
 
+/* 돈오름이 찾아 준 것: 흩어진 결과를 한 카드에 (줄을 누르면 그 단계로) */
+.impact {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border-card);
+  border-radius: var(--radius-lg);
+}
+
+.impact__title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.impact__list {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.impact__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  padding: var(--space-2) 0;
+  color: var(--color-text);
+  text-decoration: none;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.impact__item:last-child .impact__link {
+  border-bottom: 0;
+}
+
+.impact__value {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-money);
+  text-align: right;
+}
+
+.impact__note {
+  grid-column: 1 / -1;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+@media (hover: hover) {
+  .impact__link:hover .impact__label {
+    color: var(--color-primary-strong);
+  }
+}
+
+.impact__foot {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
 /* 오케스트레이터 판단 기록: 켠 갈래는 초록, 건너뛴 갈래는 흐리게 */
 .decisions {
   margin-top: var(--space-2);
