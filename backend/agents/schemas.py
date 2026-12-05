@@ -864,7 +864,9 @@ class PolicySavingsOption(Contract):
     term_months: int = Field(ge=1, description="정책 적금 만기 (개월)")
     base_rate: Rate = Field(description="정책 적금 기본 금리 (은행별 우대 금리 제외)")
     contribution_rate: float = Field(
-        gt=0, description="계산에 쓴 정부 기여금 비율 (%, 납입액 대비. 우대형이면 우대형 비율)"
+        ge=0,
+        description="계산에 쓴 정부 기여금 비율 (%, 납입액 대비. 우대형이면 우대형 비율, "
+        "기여금 대상 소득을 넘으면 0)",
     )
     preferred_applied: bool = Field(
         default=False, description="회사 규모(중소기업)를 알아 우대형 기여금으로 계산했는지"
@@ -892,6 +894,11 @@ class PolicySavingsOption(Contract):
         "우대형이 될 수 없어 보이면 None",
     )
     preferred_note: str | None = Field(default=None, description="우대형 조건 안내")
+    contribution_condition: str | None = Field(
+        default=None,
+        description="기여금이 조건부일 때 그 조건 (세후 소득으로는 총급여 6,000만 원 이하인지 "
+        "알 수 없을 때). 확실하면 None",
+    )
 
     @model_validator(mode="after")
     def _amounts(self) -> Self:

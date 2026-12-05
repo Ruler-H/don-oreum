@@ -2,6 +2,8 @@
 
 from datetime import date
 
+import pytest
+
 from agents import policy_savings
 from agents.policy_savings import FUTURE_SAVINGS
 from agents.schemas import (
@@ -165,3 +167,37 @@ def test_우대형은_소득이_높거나_고용_형태를_모르면_보이지_�
 
     assert policy_savings.maybe_preferred(rich) is False
     assert policy_savings.maybe_preferred(guest) is False
+
+
+@pytest.mark.parametrize(
+    ("monthly", "rate", "condition"),
+    [
+        # 세후 연 4,800만 원: 세전으로 어림해도 6,000만 원 이하 → 기여금 확실
+        (4_000_000, 6.0, None),
+        # 세후 연 5,400만 원: 세전은 6,000만 원을 넘을 수 있음 → 6% 로 계산하되 조건부
+        (4_500_000, 6.0, "총급여 6,000만 원 이하일 때 (세후 연 5,400만 원으로는 확인 필요)"),
+        # 세후 연 6,012만 원: 총급여도 넘음 → 기여금 없이 비과세만 (실제로는 자격이 '확인 필요')
+        (5_010_000, 0.0, None),
+    ],
+)
+def test_기여금은_총급여_6000만_원_이하만_세후로_알_수_없으면_조건부(monthly, rate, condition):
+    """금융위원회 2026-09-16 보도자료: 일반형 기여금은 총급여 6,000만 원 이하."""
+    from agents.tests.test_policy_rules import BADA
+
+    profile = BADA.model_copy(update={"monthly_net_income": monthly})
+    option = policy_savings.option(
+        benefits(future()), comparison(500_000), GOAL, AFTER_ROUND_2, profile
+    )
+
+    assert option is not None
+    assert option.contribution_rate == rate
+    assert option.government_contribution == int(18_000_000 * rate / 100)
+    assert option.contribution_condition == condition
+    assert any("세후 월 소득으로 어림" in n for n in option.notes)
+    if condition:
+        assert any("넘는지 알 수 없어 기여금 6%로 계산" in n for n in option.notes)
+    # 세 경우 모두 우대형 소득 기준(3,600만 원)을 넘어 '우대형이면' 안내는 없다
+    assert not any("우대형이면" in n for n in option.notes)
+    if rate == 0:
+        assert any("기여금 없이 이자 비과세만 받는 것으로" in n for n in option.notes)
+        assert option.preferred_extra_contribution is None

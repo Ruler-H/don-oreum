@@ -62,10 +62,25 @@ export function PolicySavingsCompare({ option }: Props) {
           <tr>
             <th scope="row">정부 기여금</th>
             <td className="num">
-              {formatWon(option.government_contribution)}
-              <span className="figures__sub">
-                납입액의 {option.contribution_rate}%{option.preferred_applied && ' · 우대형'}
-              </span>
+              {option.contribution_rate > 0 ? (
+                <>
+                  {formatWon(option.government_contribution)}
+                  <span className="figures__sub">
+                    납입액의 {option.contribution_rate}%{option.preferred_applied && ' · 우대형'}
+                  </span>
+                  {option.contribution_condition && (
+                    <span className="figures__sub policy__condition">
+                      {option.contribution_condition}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  없음
+                  {/* 기여금 대상 소득(총급여 6,000만 원)을 넘으면 비과세만 (근거는 아래 안내) */}
+                  <span className="figures__sub">소득 기준 초과 · 비과세만</span>
+                </>
+              )}
             </td>
             <td className="num">없음</td>
           </tr>

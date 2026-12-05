@@ -109,6 +109,9 @@ export function PolicyHighlight({ policy }: { policy: PolicySavingsOption }) {
         정부가 보태 주니 <em className="headline__num num">{formatWon(policy.extra_amount)}</em> 더
         많아요
       </p>
+      {policy.contribution_condition && (
+        <p className="headline__policy-lead num">기여금은 {policy.contribution_condition}</p>
+      )}
       {policy.preferred_applied && (
         <p className="headline__policy-lead num">
           중소기업 재직이라 우대형 기여금 {formatWon(policy.government_contribution)} 포함

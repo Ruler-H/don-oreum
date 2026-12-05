@@ -601,7 +601,7 @@ export interface components {
       base_rate: number;
       /**
        * Contribution Rate
-       * @description 계산에 쓴 정부 기여금 비율 (%, 납입액 대비. 우대형이면 우대형 비율)
+       * @description 계산에 쓴 정부 기여금 비율 (%, 납입액 대비. 우대형이면 우대형 비율, 기여금 대상 소득을 넘으면 0)
        */
       contribution_rate: number;
       /**
@@ -686,6 +686,11 @@ export interface components {
        * @description 우대형 조건 안내
        */
       preferred_note?: string | null;
+      /**
+       * Contribution Condition
+       * @description 기여금이 조건부일 때 그 조건 (세후 소득으로는 총급여 6,000만 원 이하인지 알 수 없을 때). 확실하면 None
+       */
+      contribution_condition?: string | null;
     };
     /** PreferentialCondition */
     PreferentialCondition: {

@@ -59,7 +59,13 @@ export function impactLines({ spending, benefits, products, plan }: UserPlan): I
       key: 'policy',
       label: `${policy.name}을 고르면`,
       value: `${formatWon(policy.extra_amount)} 더`,
-      note: `일반 적금과 같은 조건, ${policy.term_months}개월${policy.open_now ? '' : ' · 다음 모집 때'}`,
+      note: [
+        `일반 적금과 같은 조건, ${policy.term_months}개월`,
+        policy.open_now ? '' : '다음 모집 때',
+        policy.contribution_condition ? `기여금은 ${policy.contribution_condition}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
       href: '#savings',
     });
   }

@@ -46,6 +46,41 @@ describe('PolicySavingsCompare', () => {
     expect(screen.queryByText(/회사가 중소기업이면/)).not.toBeInTheDocument();
   });
 
+  it('연 소득이 기여금 대상을 넘으면 기여금 칸에 0원 대신 없음·비과세만을 보여 준다', () => {
+    const over: PolicySavingsOption = {
+      ...APPLIED,
+      contribution_rate: 0,
+      preferred_applied: false,
+      government_contribution: 0,
+      preferred_note: null,
+      notes: [
+        '연 소득이 기여금 대상(총급여 6,000만 원 이하)을 넘어 정부 기여금 없이 이자 비과세만 받는 것으로 계산했어요.',
+      ],
+    };
+    render(<PolicySavingsCompare option={over} />);
+
+    expect(screen.getByRole('row', { name: /정부 기여금/ })).toHaveTextContent(
+      '없음소득 기준 초과 · 비과세만',
+    );
+    expect(screen.getByText(/기여금 없이 이자 비과세만/)).toBeInTheDocument();
+  });
+
+  it('세후 소득으로는 총급여 기준을 알 수 없으면 기여금이 조건부라고 밝힌다', () => {
+    const unsure: PolicySavingsOption = {
+      ...APPLIED,
+      contribution_rate: 6,
+      preferred_applied: false,
+      government_contribution: 1_080_000,
+      preferred_note: null,
+      contribution_condition: '총급여 6,000만 원 이하일 때 (세후 연 5,400만 원으로는 확인 필요)',
+    };
+    render(<PolicySavingsCompare option={unsure} />);
+
+    expect(screen.getByRole('row', { name: /정부 기여금/ })).toHaveTextContent(
+      '총급여 6,000만 원 이하일 때 (세후 연 5,400만 원으로는 확인 필요)',
+    );
+  });
+
   it('요약 카드에도 우대형 기여금이 포함됐다고 밝힌다', () => {
     render(<PolicyHighlight policy={APPLIED} />);
     const card = screen.getByText(/정부가 보태 주니/).closest('div')!;
