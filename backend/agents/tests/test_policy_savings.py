@@ -134,7 +134,7 @@ def test_회사_규모가_중소기업이면_우대형_기여금으로_바로_�
     assert option.maturity_amount == general.maturity_amount + 1_080_000
     assert option.extra_amount == general.extra_amount + 1_080_000
     assert option.preferred_extra_contribution is None  # 조건부 '더 붙어요' 문장은 없다
-    assert "입력한 회사 규모(중소기업)" in (option.preferred_note or "")
+    assert (option.preferred_note or "").startswith("회사 규모(중소기업)와 소득으로")
 
 
 def test_회사_규모를_모르면_일반형으로_계산하고_중소기업이면_더_받는_기여금을_알린다():

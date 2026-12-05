@@ -30,7 +30,7 @@ const APPLIED: PolicySavingsOption = {
   notes: [],
   source_url: null,
   preferred_extra_contribution: null,
-  preferred_note: '입력한 회사 규모(중소기업)와 소득으로 우대형 기여금을 계산했어요.',
+  preferred_note: '회사 규모(중소기업)와 소득으로 우대형 기여금을 계산했어요.',
 };
 
 describe('PolicySavingsCompare', () => {
