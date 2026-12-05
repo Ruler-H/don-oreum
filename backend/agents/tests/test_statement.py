@@ -154,7 +154,8 @@ def test_통장_내역은_입금과_카드대금_저축을_빼고_자동이체�
 
     merchants = [t.merchant for t in result.transactions]
     assert merchants == ["노형동 원룸 임대인", "자동이체 SKT 통신요금"] * 2
-    assert result.skipped_count == 3  # 급여 입금, 카드대금, 적금
+    assert result.skipped_count == 2  # 카드대금, 적금 (입금은 월 수입 찾기로)
+    assert result.monthly_income == 2_300_000  # 급여
     methods = {t.merchant: t.payment_method for t in result.transactions}
     assert methods["자동이체 SKT 통신요금"] == "자동이체"
     assert methods["노형동 원룸 임대인"] == "계좌이체"
@@ -168,22 +169,22 @@ def test_대출_상환_보증금_큰_일회성_출금은_지출에서_빼_두고
         ("2026-09-03", "10:00:00", "KB주택담보대출 원리금", "3,400,000", "0"),
         ("2026-09-10", "10:00:00", "전세 보증금", "1,390,000", "0"),
         ("2026-09-15", "10:00:00", "홍길동", "2,000,000", "0"),  # 이름만 있는 큰 이체
-        ("2026-09-20", "10:00:00", "대출이자 자동이체", "120,000", "0"),  # 금액이 작아도 대출
+        # 대출 이자는 원금과 달리 실제로 나가는 비용이라 지출에 넣는다 (12/5)
+        ("2026-09-20", "10:00:00", "대출이자 자동이체", "120,000", "0"),
         ("2026-09-30", "12:00:00", "동네 식당", "9,000", "0"),
     ]
 
     result = read(("통장.csv", bank_csv(rows)))
 
     kept = [t.merchant for t in result.transactions]
-    assert kept == ["노형동 원룸 임대인", "동네 식당"]
+    assert kept == ["노형동 원룸 임대인", "대출이자 자동이체", "동네 식당"]
     aside = {a.tx.merchant: a.reason for a in result.set_aside}
     assert aside == {
         "KB주택담보대출 원리금": "loan",
         "전세 보증금": "deposit",
         "홍길동": "large",
-        "대출이자 자동이체": "loan",
     }
-    assert result.monthly_spending == 459_000  # 빼 둔 출금은 미리 보기 월평균에 없다
+    assert result.monthly_spending == 579_000  # 빼 둔 출금은 미리 보기 월평균에 없다
     assert result.period_start == date(2026, 9, 1)  # 기간은 파일 전체 기준
 
 
@@ -214,14 +215,19 @@ def test_은행_적요는_거래_종류_내용은_상대방으로_읽는다():
         "탐나는전": ("충전", "계좌이체"),
         "0111573318111": ("현금", "계좌이체"),
         "동네 식당": ("식비", "체크카드"),
+        "대출이자": ("금융", "계좌이체"),
     }
     aside = {a.tx.merchant: a.reason for a in result.set_aside}
-    assert aside == {
-        "230390333103": "account",
-        "농협은행(주)JDC": "account",  # '농협'이 장보기(하나로마트)로 가지 않게
-        "대출이자": "loan",
-    }
-    assert result.skipped_count == 3  # 카드결제(카드값), 청년미래적금(저축), 입금
+    assert aside == {"농협은행(주)JDC": "account"}  # '농협'이 장보기(하나로마트)로 가지 않게
+    # 계좌번호로 자동이체한 만 원 단위 금액은 적금일 수 있어 따로 (사용자가 고른다)
+    [candidate] = result.saving_candidates
+    assert (candidate.recipient, candidate.amount, candidate.auto_debit) == (
+        "230390333103",
+        500_000,
+        True,
+    )
+    assert result.skipped_count == 2  # 카드결제(카드값), 청년미래적금(저축)
+    assert result.monthly_income == 382_525  # 입금 '급여'는 월 수입으로
     assert result.detected_savings == ["청년미래적금"]  # 가입 중일 수 있다고 화면이 알린다
     assert result.saving_transfers_monthly == 0  # 정책 적금 납입은 '그 밖의 적금'에 넣지 않는다
 
@@ -538,3 +544,103 @@ def test_탐나는전은_식비_카페를_줄이자고_하면_줄인_뒤_금액�
     reduced = sum(c.reducible_amount for c in cuts if c.category in ("식비", "카페"))
     assert saving.eligible_monthly_spending == 600_000 - reduced
     assert saving.monthly_saving == (600_000 - reduced) // 10
+
+
+# ---------------------------------------------------------------------------
+# 통장 입금으로 월 수입 찾기, 사람에게 보낸 이체 (12/5)
+# ---------------------------------------------------------------------------
+
+
+def bank_statement(rows: list[tuple[str, str, str, str, str, str]]) -> bytes:
+    """신한은행 모양: 거래일자·거래시간·적요·출금·입금·내용."""
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["거래일자", "거래시간", "적요", "출금(원)", "입금(원)", "내용", "잔액(원)"])
+    for row in rows:
+        w.writerow([*row, "0"])
+    return out.getvalue().encode("utf-8-sig")
+
+
+INCOME_ROWS = [
+    ("2026-09-30", "10:00:00", "BZ급여", "0", "2830000", "주식회사 한라"),
+    ("2026-09-10", "10:00:00", "기업뱅킹 이체", "0", "400000", "주식회사 한라"),  # 같은 회사
+    ("2026-09-03", "10:00:00", "타행인터넷뱅킹", "0", "456000", "제주청년센터"),  # 기관
+    ("2026-09-19", "10:00:00", "이자", "0", "443", "06.20~09.18"),
+    ("2026-09-22", "10:00:00", "타행환", "0", "9000000", "김목돈(보증금"),  # 목돈
+    ("2026-09-10", "10:00:00", "타행인터넷뱅킹", "0", "18000", "박친구"),  # 사람 이름
+    ("2026-09-10", "11:00:00", "펌뱅킹 이체", "0", "1000000", "이전달"),  # 받아서 바로 보냄
+    ("2026-09-12", "10:00:00", "모바일", "1000000", "0", "이전달"),
+    ("2026-09-25", "10:00:00", "체크카드", "0", "1000", "유튜브프리미엄"),  # 환불
+    ("2026-09-02", "10:00:00", "펌뱅킹 이체", "0", "200000", "110234567890"),  # 계좌번호
+    ("2026-09-03", "12:00:00", "모바일", "410400", "0", "최집주"),  # 사람에게 보낸 돈
+    ("2026-09-29", "12:00:00", "체크카드", "9000", "0", "동네 식당"),
+]
+
+
+def test_통장_입금에서_급여_회사_기관_이자만_월_수입으로_찾는다():
+    result = read(("신한은행_거래내역조회.csv", bank_statement(INCOME_ROWS)))
+
+    kinds = {(i.payer, i.amount): (i.kind, i.included) for i in result.incomes}
+    assert kinds == {
+        ("주식회사 한라", 2_830_000): ("salary", True),
+        ("주식회사 한라", 400_000): ("employer", True),
+        ("제주청년센터", 456_000): ("other", True),
+        ("06.20~09.18", 443): ("interest", True),
+        ("김목돈(보증금", 9_000_000): ("large", False),
+        ("박친구", 18_000): ("person", False),
+        ("이전달", 1_000_000): ("pass_through", False),
+        ("유튜브프리미엄", 1_000): ("refund", False),
+        ("110234567890", 200_000): ("account", False),
+    }
+    assert result.months == 1
+    assert result.monthly_income == 2_830_000 + 400_000 + 456_000 + 443
+    assert result.incomes[0].amount == 9_000_000  # 큰 순
+
+
+def test_사람_이름으로_보낸_이체는_송금으로_나누고_Gemini_로_보내지_않는다():
+    unknown = ("2026-09-28", "12:00:00", "체크카드", "7000", "0", "GIROK STUDIO")
+    with patch.object(categorize, "generate_json", side_effect=LLMError("x")) as llm:
+        result = statement.read_files(
+            [("신한은행_거래내역조회.csv", bank_statement([*INCOME_ROWS, unknown]))], use_llm=True
+        )
+
+    labels = {t.merchant: (t.category, t.subcategory) for t in result.transactions}
+    assert labels["최집주"] == ("송금", "사람에게 보낸 돈")
+    sent = " ".join(str(c.args[0]) for c in llm.call_args_list)
+    assert "GIROK STUDIO" in sent  # 모르는 가맹점은 Gemini 로
+    assert "최집주" not in sent and "이전달" not in sent
+
+
+def test_카드_내역뿐이면_월_수입은_찾지_않는다():
+    result = read(("카드.csv", card_csv(month_of_card())))
+
+    assert (result.monthly_income, result.incomes) == (None, [])
+
+
+def test_적금일_수_있는_이체는_받는_곳_금액별로_묶어_월평균을_알려_준다():
+    rows = [
+        # 같은 계좌로 매달 30만 원 자동이체 (기간 2개월에 3번 → 매달 넣는 적금, 월 30만)
+        ("2026-07-25", "08:00:00", "자동이체", "300000", "0", "110222333444"),
+        ("2026-08-25", "08:00:00", "자동이체", "300000", "0", "110222333444"),
+        ("2026-09-25", "08:00:00", "자동이체", "300000", "0", "110222333444"),
+        # 다른 계좌로 한 번 보낸 10만 원 (2개월 → 월 5만)
+        ("2026-08-10", "12:00:00", "모바일", "100000", "0", "333301234567"),
+        # 만 원 단위가 아니면 적금 후보가 아니라 빼 둔 출금
+        ("2026-09-11", "12:00:00", "모바일", "123450", "0", "220333444555"),
+        ("2026-09-30", "12:00:00", "체크카드", "9000", "0", "동네 식당"),
+    ]
+
+    result = read(("bank.csv", bank_statement(rows)))
+
+    assert result.months == 2
+    assert [
+        (c.key, c.recipient, c.amount, c.count, c.auto_debit, c.monthly_amount)
+        for c in result.saving_candidates
+    ] == [
+        ("c1", "110222333444", 300_000, 3, True, 300_000),
+        ("c2", "333301234567", 100_000, 1, False, 50_000),
+    ]
+    assert [a.tx.amount for a in result.set_aside] == [123_450]
+    # 적금 후보는 지출에도 '그 밖의 적금'에도 저절로 넣지 않는다 (사용자가 고른다)
+    assert result.monthly_spending == 4_500  # 식당 9,000원 ÷ 2개월
+    assert result.saving_transfers_monthly == 0

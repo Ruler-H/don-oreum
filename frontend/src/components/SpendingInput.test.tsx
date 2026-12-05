@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -56,7 +56,13 @@ const STATEMENT: Statement = {
   ],
 };
 
-function Harness({ onValue }: { onValue?: (v: SpendingValue) => void }) {
+function Harness({
+  onValue,
+  incomeMan,
+}: {
+  onValue?: (v: SpendingValue) => void;
+  incomeMan?: number;
+}) {
   const [value, setValue] = useState<SpendingValue>(NO_SPENDING);
   return (
     <SpendingInput
@@ -66,8 +72,14 @@ function Harness({ onValue }: { onValue?: (v: SpendingValue) => void }) {
         onValue?.(v);
       }}
       onBusy={() => {}}
+      incomeMan={incomeMan}
     />
   );
+}
+
+/** 월 수입·월 지출·남는 돈 중 월 지출 칸 (백엔드 월평균) */
+function spendingShown() {
+  return screen.getByText('월 지출').nextElementSibling;
 }
 
 describe('SpendingInput', () => {
@@ -84,10 +96,8 @@ describe('SpendingInput', () => {
 
     expect(upload).toHaveBeenCalledWith([file], expect.any(AbortSignal));
     expect(await screen.findByText('card.csv')).toBeInTheDocument();
-    expect(
-      screen.getByText(/2026\.9\.1~11\.29 \(3개월 평균\) · 지출 1건 · 월평균/),
-    ).toBeInTheDocument();
-    expect(screen.getByText('135만 8,824원')).toBeInTheDocument();
+    expect(screen.getByText(/2026\.9\.1~11\.29 \(3개월 평균\) · 지출 1건/)).toBeInTheDocument();
+    expect(spendingShown()).toHaveTextContent('135만 8,824원');
     expect(screen.getByText(/2건은 지출에서 뺐어요/)).toBeInTheDocument();
     expect(onValue).toHaveBeenLastCalledWith(
       expect.objectContaining({ mode: 'statement', statement: STATEMENT }),
@@ -121,14 +131,14 @@ describe('SpendingInput', () => {
       STATEMENT,
       expect.any(AbortSignal),
     );
-    expect(await screen.findByText('249만 2,157원')).toBeInTheDocument();
+    await waitFor(() => expect(spendingShown()).toHaveTextContent('249만 2,157원'));
     expect(screen.getByText(/지출 2건/)).toBeInTheDocument();
     const last = onValue.mock.lastCall?.[0] as SpendingValue;
     expect(chosenTransactions(last).map((t) => t.tx_id)).toEqual(['s0001', 's0002']);
 
     // 다시 빼면 서버를 부르지 않고 처음 값으로
     await userEvent.click(loan);
-    expect(await screen.findByText('135만 8,824원')).toBeInTheDocument();
+    await waitFor(() => expect(spendingShown()).toHaveTextContent('135만 8,824원'));
     expect(preview).toHaveBeenCalledTimes(1);
   });
 
@@ -165,5 +175,38 @@ describe('lib/spending', () => {
     expect(periodLabel({ period_start: '2026-11-15', period_end: '2027-01-10', months: 2 })).toBe(
       '2026.11.15~2027.1.10 (2개월 평균)',
     );
+  });
+
+  it('통장 내역이면 월 수입·월 지출·남는 돈과 월 수입을 찾은 입금을 보여 준다', async () => {
+    vi.spyOn(planApi, 'uploadStatements').mockResolvedValue({
+      ...STATEMENT,
+      monthly_income: 2_830_000,
+      incomes: [
+        {
+          tx_at: '2026-09-30T10:00:00',
+          amount: 2_830_000,
+          payer: '주식회사 한라',
+          kind: 'salary',
+          included: true,
+        },
+        {
+          tx_at: '2026-09-10T10:00:00',
+          amount: 18_000,
+          payer: '박친구',
+          kind: 'person',
+          included: false,
+        },
+      ],
+    });
+    render(<Harness incomeMan={283} />);
+
+    await userEvent.click(screen.getByRole('radio', { name: '거래 내역 파일' }));
+    await userEvent.upload(screen.getByLabelText('파일 고르기'), new File(['x'], 'bank.xls'));
+
+    expect(await screen.findByText('월 수입')).toBeInTheDocument();
+    expect(screen.getByText('남는 돈').nextElementSibling).toHaveTextContent('147만 1,176원');
+    await userEvent.click(screen.getByText(/월 수입을 찾은 입금 1건 · 뺀 입금 1건 보기/));
+    expect(screen.getByText(/넣음 · 급여/)).toBeInTheDocument();
+    expect(screen.getByText(/뺌 · 사람 이름 입금/)).toBeInTheDocument();
   });
 });

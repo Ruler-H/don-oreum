@@ -34,7 +34,7 @@ export function SpendingSection({ spending }: Props) {
           </dd>
         </div>
         <div>
-          <dt>저축 여력</dt>
+          <dt>{spending.capacity_assumption ? '저축 여력 (가정)' : '저축 여력'}</dt>
           <dd className="num">
             <CountUpWon value={spending.savings_capacity} />
           </dd>
@@ -58,7 +58,7 @@ export function SpendingSection({ spending }: Props) {
         <p className="leaks__none">
           {spending.transactions_known
             ? '이 기간 거래에서는 눈에 띄게 새는 돈을 찾지 못했어요.'
-            : '항목별 지출만 넣어 새는 돈은 찾지 않았어요. 거래 내역 파일을 올리면 심야 배달·잦은 소액 결제·겹치는 구독을 찾아 드려요.'}
+            : `${spending.capacity_assumption ? '지출 정보가 없어' : '항목별 지출만 넣어'} 새는 돈은 찾지 않았어요. 거래 내역 파일을 올리면 심야 배달·잦은 소액 결제·겹치는 구독을 찾아 드려요.`}
         </p>
       )}
 

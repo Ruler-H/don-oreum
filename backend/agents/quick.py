@@ -1,18 +1,13 @@
-"""직접 입력 모드: 나이·지역·월 소득·저축 목표로 혜택 탐색과 적금 추천.
+"""직접 입력 모드: 나이·지역·월 소득·저축 목표로 페르소나와 같은 실행 계획.
 
-부스에서 심사위원이 직접 써 보는 경로다. 지출 정보에 따라 두 갈래다.
+부스에서 심사위원이 직접 써 보는 경로다. 지출 정보가 있든 없든 페르소나와 같은 전체 흐름
+(지출 분석 ∥ 혜택 ∥ 상품 → 플래너 → 가드레일, orchestrator.build_plan)을 탄다.
+1단계 데이터만 BigQuery 대신 아래로 계산한다.
 
-- 지출 정보 없음: 혜택 탐색 ∥ 상품 비교 두 에이전트만 (MCP 도구로 동시에)
-- 거래 내역 파일(transactions) 또는 항목별 월 지출(category_spending)을 주면 페르소나와 같은
-  전체 흐름(지출 분석 ∥ 혜택 ∥ 상품 → 플래너 → 가드레일, orchestrator.build_plan).
-  1단계 데이터만 BigQuery 대신 넘겨받은 지출로 계산한다 (agents.statement).
-  거래 내역은 저장·캐시하지 않는다.
-
-지출 정보가 없을 때의 가정:
-
-- 월 납입액: 목표 금액 ÷ 기간 (만 원 단위 올림), 단 월 소득의 절반을 넘지 않게 (가정)
-- 우대 조건: 카드 실적·자동이체는 거래 내역이 없어 '확인 필요' (예상 금리에 넣지 않음)
-- 추천 이유 문장: 가드레일 문장 규칙(금칙어·투자상품·개인정보)으로 검사, 걸리면 계산값만 쓴 문장
+- 거래 내역 파일(transactions): 올린 거래 (agents.statement). 저장·캐시하지 않는다
+- 항목별 월 지출(category_spending): 입력한 항목, 새는 돈 대신 줄여 볼 지출
+- 지출 정보 없음: 저축 여력 = 월 소득의 절반 (가정, assumed_summary). 새는 돈·탐나는전은 모르고,
+  카드 실적·자동이체 우대 조건은 '확인 필요' (예상 금리에 넣지 않음)
 """
 
 import asyncio
@@ -23,7 +18,7 @@ from typing import Literal, Self
 from django.core.cache import cache
 from pydantic import Field, model_validator
 
-from agents import enrolled, guardrail, policy_savings, products, statement
+from agents import enrolled, products, statement
 from agents.mcp_client import DonOreumTools
 from agents.narration import won
 from agents.orchestrator import (
@@ -33,17 +28,15 @@ from agents.orchestrator import (
     StepTiming,
     ToolEvent,
     UserPlan,
-    _compare,
-    _no_products,
     _Timer,
     build_plan,
-    search_benefits,
 )
 from agents.resilience import PLAN_DEADLINE_SECONDS
 from agents.schemas import (
     MAX_STATEMENT_TRANSACTIONS,
     BenefitSearchResult,
     CategoryInput,
+    CategorySpending,
     Contract,
     EnrolledInGoal,
     EnrolledSaving,
@@ -143,8 +136,8 @@ class QuickPlanRequest(Contract):
 class QuickPlan(Contract):
     """POST /api/quick-plan 응답.
 
-    지출 정보가 없으면 혜택과 적금 추천만. 지출 정보를 주면 spending·plan·guardrail 까지
-    (페르소나 결과 UserPlan 과 같은 내용).
+    페르소나 결과 UserPlan 과 같은 내용 (spending·plan·guardrail 까지). 지출 정보가 없으면
+    저축 여력을 가정한 계획이다 (spending.capacity_assumption).
     """
 
     profile: UserProfile
@@ -161,11 +154,11 @@ class QuickPlan(Contract):
     spending_source: Literal["none", "statement", "categories"] = Field(
         "none", description="지출 정보: 없음 / 거래 내역 파일 / 항목별 직접 입력"
     )
-    spending: SpendingAnalysis | None = Field(None, description="지출 정보를 줬을 때만")
-    plan: SavingsPlan | None = Field(None, description="지출 정보를 줬을 때만")
-    guardrail: GuardrailResult | None = Field(None, description="지출 정보를 줬을 때만")
+    spending: SpendingAnalysis | None = Field(None, description="늘 채운다 (null 은 예전 응답)")
+    plan: SavingsPlan | None = Field(None, description="늘 채운다 (null 은 예전 응답)")
+    guardrail: GuardrailResult | None = Field(None, description="늘 채운다 (null 은 예전 응답)")
     handoffs: list[Handoff] = Field(
-        default_factory=list, description="에이전트 사이에 주고받은 데이터 (지출 정보를 줬을 때만)"
+        default_factory=list, description="에이전트 사이에 주고받은 데이터"
     )
     revisions: int = Field(0, ge=0, le=1)
     enrolled_in_goal: list[EnrolledInGoal] = Field(
@@ -255,30 +248,40 @@ def goal_notes(req: QuickPlanRequest, items: list[EnrolledInGoal]) -> list[str]:
     ]
 
 
-def numbers_of(req: QuickPlanRequest) -> SpendingAnalysis:
-    """거래 내역 대신 쓰는 숫자: 저축 여력 = 월 소득의 절반 (만 원 단위 버림).
+ASSUMED_CATEGORY = "생활비 (가정)"
 
-    이미 넣고 있는 정책 적금 납입액은 그 절반에서 뺀다 (같은 돈을 새 적금에 또 넣지 않게).
+
+def assumption_of(req: QuickPlanRequest) -> str:
+    return (
+        "월 소득의 절반에서 넣고 있는 적금을 뺀 금액 (가정)"
+        if req.committed
+        else "월 소득의 절반 (가정)"
+    )
+
+
+def assumed_summary(req: QuickPlanRequest) -> SpendingSummary:
+    """지출 정보가 없을 때: 저축 여력 = 월 소득의 절반 (만 원 단위 버림), 나머지는 '생활비 (가정)'.
+
+    이미 넣고 있는 적금 납입액은 '가입 중인 적금'으로 더한다 (같은 돈을 새 적금에 또 넣지 않게).
     """
     half = int(req.monthly_income * INCOME_SHARE_LIMIT) // DEPOSIT_UNIT * DEPOSIT_UNIT
-    capacity = max(0, half - req.committed // DEPOSIT_UNIT * DEPOSIT_UNIT)
+    living = req.monthly_income - half
     today = date.today()
-    return SpendingAnalysis(
+    summary = SpendingSummary(
         user_id=GUEST_ID,
         period_start=today,
         period_end=today,
+        months=1,
         monthly_income=req.monthly_income,
-        monthly_spending=req.monthly_income - capacity,
-        savings_capacity=capacity,
-        category_breakdown=[],
-        leaks=[],
-        transactions_known=False,
-        capacity_assumption=(
-            "월 소득의 절반에서 넣고 있는 적금을 뺀 금액 (가정)"
-            if req.committed
-            else "월 소득의 절반 (가정)"
+        monthly_spending=living,
+        savings_capacity=half,
+        categories=(
+            [CategorySpending(category=ASSUMED_CATEGORY, monthly_amount=living, share=1.0)]
+            if living
+            else []
         ),
     )
+    return statement.with_committed(summary, req.committed)
 
 
 async def run_quick(
@@ -289,79 +292,26 @@ async def run_quick(
     on_partial: OnEvent | None = None,
     use_cache: bool = True,
 ) -> QuickPlan:
-    if req.spending_source != "none":
-        return await asyncio.wait_for(
-            _run_full(req, on_event=on_event, on_tool=on_tool, on_partial=on_partial),
-            PLAN_DEADLINE_SECONDS,
-        )
+    """페르소나와 같은 전체 흐름 (지출 분석 ∥ 혜택 ∥ 상품 → 플래너 → 가드레일).
+
+    지출 정보가 없으면 저축 여력을 가정한다 (assumed_summary). 그때만 캐시한다
+    (거래 내역·항목별 지출은 개인 정보라 캐시하지 않는다).
+    """
+    cacheable = use_cache and req.spending_source == "none"
     key = "agents:quick:" + hashlib.sha256(req.model_dump_json().encode()).hexdigest()
-    if use_cache and (cached := cache.get(key)):
+    if cacheable and (cached := cache.get(key)):
         return QuickPlan.model_validate_json(cached).model_copy(update={"source": "cache"})
-
-    profile, goal, numbers = profile_of(req), goal_of(req), numbers_of(req)
-    timer = _Timer(on_event)
-
-    def tool_called(tool: str, status, seconds: float | None) -> None:
-        if on_tool is not None:
-            event = ToolEvent(
-                status=status,
-                agent=TOOL_AGENT[tool],
-                tool=tool,
-                at=timer.elapsed,
-                seconds=seconds,
-            )
-            on_tool(event.model_dump(mode="json"))
-
-    async with DonOreumTools(on_call=tool_called) as t:
-        benefits, comparison = await asyncio.gather(
-            timer(
-                "혜택 탐색",
-                search_benefits(t, profile, goal),
-                fallback=lambda: BenefitSearchResult(user_id=GUEST_ID, benefits=[]),
-            ),
-            timer(
-                "상품 비교",
-                _compare(t, profile, goal, numbers),
-                fallback=lambda: _no_products(numbers, goal),
-            ),
-        )
-        tool_calls = list(t.calls)
-
-    basis = products.deposit_basis(numbers, goal)
-    comparison = policy_savings.attach(
-        _safe_reason(comparison).model_copy(update={"deposit_basis": basis}),
-        benefits,
-        goal,
-        profile=profile,
+    result = await asyncio.wait_for(
+        _run_full(req, on_event=on_event, on_tool=on_tool, on_partial=on_partial),
+        PLAN_DEADLINE_SECONDS,
     )
-    deposit = basis.deposit
-    result = QuickPlan(
-        profile=profile,
-        goal=goal,
-        monthly_deposit=deposit,
-        assumptions=[
-            f"월 납입액은 목표 금액을 기간으로 나눈 {won(deposit)}으로 계산했어요 "
-            "(월 소득의 절반까지만).",
-            "거래 내역이 없어 카드 실적·자동이체 우대 조건은 '확인 필요'로 두고 "
-            "예상 금리에 넣지 않았어요.",
-            (
-                "재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
-                if req.employment_type
-                else "직업·재산 정보가 없어 일부 혜택 자격은 '확인 필요'로 나와요."
-            ),
-            *enrolled_notes(req),
-            *goal_notes(req, in_goal := enrolled_in_goal(req)),
-        ],
-        enrolled_in_goal=in_goal,
-        goal_amount=req.goal_amount,
-        benefits=benefits,
-        products=comparison,
-        steps=sorted(timer.steps, key=lambda s: s.started_at),
-        tool_calls=tool_calls,
-        total_seconds=timer.elapsed,
-        degraded=sorted({s.agent for s in timer.steps if s.fallback}),
+    ok = (
+        not result.degraded
+        and result.benefits.ai_explained
+        and result.guardrail is not None
+        and result.guardrail.verdict != "block"
     )
-    if use_cache and not result.degraded and benefits.ai_explained:
+    if cacheable and ok:
         cache.set(key, result.model_dump_json(), CACHE_SECONDS)
     return result
 
@@ -385,6 +335,9 @@ def spending_data(req: QuickPlanRequest) -> Data:
                 else None
             ),
         )
+    if not req.category_spending:
+        # 지출 정보 없음: 저축 여력을 가정한다. 새는 돈·줄일 곳·탐나는전은 모른다
+        return assumed_summary(req), [], None
     summary = statement.with_committed(
         statement.from_categories(
             req.category_spending or [], monthly_income=req.monthly_income, user_id=GUEST_ID
@@ -405,7 +358,7 @@ async def _run_full(
     on_tool: OnEvent | None,
     on_partial: OnEvent | None,
 ) -> QuickPlan:
-    """지출 정보가 있을 때: 페르소나와 같은 흐름. 개인 거래가 담겨 캐시하지 않는다."""
+    """페르소나와 같은 흐름. 1단계 데이터만 넘겨받은 지출(없으면 가정)로 계산한다."""
     profile, goal = profile_of(req), goal_of(req)
     timer = _Timer(on_event)
 
@@ -428,6 +381,7 @@ async def _run_full(
             local,
             on_partial=on_partial,
             transactions_known=req.spending_source == "statement",
+            capacity_assumption=assumption_of(req) if req.spending_source == "none" else None,
         )
     return _from_plan(req, plan)
 
@@ -438,11 +392,18 @@ def _from_plan(req: QuickPlanRequest, plan: UserPlan) -> QuickPlan:
         basis = [
             f"올린 거래 내역({spending.period_start:%Y.%m.%d}~{spending.period_end:%Y.%m.%d})의 "
             "지출로 계산했어요. 파일과 거래 내역은 저장하지 않아요.",
-            f"수입은 입력한 월 소득 {won(req.monthly_income)}을 썼어요 "
-            "(통장 입금은 내 계좌 이체 등이 섞여 있어 쓰지 않아요).",
+            f"수입은 월 소득 칸의 {won(req.monthly_income)}을 썼어요 "
+            "(통장 내역이면 급여·회사 입금으로 찾은 값을 미리 채워요).",
         ]
         if req.transactions and not all(t.time_known for t in req.transactions):
             basis.append("결제 시각이 없는 거래는 심야 배달·쇼핑을 판정하지 않았어요.")
+    elif req.spending_source == "none":
+        basis = [
+            f"지출 정보가 없어 {assumption_of(req).removesuffix(' (가정)')}을 저축 여력으로 "
+            "가정했어요. 거래 내역을 올리면 실제 지출로 계산해요.",
+            "거래 내역이 없어 새는 돈 찾기는 하지 않았고, 카드 실적·자동이체 우대 조건은 "
+            "'확인 필요'로 두고 예상 금리에 넣지 않았어요.",
+        ]
     else:
         basis = [
             "입력한 항목별 한 달 지출로 저축 여력을 계산했어요.",
@@ -502,13 +463,3 @@ def enrolled_notes(req: QuickPlanRequest) -> list[str]:
             "저축 여력에서 뺐어요."
         )
     return notes
-
-
-def _safe_reason(comparison: ProductComparison) -> ProductComparison:
-    """추천 이유 문장을 가드레일 문장 규칙으로 검사하고, 걸리면 계산값만 쓴 문장으로."""
-    text = [("products.recommendation_reason", comparison.recommendation_reason)]
-    if comparison.recommendation_reason and list(guardrail._text_rules(text)):
-        return comparison.model_copy(
-            update={"recommendation_reason": products.neutral_reason(comparison)}
-        )
-    return comparison

@@ -1108,6 +1108,48 @@
   white-space: nowrap;
 }
 
+/* 거래 내역으로 본 한 달: 월 수입·월 지출·남는 돈 */
+.statement__flow {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.statement__flow-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.statement__flow-list dt {
+  color: var(--color-text-muted);
+}
+
+.statement__flow-list dd {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-text);
+}
+
+.statement__incomes summary {
+  cursor: pointer;
+  color: var(--color-info);
+}
+
+.statement__income {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+}
+
+.statement__income[data-included='false'] {
+  color: var(--color-text-muted);
+}
+
+.quick__from-file {
+  font-size: var(--font-size-caption);
+  color: var(--color-primary-strong);
+}
+
 .statement__files {
   font-weight: var(--font-weight-strong);
   color: var(--color-text);

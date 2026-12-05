@@ -7,6 +7,7 @@ import {
   CATEGORY_FIELDS,
   chosenTransactions,
   periodLabel,
+  INCOME_KINDS,
   SET_ASIDE_REASONS,
   shortDate,
   type SpendingMode,
@@ -14,11 +15,15 @@ import {
 } from '../lib/spending';
 
 const MODES: { mode: SpendingMode; label: string; hint: string }[] = [
-  { mode: 'none', label: '넣지 않음', hint: '혜택과 적금만 찾아요.' },
+  {
+    mode: 'none',
+    label: '넣지 않음',
+    hint: '소득의 절반을 모을 수 있다고 가정하고 지출 점검부터 계획까지 만들어요.',
+  },
   {
     mode: 'statement',
     label: '거래 내역 파일',
-    hint: '샘플 사용자와 똑같이 새는 돈을 찾고 이번 달 계획까지 만들어요.',
+    hint: '통장 내역이면 입금에서 월 수입도 찾아요. 샘플 사용자와 똑같이 새는 돈을 찾고 이번 달 계획까지 만들어요.',
   },
   {
     mode: 'categories',
@@ -66,6 +71,8 @@ export function SpendingInput({ value, onChange, onBusy, incomeMan = 0, committe
           value={value}
           onChange={(patch) => onChange({ ...value, ...patch })}
           onBusy={onBusy}
+          incomeMan={incomeMan}
+          committedMan={committedMan}
         />
       )}
 
@@ -109,10 +116,14 @@ function StatementPicker({
   value,
   onChange,
   onBusy,
+  incomeMan,
+  committedMan,
 }: {
   value: SpendingValue;
   onChange: (patch: Partial<SpendingValue>) => void;
   onBusy: (busy: boolean) => void;
+  incomeMan: number;
+  committedMan: number;
 }) {
   const { statement } = value;
   const [busy, setBusy] = useState<'upload' | 'preview' | null>(null);
@@ -141,7 +152,8 @@ function StatementPicker({
             ? '파일을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.'
             : '월평균을 다시 계산하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
       );
-      if (kind === 'upload') onChange({ statement: null, included: [], preview: null });
+      if (kind === 'upload')
+        onChange({ statement: null, included: [], savings: [], preview: null });
     } finally {
       if (!current.signal.aborted) {
         setBusy(null);
@@ -156,7 +168,7 @@ function StatementPicker({
     if (files.length === 0) return;
     void run('upload', async (signal) => {
       const read = await uploadStatements(files, signal);
-      onChange({ statement: read, included: [], preview: null });
+      onChange({ statement: read, included: [], savings: [], preview: null });
     });
   }
 
@@ -174,6 +186,13 @@ function StatementPicker({
     }
     void run('preview', async (signal) => {
       onChange({ included, preview: await previewStatement(txs, statement, signal) });
+    });
+  }
+
+  /** 적금일 수 있는 이체를 적금으로 고르거나 거둔다 (지출 월평균은 그대로, 넣고 있는 적금만 바뀐다) */
+  function chooseSaving(key: string, saving: boolean) {
+    onChange({
+      savings: saving ? [...value.savings, key] : value.savings.filter((k) => k !== key),
     });
   }
 
@@ -220,6 +239,9 @@ function StatementPicker({
             statement={statement}
             recalculating={busy === 'preview'}
             onToggle={toggle}
+            onSaving={chooseSaving}
+            incomeMan={incomeMan}
+            committedMan={committedMan}
           />
         )}
       </div>
@@ -233,11 +255,17 @@ function StatementSummary({
   statement,
   recalculating,
   onToggle,
+  onSaving,
+  incomeMan,
+  committedMan,
 }: {
   value: SpendingValue;
   statement: Statement;
   recalculating: boolean;
   onToggle: (txId: string, include: boolean) => void;
+  onSaving: (key: string, saving: boolean) => void;
+  incomeMan: number;
+  committedMan: number;
 }) {
   const shown = value.preview ?? statement;
   const top = shown.categories.slice(0, 3);
@@ -248,9 +276,15 @@ function StatementSummary({
     <div className="statement__summary num">
       <p className="statement__files">{statement.files.join(', ')}</p>
       <p>
-        {periodLabel(statement)} · 지출 {count}건 · 월평균{' '}
-        <strong>{recalculating ? '다시 계산하는 중' : formatWon(shown.monthly_spending)}</strong>
+        {periodLabel(statement)} · 지출 {count}건
       </p>
+      <MoneyFlow
+        statement={statement}
+        spending={shown.monthly_spending}
+        incomeMan={incomeMan}
+        committedMan={committedMan}
+        recalculating={recalculating}
+      />
       {top.length > 0 && (
         <p className="statement__top">
           많이 쓴 곳: {top.map((c) => `${c.category} ${formatWon(c.monthly_amount)}`).join(', ')}
@@ -259,10 +293,12 @@ function StatementSummary({
       {(statement.skipped_count > 0 || !statement.time_known) && (
         <p className="statement__note">
           {statement.skipped_count > 0 &&
-            `입금·취소·카드대금·저축 이체 등 ${statement.skipped_count}건은 지출에서 뺐어요. `}
+            `취소·카드대금·저축 이체 등 ${statement.skipped_count}건은 지출에서 뺐어요. `}
           {!statement.time_known && '결제 시각이 없어 심야 지출은 판정하지 않아요.'}
         </p>
       )}
+
+      <SavingCandidates statement={statement} chosen={value.savings} onSaving={onSaving} />
 
       {setAside.length > 0 && (
         <fieldset className="aside-tx">
@@ -298,6 +334,54 @@ function StatementSummary({
 }
 
 /**
+ * 적금일 수 있는 이체 (계좌로 보낸 만 원 단위 금액): 사용자가 적금인지 골라 준다.
+ * 고르면 '그 밖의 적금·저축'에 더해 저축 여력에서 빼고, 안 고르면 지금처럼 지출에서만 빼 둔다.
+ */
+function SavingCandidates({
+  statement,
+  chosen,
+  onSaving,
+}: {
+  statement: Statement;
+  chosen: string[];
+  onSaving: (key: string, saving: boolean) => void;
+}) {
+  const candidates = statement.saving_candidates ?? [];
+  if (candidates.length === 0) return null;
+  const picked = new Set(chosen);
+  return (
+    <fieldset className="aside-tx saving-pick">
+      <legend className="aside-tx__title">적금일 수 있는 이체 {candidates.length}건</legend>
+      <p className="statement__note">
+        다른 계좌로 딱 떨어지는 금액을 보냈어요. 적금·저축이면 골라 주세요. 고른 금액은 ‘넣고 있는
+        적금’으로 보고 저축 여력에서 빼요. 고르지 않으면 지출에서만 빼 둬요.
+      </p>
+      <ul className="aside-tx__list">
+        {candidates.map((c) => (
+          <li key={c.key}>
+            <label className="aside-tx__item">
+              <input
+                type="checkbox"
+                checked={picked.has(c.key)}
+                onChange={(e) => onSaving(c.key, e.target.checked)}
+              />
+              <span className="aside-tx__what">
+                {shortDate(c.last_at)} {c.recipient}
+                <span className="aside-tx__reason">
+                  {c.auto_debit ? '자동이체' : '이체'}
+                  {c.count > 1 ? ` · ${c.count}번` : ''} · 월 {formatWon(c.monthly_amount)}
+                </span>
+              </span>
+              <span className="aside-tx__amount">{formatWon(c.amount)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
+}
+
+/**
  * 항목별 입력 중 실시간 합계와 남는 돈. 사용자가 넣은 값을 더하는 입력 미리 보기라
  * 결과 숫자(저축 여력 등)는 제출 뒤 백엔드 값을 쓴다.
  */
@@ -325,5 +409,74 @@ function CategoryTotal({
         {committedMan > 0 && <span className="muted"> (넣고 있는 적금 빼고)</span>}
       </span>
     </p>
+  );
+}
+
+/**
+ * 거래 내역으로 본 한 달: 월 수입(통장 입금에서 찾은 값, 월 소득 칸) · 월 지출 · 남는 돈.
+ * 남는 돈은 입력 미리 보기라 화면에서 뺀다 (제출 뒤 저축 여력은 백엔드 값).
+ */
+function MoneyFlow({
+  statement,
+  spending,
+  incomeMan,
+  committedMan,
+  recalculating,
+}: {
+  statement: Statement;
+  spending: number;
+  incomeMan: number;
+  committedMan: number;
+  recalculating: boolean;
+}) {
+  const incomes = statement.incomes ?? [];
+  const left = incomeMan * MAN - spending - committedMan * MAN;
+  return (
+    <div className="statement__flow">
+      <dl className="statement__flow-list">
+        <div>
+          <dt>월 수입</dt>
+          <dd>{formatWon(incomeMan * MAN)}</dd>
+        </div>
+        <div>
+          <dt>월 지출</dt>
+          <dd>{recalculating ? '계산 중' : formatWon(spending)}</dd>
+        </div>
+        <div>
+          <dt>{left >= 0 ? '남는 돈' : '모자란 돈'}</dt>
+          <dd className="spend__left" data-short={left < 0}>
+            {formatWon(Math.abs(left))}
+          </dd>
+        </div>
+      </dl>
+      {committedMan > 0 && (
+        <p className="statement__note">남는 돈은 넣고 있는 적금을 뺀 금액이에요.</p>
+      )}
+      {incomes.length > 0 && (
+        <details className="statement__incomes">
+          <summary>
+            월 수입을 찾은 입금 {incomes.filter((i) => i.included).length}건 · 뺀 입금{' '}
+            {incomes.filter((i) => !i.included).length}건 보기
+          </summary>
+          <ul className="aside-tx__list">
+            {incomes.map((i, n) => (
+              <li key={n} className="statement__income" data-included={i.included}>
+                <span className="aside-tx__what">
+                  {shortDate(i.tx_at)} {i.payer}
+                  <span className="aside-tx__reason">
+                    {i.included ? '넣음' : '뺌'} · {INCOME_KINDS[i.kind]}
+                  </span>
+                </span>
+                <span className="aside-tx__amount">{formatWon(i.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="statement__note">
+            사람 이름 입금은 내 다른 계좌·가족·더치페이일 수 있어 뺐어요. 실제 수입이면 월 소득 칸에
+            더해 주세요.
+          </p>
+        </details>
+      )}
+    </div>
   );
 }

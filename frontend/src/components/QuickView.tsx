@@ -3,24 +3,16 @@ import type { QuickPlan, QuickPlanRequest, UserPlan } from '../api/types';
 import type { StreamState } from '../hooks/useStreamed';
 import { useStickyTop } from '../hooks/useStickyTop';
 import { agentProgress, quickAgentDetails, type AgentStatus } from '../lib/agents';
-import { formatRate, formatWon, productLabel } from '../lib/format';
-import { emphasizeNumbers } from '../lib/emphasize';
+import { formatWon } from '../lib/format';
 import { asUserPlan, hasSpending } from '../lib/quick';
 import { periodLabel, type SpendingValue } from '../lib/spending';
-import {
-  ICONS,
-  LOADING_TEXT,
-  PLAN_WAITING,
-  STEP_DETAILS,
-  STEP_LABELS,
-  stepStatuses,
-} from '../lib/steps';
+import { PLAN_WAITING, STEP_DETAILS, stepStatuses } from '../lib/steps';
 import { AgentActivity, AgentSummary } from './AgentActivity';
 import { AgentHandoffs } from './AgentHandoffs';
 import { BenefitsSection } from './BenefitsSection';
 import { OreumHero } from './OreumHero';
 import { OreumSteps } from './OreumSteps';
-import { PlanHeadline, PolicyHighlight } from './PlanHeadline';
+import { PlanHeadline } from './PlanHeadline';
 import { EnrolledInGoalList } from './EnrolledInGoalList';
 import { GuardrailReport } from './GuardrailReport';
 import { PendingSection } from './PendingSection';
@@ -45,7 +37,7 @@ type Props = {
 /**
  * 직접 입력 모드. 찾기 전에는 왼쪽 입력·오른쪽 안내, 찾기 시작하면 사람 결과와 같은 화면:
  * 왼쪽(따라오는 칸) 입력 조건·한 줄 요약·단계·진행 상황, 오른쪽 상세.
- * 지출 정보가 없으면 두 단계(혜택 찾기·적금 시작)만, 있으면 사람 결과와 같은 네 단계를 오른다.
+ * 지출 정보가 없어도 사람 결과와 같은 네 단계를 오른다 (저축 여력은 소득의 절반으로 가정).
  */
 export function QuickView({ request, spending, editing, state, onSubmit, onEdit, onRetry }: Props) {
   const top = useRef<HTMLDivElement>(null);
@@ -74,22 +66,19 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
         <div className="result__main">
           {/* 큰 화면 오른쪽 칸이 비어 보이지 않게 (모바일에서는 숨긴다) */}
           <p className="quick-result__idle">
-            조건을 넣고 찾기를 누르면 받을 수 있는 혜택과 맞는 적금이 여기에 나와요. 거래 내역을
-            올리면 샘플 사용자처럼 지출 점검과 이번 달 계획까지 나와요.
+            조건을 넣고 찾기를 누르면 샘플 사용자처럼 지출 점검·혜택·적금·이번 달 계획이 여기에
+            나와요. 거래 내역을 올리면 실제 지출로 새는 돈까지 찾아요.
           </p>
         </div>
       </div>
     );
   }
 
-  const full = hasSpending(request);
   // 줄이는 대상: 거래 내역은 '새는 돈', 항목별 입력은 거래가 없어 '지출' (앞의 '줄여 볼 지출'과 같게)
   const cut = request.category_spending?.length ? '지출' : '새는 돈';
   const data = state.status === 'success' ? state.data : null;
   const user = data ? asUserPlan(data) : null;
   const blocked = user?.guardrail.verdict === 'block';
-  // 지출 정보를 넣었으면 사람 결과와 같은 화면 (지출 점검·계획까지)
-  const plan = full ? null : data;
   return (
     <div ref={top} className="result result--quick">
       <div
@@ -101,32 +90,26 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
         }
       >
         <QuickConditions request={request} spending={spending} onEdit={onEdit} />
-        {plan && <QuickHeadline plan={plan} />}
         {user && !blocked && (
           <PlanHeadline plan={user.plan} policy={user.products.policy_option} cut={cut} />
         )}
 
-        {full ? (
-          state.status === 'loading' ? (
-            <OreumHero statuses={stepStatuses(agentProgress(state.events))} />
-          ) : (
-            <OreumSteps plan={user && !blocked ? user : null} events={null} />
-          )
+        {state.status === 'loading' ? (
+          <OreumHero statuses={stepStatuses(agentProgress(state.events))} />
         ) : (
-          <QuickSteps state={state} />
+          <OreumSteps plan={user && !blocked ? user : null} events={null} />
         )}
 
         {state.status === 'loading' && (
           <>
             <p className="status" role="status">
-              {full
+              {hasSpending(request)
                 ? '넣은 지출과 청년 정책, 적금 상품을 에이전트 여섯이 나눠 살펴보고 있어요. 보통 15~25초 걸려요.'
-                : '입력한 조건으로 청년 정책과 적금 상품을 동시에 살펴보고 있어요. 보통 10초 안팎 걸려요.'}
+                : '입력한 조건과 청년 정책, 적금 상품을 에이전트 여섯이 나눠 살펴보고 있어요. 지출은 소득의 절반을 모은다고 가정해요. 보통 15~25초 걸려요.'}
             </p>
             <AgentActivity
               events={state.events}
               tools={state.tools}
-              only={full ? undefined : ['benefits', 'products']}
               details={quickAgentDetails(!request.category_spending?.length)}
             />
           </>
@@ -158,26 +141,10 @@ export function QuickView({ request, spending, editing, state, onSubmit, onEdit,
         {state.status === 'loading' && (
           <EarlyResults
             partials={state.partials}
-            full={full}
+            given={hasSpending(request)}
             cut={cut}
             steps={stepStatuses(agentProgress(state.events))}
           />
-        )}
-        {plan && (
-          <>
-            <PlanNotice
-              plan={{ source: plan.source, degraded: plan.degraded, guardrail: plan.guardrail }}
-            />
-            <AgentSummary
-              steps={plan.steps}
-              totalSeconds={plan.total_seconds}
-              toolCount={plan.tool_calls.length}
-            />
-            <Assumptions items={plan.assumptions} />
-            <EnrolledInGoalList quick={plan} />
-            <BenefitsSection benefits={plan.benefits} title="받을 수 있는 혜택" />
-            <SavingsSection products={plan.products} title="맞는 적금" />
-          </>
         )}
         {data && user && !blocked && <FullResult quick={data} user={user} cut={cut} />}
       </div>
@@ -266,152 +233,56 @@ function spendingLabel(request: QuickPlanRequest, spending: SpendingValue): stri
   return '';
 }
 
-/** 결과 맨 위 한 줄 요약 (숫자는 모두 백엔드 값: 추천 적금의 월 납입액·기간·만기 수령액) */
-function QuickHeadline({ plan }: { plan: QuickPlan }) {
-  const products = plan.products;
-  const pick = products.candidates.find(
-    (c) => c.product_code === products.recommended_product_code,
-  );
-  const policy = products.policy_option;
-  const title = pick
-    ? `매달 ${formatWon(pick.monthly_deposit)}씩 ${productLabel(pick.bank_name, pick.product_name)}에 넣으면 ${pick.save_term_months}개월 뒤 ${formatWon(pick.expected_maturity_amount)}을 받을 것으로 예상돼요`
-    : '입력한 조건에 맞는 적금을 찾지 못했어요. 받을 수 있는 혜택을 먼저 확인해 보세요';
-  return (
-    <section className="headline" aria-labelledby="headline-title">
-      <p className="headline__goal">
-        {plan.goal.description} · 목표{' '}
-        <span className="num">{formatWon(plan.goal.target_amount)}</span>
-      </p>
-      <h2 id="headline-title" className="headline__title">
-        {emphasizeNumbers(title)}
-      </h2>
-      {policy && policy.extra_amount > 0 && <PolicyHighlight policy={policy} />}
-    </section>
-  );
-}
-
-// 거래 내역이 없어 혜택 찾기(2단계)·적금 시작(3단계)만 오른다
-const QUICK_STEPS = [
-  { id: 'benefits', index: 1, agent: 'benefits' },
-  { id: 'savings', index: 2, agent: 'products' },
-] as const;
-
-/** 사람 결과의 오름 단계와 같은 모양 (두 칸) */
-function QuickSteps({ state }: { state: StreamState<QuickPlan> }) {
-  const progress = state.status === 'loading' ? agentProgress(state.events) : null;
-  const plan = state.status === 'success' ? state.data : null;
-  const status = (agent: 'benefits' | 'products'): AgentStatus =>
-    plan ? 'done' : (progress?.[agent].status ?? 'waiting');
-  const detail = (id: 'benefits' | 'savings'): string => {
-    if (!plan) return '';
-    if (id === 'benefits') {
-      const possible = plan.benefits.benefits.filter((b) => b.eligibility !== 'ineligible');
-      return `혜택 ${possible.length}개`;
-    }
-    const pick = plan.products.candidates.find(
-      (c) => c.product_code === plan.products.recommended_product_code,
-    );
-    return pick ? formatRate(pick.expected_rate) : '적금 없음';
-  };
-  return (
-    <nav className="steps" aria-label="오름 단계">
-      <ol className="steps__list" data-count={QUICK_STEPS.length}>
-        {QUICK_STEPS.map((step, i) => {
-          const s = status(step.agent);
-          return (
-            <li
-              key={step.id}
-              className="steps__item"
-              data-status={s}
-              style={{ '--step': i } as CSSProperties}
-            >
-              <span className="steps__mark">
-                <span className="steps__index num">{i + 1}</span>
-                <svg
-                  className="steps__icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d={ICONS[step.index]} />
-                </svg>
-              </span>
-              {plan ? (
-                <a href={`#${step.id}`} className="steps__label">
-                  {STEP_LABELS[step.index]}
-                </a>
-              ) : (
-                <span className="steps__label">{STEP_LABELS[step.index]}</span>
-              )}
-              <span className="steps__detail">{plan ? detail(step.id) : LOADING_TEXT[s]}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
-}
-
-/** 먼저 끝난 단계의 결과 (모두 끝나면 최종 결과로 바뀐다) */
 /**
  * 진행 중 오른쪽: 결과 자리를 처음부터 두고(지출 정보가 있으면 네 단계, 없으면 혜택·적금),
  * 먼저 끝난 단계는 그 자리에 결과로 바꾼다. 화면 배치가 바뀌지 않아 결과가 제자리에 채워진다.
  */
 function EarlyResults({
   partials,
-  full,
+  given,
   cut,
   steps,
 }: {
   partials: Extract<StreamState<QuickPlan>, { status: 'loading' }>['partials'];
-  full: boolean;
+  /** 지출 정보를 넣었는지 (없으면 저축 여력을 가정한다) */
+  given: boolean;
   cut: string;
   steps: AgentStatus[];
 }) {
-  const benefitsTitle = full ? '2. 혜택 찾기' : '받을 수 있는 혜택';
-  const savingsTitle = full ? '3. 적금 시작' : '맞는 적금';
   return (
     <>
       <p className="early-note">
-        끝난 단계부터 이 자리에 먼저 보여 드려요.
-        {full && ' 계획과 자동 점검이 끝나면 전체 결과로 바뀌어요.'}
+        끝난 단계부터 이 자리에 먼저 보여 드려요. 계획과 자동 점검이 끝나면 전체 결과로 바뀌어요.
       </p>
-      {full &&
-        (partials.spending ? (
-          <SpendingSection spending={partials.spending} />
-        ) : (
-          <PendingSection
-            title="1. 지출 점검"
-            detail="입력한 지출로 저축 여력과 줄일 수 있는 돈이 여기에 나와요."
-            status={steps[0]}
-          />
-        ))}
-      {partials.benefits ? (
-        <BenefitsSection benefits={partials.benefits} title={full ? undefined : benefitsTitle} />
+      {partials.spending ? (
+        <SpendingSection spending={partials.spending} />
       ) : (
-        <PendingSection title={benefitsTitle} detail={STEP_DETAILS[1]} status={steps[1]} />
+        <PendingSection
+          title="1. 지출 점검"
+          detail={
+            given
+              ? '입력한 지출로 저축 여력과 줄일 수 있는 돈이 여기에 나와요.'
+              : '지출 정보가 없어 소득의 절반을 저축 여력으로 잡아 여기에 보여 드려요.'
+          }
+          status={steps[0]}
+        />
+      )}
+      {partials.benefits ? (
+        <BenefitsSection benefits={partials.benefits} />
+      ) : (
+        <PendingSection title="2. 혜택 찾기" detail={STEP_DETAILS[1]} status={steps[1]} />
       )}
       {partials.products ? (
-        <SavingsSection
-          products={partials.products}
-          title={full ? undefined : savingsTitle}
-          cut={cut}
-        />
+        <SavingsSection products={partials.products} cut={cut} />
       ) : (
-        <PendingSection title={savingsTitle} detail={STEP_DETAILS[2]} status={steps[2]} />
+        <PendingSection title="3. 적금 시작" detail={STEP_DETAILS[2]} status={steps[2]} />
       )}
-      {full && (
-        <PendingSection
-          title="4. 이번 달 계획"
-          detail={STEP_DETAILS[3]}
-          status={steps[3]}
-          waitingNote={PLAN_WAITING}
-        />
-      )}
+      <PendingSection
+        title="4. 이번 달 계획"
+        detail={STEP_DETAILS[3]}
+        status={steps[3]}
+        waitingNote={PLAN_WAITING}
+      />
     </>
   );
 }

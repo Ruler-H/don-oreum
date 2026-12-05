@@ -343,7 +343,7 @@ SpendingCategory = Literal[
 
 
 class StatementTx(Contract):
-    """거래 내역 파일에서 읽은 지출 한 건. 입금은 쓰지 않는다 (소득은 사용자가 넣은 값)."""
+    """거래 내역 파일에서 읽은 지출 한 건. 입금은 Statement.incomes 로 따로 (월 수입 찾기)."""
 
     tx_id: str = Field(max_length=20)
     tx_at: datetime
@@ -371,6 +371,22 @@ class SetAsideTx(Contract):
     )
 
 
+class SavingCandidate(Contract):
+    """적금·저축일 수 있는 이체: 계좌로 보낸 딱 떨어지는 금액 (같은 곳·같은 금액끼리 묶음).
+
+    지출에서는 이미 빼 두었다. 사용자가 적금이라고 고르면 화면이 monthly_amount 를
+    '그 밖의 적금·저축'(other_savings_monthly)에 더한다.
+    """
+
+    key: str = Field(max_length=20, description="고를 때 쓰는 이름 (파일 안에서만 유일)")
+    recipient: str = Field(max_length=80, description="받는 곳 (내역의 내용 그대로)")
+    amount: int = Field(gt=0, le=100_000_000, description="한 번에 보낸 금액")
+    count: int = Field(ge=1, description="기간 안에 보낸 횟수")
+    last_at: date
+    auto_debit: bool = Field(description="자동이체로 나갔는지")
+    monthly_amount: NonNegWon = Field(description="월평균 (만 원 단위 버림)")
+
+
 class StatementPreview(Contract):
     """지출 미리 보기 (월평균). 빼 둔 출금을 넣거나 뺄 때 다시 계산한다."""
 
@@ -394,6 +410,35 @@ class StatementPreviewRequest(Contract):
 def statement_bounds(start: date | None, end: date | None) -> tuple[date, date] | None:
     """올린 파일의 기간 (둘 다 있을 때만)."""
     return (start, end) if start and end else None
+
+
+IncomeKind = Literal[
+    "salary",
+    "employer",
+    "interest",
+    "other",
+    "refund",
+    "person",
+    "large",
+    "pass_through",
+    "account",
+]
+INCOME_INCLUDED: frozenset[str] = frozenset({"salary", "employer", "interest", "other"})
+
+
+class IncomeTx(Contract):
+    """통장 입금 한 건과 월 수입에 넣었는지 (은행 거래 내역일 때만)."""
+
+    tx_at: datetime
+    amount: int = Field(gt=0, le=1_000_000_000)
+    payer: str = Field(max_length=80, description="입금한 곳 (내용 열)")
+    kind: IncomeKind = Field(
+        description="salary: 급여, employer: 급여를 준 곳의 다른 입금, interest: 이자·캐시백, "
+        "other: 회사·기관 입금 (여기까지 월 수입에 넣는다) / refund: 카드 환불, "
+        "person: 사람 이름 입금, large: 큰 목돈, pass_through: 받아서 바로 보낸 돈, "
+        "account: 계좌번호뿐인 입금 (내 다른 계좌일 수 있다)"
+    )
+    included: bool
 
 
 class Statement(Contract):
@@ -422,10 +467,23 @@ class Statement(Contract):
     detected_savings: list[EnrollableSaving] = Field(
         default_factory=list, description="내역에 이름이 보인 정책 적금 (이미 가입 중일 수 있음)"
     )
+    monthly_income: NonNegWon | None = Field(
+        default=None,
+        description="통장 입금에서 찾은 월평균 수입 (급여·회사·기관 입금·이자). 카드뿐이면 None",
+    )
+    incomes: list[IncomeTx] = Field(
+        default_factory=list, max_length=300, description="입금과 월 수입에 넣었는지 (큰 순)"
+    )
     set_aside: list[SetAsideTx] = Field(
         default_factory=list,
         max_length=200,
         description="대출 상환·보증금·큰 일회성 출금 (지출에서 뺌. 넣으려면 transactions 에)",
+    )
+    saving_candidates: list[SavingCandidate] = Field(
+        default_factory=list,
+        max_length=20,
+        description="적금·저축일 수 있는 이체 (지출에서 뺌, set_aside 와 겹치지 않음). "
+        "사용자가 고르면 그 밖의 적금·저축에 더한다",
     )
 
 

@@ -319,6 +319,17 @@ def _fallback_summary(values: dict[str, str]) -> str:
     )
 
 
+def assumed_summary(summary: SpendingSummary, assumption: str) -> str:
+    """지출 정보 없이 저축 여력을 가정했을 때 (쓴 돈을 모르니 '썼다'고 하지 않는다)."""
+    basis = assumption.removesuffix(" (가정)").replace(
+        "월 소득", f"월 소득 {won(summary.monthly_income)}", 1
+    )
+    return (
+        f"지출 정보가 없어 {basis}인 {won(max(0, summary.savings_capacity))}을 "
+        "저축 여력으로 가정했어요. 거래 내역을 올리면 실제 지출로 다시 계산해요."
+    )
+
+
 def _no_leak_summary(summary: SpendingSummary) -> str:
     """새는 돈을 찾지 않았을 때 (거래 내역 없이 항목별 지출만 넣은 경우)."""
     head = f"매달 {won(summary.monthly_income)}을 벌고 {won(summary.monthly_spending)}을 써서"

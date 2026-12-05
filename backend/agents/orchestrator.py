@@ -324,6 +324,7 @@ async def build_plan(
     run: Callable[..., Awaitable[list[Any]]] | None = None,
     on_partial: OnEvent | None = None,
     transactions_known: bool = True,
+    capacity_assumption: str | None = None,
 ) -> UserPlan:
     """2~4단계 (지출 분석 ∥ 혜택 ∥ 상품 → 플래너 → 가드레일).
 
@@ -337,7 +338,16 @@ async def build_plan(
         # 항목별 입력은 statement.local_estimate 가 이미 줄인 뒤 금액으로 계산한다
         local = local_after_cuts(local, leaks[:TOP_LEAKS])
     local_value = local if local is not None and local.monthly_saving > 0 else None
-    with_local = {"local_currency": local_value, "transactions_known": transactions_known}
+    with_local: dict[str, Any] = {
+        "local_currency": local_value,
+        "transactions_known": transactions_known,
+    }
+    if capacity_assumption:
+        # 지출 정보 없이 저축 여력을 가정했다: 분석 문장도 '썼다'가 아니라 가정이라고 쓴다
+        with_local |= {
+            "capacity_assumption": capacity_assumption,
+            "summary": spending.assumed_summary(summary, capacity_assumption),
+        }
     from_input = not transactions_known  # 항목별 입력: 기간·'줄여 볼 지출' 문구가 다르다
     numbers = spending.numbers_only(summary, leaks, from_input=from_input).model_copy(
         update=with_local
@@ -606,8 +616,13 @@ async def _revise_if_needed(
             update={
                 "local_currency": planner_input.spending.local_currency,
                 "transactions_known": planner_input.spending.transactions_known,
+                "capacity_assumption": planner_input.spending.capacity_assumption,
             }
         )
+        if assumption := planner_input.spending.capacity_assumption:
+            spending_analysis = spending_analysis.model_copy(
+                update={"summary": spending.assumed_summary(summary, assumption)}
+            )
     comparison = planner_input.products
     if "products.recommendation_reason" in paths:
         comparison = comparison.model_copy(

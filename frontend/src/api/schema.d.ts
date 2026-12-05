@@ -1607,6 +1607,85 @@ export interface components {
       demo: boolean;
     };
     /**
+     * IncomeTx
+     * @description 통장 입금 한 건과 월 수입에 넣었는지 (은행 거래 내역일 때만).
+     */
+    IncomeTx: {
+      /**
+       * Tx At
+       * Format: date-time
+       */
+      tx_at: string;
+      /** Amount */
+      amount: number;
+      /**
+       * Payer
+       * @description 입금한 곳 (내용 열)
+       */
+      payer: string;
+      /**
+       * Kind
+       * @description salary: 급여, employer: 급여를 준 곳의 다른 입금, interest: 이자·캐시백, other: 회사·기관 입금 (여기까지 월 수입에 넣는다) / refund: 카드 환불, person: 사람 이름 입금, large: 큰 목돈, pass_through: 받아서 바로 보낸 돈, account: 계좌번호뿐인 입금 (내 다른 계좌일 수 있다)
+       * @enum {string}
+       */
+      kind:
+        | 'salary'
+        | 'employer'
+        | 'interest'
+        | 'other'
+        | 'refund'
+        | 'person'
+        | 'large'
+        | 'pass_through'
+        | 'account';
+      /** Included */
+      included: boolean;
+    };
+    /**
+     * SavingCandidate
+     * @description 적금·저축일 수 있는 이체: 계좌로 보낸 딱 떨어지는 금액 (같은 곳·같은 금액끼리 묶음).
+     *
+     *     지출에서는 이미 빼 두었다. 사용자가 적금이라고 고르면 화면이 monthly_amount 를
+     *     '그 밖의 적금·저축'(other_savings_monthly)에 더한다.
+     */
+    SavingCandidate: {
+      /**
+       * Key
+       * @description 고를 때 쓰는 이름 (파일 안에서만 유일)
+       */
+      key: string;
+      /**
+       * Recipient
+       * @description 받는 곳 (내역의 내용 그대로)
+       */
+      recipient: string;
+      /**
+       * Amount
+       * @description 한 번에 보낸 금액
+       */
+      amount: number;
+      /**
+       * Count
+       * @description 기간 안에 보낸 횟수
+       */
+      count: number;
+      /**
+       * Last At
+       * Format: date
+       */
+      last_at: string;
+      /**
+       * Auto Debit
+       * @description 자동이체로 나갔는지
+       */
+      auto_debit: boolean;
+      /**
+       * Monthly Amount
+       * @description 월평균 (만 원 단위 버림)
+       */
+      monthly_amount: number;
+    };
+    /**
      * SetAsideTx
      * @description 지출에서 기본으로 빼 둔 출금. 화면이 보여 주고 사용자가 지출에 넣을 수 있다.
      */
@@ -1687,14 +1766,29 @@ export interface components {
         '청년미래적금' | '청년도약계좌' | '청년내일저축계좌' | '청년주택드림청약통장'
       )[];
       /**
+       * Monthly Income
+       * @description 통장 입금에서 찾은 월평균 수입 (급여·회사·기관 입금·이자). 카드뿐이면 None
+       */
+      monthly_income?: number | null;
+      /**
+       * Incomes
+       * @description 입금과 월 수입에 넣었는지 (큰 순)
+       */
+      incomes?: components['schemas']['IncomeTx'][];
+      /**
        * Set Aside
        * @description 대출 상환·보증금·큰 일회성 출금 (지출에서 뺌. 넣으려면 transactions 에)
        */
       set_aside?: components['schemas']['SetAsideTx'][];
+      /**
+       * Saving Candidates
+       * @description 적금·저축일 수 있는 이체 (지출에서 뺌, set_aside 와 겹치지 않음). 사용자가 고르면 그 밖의 적금·저축에 더한다
+       */
+      saving_candidates?: components['schemas']['SavingCandidate'][];
     };
     /**
      * StatementTx
-     * @description 거래 내역 파일에서 읽은 지출 한 건. 입금은 쓰지 않는다 (소득은 사용자가 넣은 값).
+     * @description 거래 내역 파일에서 읽은 지출 한 건. 입금은 Statement.incomes 로 따로 (월 수입 찾기).
      */
     StatementTx: {
       /** Tx Id */
@@ -1838,8 +1932,8 @@ export interface components {
      * QuickPlan
      * @description POST /api/quick-plan 응답.
      *
-     *     지출 정보가 없으면 혜택과 적금 추천만. 지출 정보를 주면 spending·plan·guardrail 까지
-     *     (페르소나 결과 UserPlan 과 같은 내용).
+     *     페르소나 결과 UserPlan 과 같은 내용 (spending·plan·guardrail 까지). 지출 정보가 없으면
+     *     저축 여력을 가정한 계획이다 (spending.capacity_assumption).
      */
     QuickPlan: {
       profile: components['schemas']['UserProfile'];
@@ -1877,15 +1971,15 @@ export interface components {
        * @enum {string}
        */
       spending_source: 'none' | 'statement' | 'categories';
-      /** @description 지출 정보를 줬을 때만 */
+      /** @description 늘 채운다 (null 은 예전 응답) */
       spending?: components['schemas']['SpendingAnalysis'] | null;
-      /** @description 지출 정보를 줬을 때만 */
+      /** @description 늘 채운다 (null 은 예전 응답) */
       plan?: components['schemas']['SavingsPlan'] | null;
-      /** @description 지출 정보를 줬을 때만 */
+      /** @description 늘 채운다 (null 은 예전 응답) */
       guardrail?: components['schemas']['GuardrailResult'] | null;
       /**
        * Handoffs
-       * @description 에이전트 사이에 주고받은 데이터 (지출 정보를 줬을 때만)
+       * @description 에이전트 사이에 주고받은 데이터
        */
       handoffs?: components['schemas']['Handoff'][];
       /**

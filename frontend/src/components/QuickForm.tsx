@@ -4,6 +4,7 @@ import {
   categoryInputs,
   chosenTransactions,
   NO_SPENDING,
+  statementSavingsMonthly,
   type SpendingValue,
 } from '../lib/spending';
 import {
@@ -95,6 +96,8 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
     initial?.other_savings_monthly ? initial.other_savings_monthly / MAN : undefined,
   );
   const [otherFromStatement, setOtherFromStatement] = useState(false);
+  // 월 소득을 올린 통장 입금에서 채웠는지 (사용자가 고치면 안내를 거둔다)
+  const [incomeFromStatement, setIncomeFromStatement] = useState(false);
   // 조건 바꾸기로 돌아왔을 때 넣었던 값이 있으면 펼쳐 둔다
   const [lifeOpen, setLifeOpen] = useState(Boolean(initial));
   const [spendOpen, setSpendOpen] = useState(
@@ -109,9 +112,17 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
   // 새 거래 내역을 읽으면 적금·저축 이체 월평균(백엔드 값)으로 '그 밖의 적금'을 미리 채운다
   function changeSpending(next: SpendingValue) {
     const read = next.statement;
-    if (read && read !== spending.statement && read.saving_transfers_monthly) {
-      setOtherMan(read.saving_transfers_monthly / MAN);
+    const fresh = read !== spending.statement;
+    const chose = !fresh && next.savings !== spending.savings;
+    // 고른 적금 이체가 바뀌면 다시 채운다 (내역의 적금 이체 + 고른 이체, 백엔드 월평균의 합)
+    if (read && ((fresh && read.saving_transfers_monthly) || chose)) {
+      setOtherMan(statementSavingsMonthly(next) / MAN);
       setOtherFromStatement(true);
+    }
+    // 통장 내역이면 입금에서 찾은 월 수입(백엔드 값)으로 월 소득을 채운다 (만 원 단위 반올림)
+    if (read && fresh && read.monthly_income) {
+      set('incomeMan', Math.round(read.monthly_income / MAN));
+      setIncomeFromStatement(true);
     }
     setSpending(next);
   }
@@ -159,7 +170,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
         내 조건으로 찾아보기
       </h2>
       <p className="muted">
-        나이·사는 곳·소득·목표만 넣어도 받을 수 있는 혜택과 맞는 적금을 찾아요.
+        나이·사는 곳·소득·목표만 넣어도 샘플 사용자처럼 혜택·적금·이번 달 계획까지 만들어요.
       </p>
 
       <label className="quick__field">
@@ -194,9 +205,18 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
           max={2000}
           required
           value={form.incomeMan}
-          onChange={(e) => set('incomeMan', toNumberField(e.target.value))}
+          aria-describedby={incomeFromStatement ? 'income-from-statement' : undefined}
+          onChange={(e) => {
+            set('incomeMan', toNumberField(e.target.value));
+            setIncomeFromStatement(false);
+          }}
         />
       </label>
+      {incomeFromStatement && (
+        <p id="income-from-statement" className="quick__from-file">
+          올린 통장 입금(급여·회사·기관 입금·이자)에서 찾은 월 수입이에요. 다르면 고쳐 주세요.
+        </p>
+      )}
       <label className="quick__field">
         <span>목표 금액 (만 원)</span>
         <input
@@ -314,7 +334,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
         <summary className="more__summary">
           지출·적금 정보 더 넣기
           <span className="more__hint">
-            지출을 넣으면 샘플 사용자처럼 지출 점검부터 이번 달 계획까지 만들어요
+            거래 내역을 넣으면 가정 대신 실제 지출로 새는 돈까지 찾아요
           </span>
         </summary>
         <div className="more__body">
@@ -361,11 +381,7 @@ export function QuickForm({ onSubmit, busy, initial, initialSpending }: Props) {
         className="button"
         disabled={busy || reading || missing || noStart.length > 0}
       >
-        {busy
-          ? '찾는 중'
-          : spending.mode === 'none'
-            ? '혜택과 적금 찾기'
-            : '지출 점검부터 계획까지 만들기'}
+        {busy ? '찾는 중' : '지출 점검부터 계획까지 만들기'}
       </button>
     </form>
   );

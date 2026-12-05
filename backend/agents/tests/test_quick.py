@@ -1,4 +1,4 @@
-"""직접 입력 모드: 거래 내역 없이 혜택 탐색 + 적금 추천."""
+"""직접 입력 모드: 지출 정보가 없어도 페르소나와 같은 전체 흐름 (저축 여력은 가정)."""
 
 import asyncio
 
@@ -18,22 +18,35 @@ REQ = QuickPlanRequest(
 )
 
 
-def test_혜택과_적금_두_에이전트만_MCP_로_동시에_돌린다(mocked):  # noqa: F811
+def test_지출_정보가_없어도_페르소나와_같은_전체_흐름(mocked):  # noqa: F811
     events, tools = [], []
 
     result = asyncio.run(quick.run_quick(REQ, on_event=events.append, on_tool=tools.append))
 
-    assert {s.agent for s in result.steps} == {"benefits", "products"}
-    pairs = [(e["status"], e["agent"]) for e in events]
-    assert pairs[:2] == [("start", "benefits"), ("start", "products")]  # 둘 다 먼저 시작
-    assert sorted(result.tool_calls) == sorted(
-        ["get_policies"] + ["search_policies"] * 3 + ["search_savings", "get_saving_conditions"]
+    assert {s.agent for s in result.steps} >= {
+        "spending",
+        "benefits",
+        "products",
+        "planner",
+        "guardrail",
+    }
+    assert result.spending_source == "none"
+    assert result.spending and result.plan and result.guardrail
+    assert result.plan.actions  # 이번 달 할 일까지
+    # 저축 여력은 소득의 절반으로 가정하고, 분석 문장도 가정이라고 쓴다
+    assert result.spending.savings_capacity == 1_200_000
+    assert result.spending.capacity_assumption == "월 소득의 절반 (가정)"
+    assert result.spending.summary.startswith(
+        "지출 정보가 없어 월 소득 240만 원의 절반인 120만 원을 저축 여력으로 가정했어요."
     )
-    assert {e["agent"] for e in tools} == {"benefits", "products"}
+    assert [c.category for c in result.spending.category_breakdown] == ["생활비 (가정)"]
+    assert result.spending.leaks == [] and result.spending.local_currency is None
     for name in ("get_user_profile", "get_monthly_spending", "find_leaks"):
         mocked[name].assert_not_called()  # 거래 내역 도구는 안 쓴다
+    assert {e["agent"] for e in tools} == {"benefits", "products"}
     assert result.profile.region == "제주특별자치도 서귀포시"
     assert result.benefits.benefits
+    assert any(a.startswith("지출 정보가 없어 월 소득의 절반을") for a in result.assumptions)
 
 
 def test_월_납입액은_목표를_기간으로_나누되_소득의_절반까지(mocked):  # noqa: F811
@@ -93,7 +106,7 @@ def test_POST_quick_plan(client, mocked):  # noqa: F811
 
     assert response.status_code == 200
     assert response.json()["monthly_deposit"] == 500_000
-    assert len(response.json()["assumptions"]) == 3
+    assert response.json()["plan"]["actions"]
 
 
 @pytest.mark.django_db
@@ -118,7 +131,7 @@ def test_SSE_quick_plan(client, mocked):  # noqa: F811
     events = parse_sse(response.streaming_content)
     assert events[-1][0] == "result"
     assert events[-1][1]["monthly_deposit"] == 500_000
-    assert {kind for kind, _ in events[:-1]} == {"step", "tool"}
+    assert {kind for kind, _ in events[:-1]} == {"step", "tool", "partial"}
 
 
 def test_주거_혼인_가구원_수가_혜택_판정에_쓰인다(mocked):  # noqa: F811
@@ -439,7 +452,7 @@ def test_지출_정보가_없으면_소득_절반에서_가입한_적금_납입�
         update={"enrolled_savings": [EnrolledSaving(name="청년미래적금", monthly_amount=500_000)]}
     )
 
-    assert quick.numbers_of(req).savings_capacity == 700_000  # 240만 원 절반 120만 - 50만
+    assert quick.assumed_summary(req).savings_capacity == 700_000  # 240만 원 절반 120만 - 50만
 
 
 def test_그_밖의_적금도_정책_적금과_합쳐_저축_여력에서_뺀다(mocked):  # noqa: F811
@@ -453,7 +466,7 @@ def test_그_밖의_적금도_정책_적금과_합쳐_저축_여력에서_뺀다
     )
 
     assert req.committed == 800_000
-    assert quick.numbers_of(req).savings_capacity == 400_000  # 120만 - 80만
+    assert quick.assumed_summary(req).savings_capacity == 400_000  # 120만 - 80만
     assert quick.enrolled_notes(req)[-1].startswith("이미 넣고 있는 적금·저축 월 80만 원")
 
 

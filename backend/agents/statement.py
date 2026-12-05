@@ -2,9 +2,11 @@
 
 - 파일은 요청을 처리하는 동안 메모리에서만 읽고 저장하지 않는다 (로그에도 거래를 남기지 않는다).
 - 카드사·은행마다 양식이 달라 머리글 이름(COLUMNS)으로 열을 찾는다.
-- 지출만 쓴다. 입금, 취소·환불, 카드대금 결제·저축 이체(겹치거나 쓴 돈이 아님),
+- 지출은 출금만 쓴다. 취소·환불, 카드대금 결제·저축 이체(겹치거나 쓴 돈이 아님),
   최근 3개월 밖은 뺀다.
-  소득은 사용자가 넣은 값을 쓴다 (입금에는 내 계좌 이체·용돈 등이 섞여 있다).
+- 은행 내역이면 입금으로 월 수입을 찾는다 (income_txs: 급여·회사·기관 입금·이자만 넣고
+  사람 이름·목돈·환불·받아서 보낸 돈은 뺀다).
+  화면이 월 소득 칸을 이 값으로 채우고 사용자가 고칠 수 있다.
 - 분석은 페르소나와 같은 순수 함수(tools.summarize_spending·detect_leaks·local_currency_saving)에
   BigQuery 쿼리 결과와 같은 모양의 행을 넘겨서 한다.
 """
@@ -24,12 +26,15 @@ from agents import categorize, local_currency, tools
 from agents.narration import won
 from agents.schemas import (
     ENROLLABLE_SAVINGS,
+    INCOME_INCLUDED,
     MAX_STATEMENT_TRANSACTIONS,
     CategoryInput,
     CategorySpending,
+    IncomeTx,
     Leak,
     LeakType,
     LocalCurrencySaving,
+    SavingCandidate,
     SetAsideReason,
     SetAsideTx,
     SpendingSummary,
@@ -125,6 +130,7 @@ class _Row:
     merchant: str
     method: str
     memo: str = ""  # 은행 적요 (거래 종류: 카드결제·대출이자 등. 분류를 덮어쓸 때 쓴다)
+    incoming: bool = False  # 은행 입금 줄 (월 수입 찾기에만 쓴다)
 
 
 # ---------------------------------------------------------------------------
@@ -152,6 +158,12 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
     # 최근 3개월만 (마지막 거래일 기준)
     last = max(r.at for r in rows).date()
     first_allowed = last - timedelta(days=MAX_DAYS - 1)
+    deposits = [r for r in rows if r.incoming and r.at.date() >= first_allowed]
+    rows = [r for r in rows if not r.incoming]
+    if not rows:
+        raise StatementError(
+            "지출 거래를 찾지 못했어요. 카드 이용 내역이나 통장 거래 내역인지 확인해 주세요."
+        )
     recent = [r for r in rows if r.at.date() >= first_allowed]
     skipped += len(rows) - len(recent)
     recent.sort(key=lambda r: r.at)
@@ -163,10 +175,17 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
     detected = [
         name for name in ENROLLABLE_SAVINGS if any(name in f"{r.memo} {r.merchant}" for r in recent)
     ]
+    # 사람 이름으로 보낸 이체는 '사람에게 보낸 돈'으로 (이름은 Gemini 로 보내지 않는다)
+    people = {id(r) for r in recent if _to_person(r)}
     merchant_labels, ai_count = categorize.classify(
-        [r.merchant for r in recent if not categorize.by_memo(r.memo)], use_llm=use_llm
+        [r.merchant for r in recent if not categorize.by_memo(r.memo) and id(r) not in people],
+        use_llm=use_llm,
     )
-    labels = {id(r): categorize.by_memo(r.memo) or merchant_labels[r.merchant] for r in recent}
+    labels = {
+        id(r): categorize.by_memo(r.memo)
+        or (categorize.PERSON if id(r) in people else merchant_labels[r.merchant])
+        for r in recent
+    }
     spending = [r for r in recent if labels[id(r)][0] not in categorize.NOT_SPENDING]
     # 적금·저축 이체 (정책 적금은 화면에서 따로 넣으므로 뺀다): 이미 넣고 있는 돈으로 미리 채운다
     saving_total = sum(
@@ -197,11 +216,16 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
     )
     set_aside = [SetAsideTx(tx=t, reason=reason) for t in txs if (reason := _set_aside(t))]
     kept = [t for t in txs if not _set_aside(t)]
+    # 계좌로 보낸 딱 떨어지는 금액은 적금일 수 있어 따로 보여 주고 사용자가 고른다
+    maybe_saving = [a.tx for a in set_aside if _maybe_saving(a)]
+    set_aside = [a for a in set_aside if not _maybe_saving(a)]
     # 기간은 파일 전체 기준: 빼 둔 출금·카드대금·저축 이체까지 모든 출금 줄의 처음~끝
     # (미리 보기 월평균은 남긴 지출만)
     file_bounds = (min(r.at for r in recent).date(), max(r.at for r in recent).date())
     start, end, months = period(txs, file_bounds)
     shown = preview(kept, (start, end)) if kept else None
+    incomes = income_txs(deposits, recent)
+    monthly_income = sum(i.amount for i in incomes if i.included) // months if deposits else None
     return Statement(
         files=[PurePath(name).name[:100] for name, _ in files],
         period_start=start,
@@ -214,9 +238,78 @@ def read_files(files: list[tuple[str, bytes]], *, use_llm: bool = True) -> State
         monthly_spending=shown.monthly_spending if shown else 0,
         categories=shown.categories if shown else [],
         set_aside=set_aside[:200],
+        saving_candidates=saving_candidates(maybe_saving, months)[:20],
+        monthly_income=monthly_income,
+        incomes=sorted(incomes, key=lambda i: -i.amount)[:300],
         detected_savings=detected,
         saving_transfers_monthly=saving_total // months // DEPOSIT_UNIT * DEPOSIT_UNIT,
     )
+
+
+def _to_person(r: _Row) -> bool:
+    """사람 이름으로 보낸 계좌이체 (가맹점·기관 규칙에 맞으면 아니다)."""
+    return (
+        r.method == "계좌이체"
+        and not categorize.by_memo(r.memo)
+        and categorize.is_person(r.merchant)
+    )
+
+
+SALARY_WORDS = ("급여", "월급", "상여", "임금", "급료", "성과급", "PAY")
+INTEREST_WORDS = ("이자", "캐시백", "결산")
+REFUND_WORDS = ("체크카드", "카드", "취소", "환불")
+LARGE_INCOME = 3_000_000  # 급여가 아닌데 이보다 크면 목돈(보증금 반환·대출금 등)으로 보고 뺀다
+PASS_THROUGH_DAYS = 7  # 받은 돈을 이 기간 안에 같은 사람에게 같은 금액으로 보내면 '받아서 보낸 돈'
+
+
+def _payer_key(name: str) -> str:
+    return re.sub(r"\s+", "", name.split("(")[0]).upper()
+
+
+def income_txs(deposits: list[_Row], outflows: list[_Row]) -> list[IncomeTx]:
+    """통장 입금 → 월 수입에 넣을지. 급여·급여를 준 곳의 다른 입금·이자·회사·기관 입금은 넣고,
+    카드 환불·사람 이름 입금(내 계좌·가족·더치페이일 수 있다)·큰 목돈·받아서 바로 보낸 돈·
+    계좌번호뿐인 입금은 뺀다. 규칙만 쓴다 (입금 내역은 Gemini 로 보내지 않는다)."""
+
+    def text(r: _Row) -> str:
+        return f"{r.memo} {r.merchant}".upper()
+
+    employers = {_payer_key(r.merchant) for r in deposits if _mentions(text(r), SALARY_WORDS)}
+    sent = [(_payer_key(r.merchant), r.amount, r.at) for r in outflows]
+    items = []
+    for r in deposits:
+        key = _payer_key(r.merchant)
+        if _mentions(r.memo, REFUND_WORDS):
+            kind = "refund"
+        elif _mentions(text(r), SALARY_WORDS):
+            kind = "salary"
+        elif _mentions(text(r), INTEREST_WORDS):
+            kind = "interest"
+        elif key in employers:
+            kind = "employer"
+        elif any(
+            k == key and a == r.amount and abs((at - r.at).days) <= PASS_THROUGH_DAYS
+            for k, a, at in sent
+        ):
+            kind = "pass_through"
+        elif r.amount >= LARGE_INCOME:
+            kind = "large"
+        elif categorize.by_rule(r.merchant) == categorize.TRANSFER:
+            kind = "account"
+        elif categorize.is_person(r.merchant):
+            kind = "person"
+        else:
+            kind = "other"
+        items.append(
+            IncomeTx(
+                tx_at=r.at,
+                amount=min(r.amount, 1_000_000_000),
+                payer=r.merchant[:80],
+                kind=kind,
+                included=kind in INCOME_INCLUDED,
+            )
+        )
+    return items
 
 
 def _set_aside(t: StatementTx) -> SetAsideReason | None:
@@ -230,6 +323,40 @@ def _set_aside(t: StatementTx) -> SetAsideReason | None:
     if t.amount >= LARGE_ONE_OFF and not t.is_recurring:
         return "large"
     return None
+
+
+SAVING_UNIT = 10_000  # 적금은 보통 만 원 단위로 넣는다
+
+
+def _maybe_saving(a: SetAsideTx) -> bool:
+    """계좌번호·은행으로 보낸 만 원 단위 금액 (적금·저축 자동이체일 수 있다)."""
+    return a.reason == "account" and a.tx.amount % SAVING_UNIT == 0
+
+
+def saving_candidates(txs: list[StatementTx], months: int) -> list[SavingCandidate]:
+    """적금일 수 있는 이체를 받는 곳·금액별로 묶는다 (자주·많이 보낸 순)."""
+    groups: dict[tuple[str, int], list[StatementTx]] = defaultdict(list)
+    for t in txs:
+        groups[(_payer_key(t.merchant), t.amount)].append(t)
+    ordered = sorted(groups.values(), key=lambda g: (-len(g), -g[0].amount))
+    return [
+        SavingCandidate(
+            key=f"c{i}",
+            recipient=g[-1].merchant,
+            amount=g[0].amount,
+            count=len(g),
+            last_at=max(t.tx_at for t in g).date(),
+            auto_debit=any(t.payment_method == "자동이체" for t in g),
+            monthly_amount=_monthly(g, months),
+        )
+        for i, g in enumerate(ordered, start=1)
+    ]
+
+
+def _monthly(group: list[StatementTx], months: int) -> int:
+    """월평균. 개월 수만큼 이상 보냈으면 매달 넣는 적금으로 보고 한 번 금액 (만 원 단위 버림)."""
+    amount = group[0].amount if len(group) >= months else sum(t.amount for t in group) // months
+    return amount // DEPOSIT_UNIT * DEPOSIT_UNIT
 
 
 def preview(txs: list[StatementTx], bounds: Bounds = None) -> StatementPreview:
@@ -474,7 +601,11 @@ def _parse_table(table: list[list[Any]], *, checked: bool) -> tuple[list[_Row], 
         if bank:
             amount = _amount(cell("out"))
             if amount <= 0 or "입금" in kind:
-                skipped += 1  # 입금 줄
+                received = _amount(cell("in")) if "in" in col else 0
+                if received > 0:  # 입금 줄: 지출은 아니고 월 수입 찾기에 쓴다
+                    rows.append(_Row(at, time_known, received, merchant, "입금", memo, True))
+                else:
+                    skipped += 1
                 continue
             text = f"{memo} {merchant}"
             method = (

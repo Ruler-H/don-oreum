@@ -117,7 +117,8 @@ export function EnrolledSavingsInput({
       </label>
       {otherFromStatement && (
         <p className="spend__hint">
-          올린 내역의 적금·저축 이체 월평균으로 미리 채웠어요. 다르면 고쳐 주세요.
+          올린 내역의 적금·저축 이체(적금이라고 고른 이체 포함) 월평균으로 채웠어요. 다르면 고쳐
+          주세요.
         </p>
       )}
     </fieldset>

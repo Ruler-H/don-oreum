@@ -1,5 +1,6 @@
 import type {
   CategoryInput,
+  IncomeTx,
   SetAsideTx,
   Statement,
   StatementPreview,
@@ -27,6 +28,8 @@ export type SpendingValue = {
   statement: Statement | null;
   /** 빼 둔 출금(set_aside) 중 사용자가 지출에 넣기로 한 것의 tx_id */
   included: string[];
+  /** 적금일 수 있는 이체(saving_candidates) 중 사용자가 적금이라고 고른 것의 key */
+  savings: string[];
   /** 넣기로 한 것을 더해 서버가 다시 낸 월평균 (없으면 statement 의 값) */
   preview: StatementPreview | null;
   /** 항목별 한 달 지출 (만 원) */
@@ -37,11 +40,41 @@ export const NO_SPENDING: SpendingValue = {
   mode: 'none',
   statement: null,
   included: [],
+  savings: [],
   preview: null,
   amounts: {},
 };
 
+/**
+ * '그 밖의 적금·저축' 월 합계 (원): 내역의 적금 이체 월평균 + 적금이라고 고른 이체의 월평균.
+ * 모두 백엔드 값을 더하기만 한다.
+ */
+export function statementSavingsMonthly(value: Pick<SpendingValue, 'statement' | 'savings'>) {
+  const read = value.statement;
+  if (!read) return 0;
+  const chosen = new Set(value.savings);
+  return (
+    read.saving_transfers_monthly +
+    (read.saving_candidates ?? [])
+      .filter((c) => chosen.has(c.key))
+      .reduce((sum, c) => sum + c.monthly_amount, 0)
+  );
+}
+
 /** 빼 둔 이유 (백엔드 SetAsideTx.reason) */
+// 통장 입금을 월 수입에 넣었는지와 그 이유 (backend statement.income_txs)
+export const INCOME_KINDS: Record<IncomeTx['kind'], string> = {
+  salary: '급여',
+  employer: '급여 준 곳의 입금',
+  interest: '이자·캐시백',
+  other: '회사·기관 입금',
+  refund: '카드 환불',
+  person: '사람 이름 입금',
+  large: '큰 목돈',
+  pass_through: '받아서 바로 보낸 돈',
+  account: '계좌번호뿐인 입금',
+};
+
 export const SET_ASIDE_REASONS: Record<SetAsideTx['reason'], string> = {
   loan: '대출 상환',
   deposit: '보증금·목돈',
